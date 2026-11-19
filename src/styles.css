@@ -1,0 +1,402 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * Keep every @import in this top block. Web fonts load via <link> in src/routes/__root.tsx.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@source not "../src/server/painel-data";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* The dashboard engine builds a dynamic grid column count for the comparison view. */
+@source inline("md:grid-cols-{1,2,3}");
+
+@theme inline {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-brand-indigo: var(--brand-indigo);
+  --color-brand-violet: var(--brand-violet);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-deep: var(--surface-deep);
+  --color-success: var(--success);
+  --color-highlight: var(--highlight);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* LATAM airline palette: deep indigo night + coral, on frosted glass. */
+:root {
+  --radius: 0.875rem;
+  --app-base: oklch(0.13 0.07 278);
+  --background: oklch(0.15 0.08 278 / 0.55);
+  --foreground: oklch(0.97 0.01 285);
+  --card: oklch(0.32 0.12 278 / 0.28);
+  --card-foreground: oklch(0.97 0.01 285);
+  --popover: oklch(0.2 0.1 278 / 0.94);
+  --popover-foreground: oklch(0.97 0.01 285);
+  --primary: oklch(0.606 0.235 15.8);
+  --primary-strong: oklch(0.54 0.22 16);
+  --primary-soft: oklch(0.82 0.11 10);
+  --primary-foreground: oklch(0.99 0 0);
+  --brand-indigo: oklch(0.295 0.189 272.7);
+  --brand-violet: oklch(0.586 0.232 280.9);
+  --secondary: oklch(1 0 0 / 0.07);
+  --secondary-foreground: oklch(0.97 0.01 285);
+  --surface-hover: oklch(1 0 0 / 0.1);
+  --surface-deep: oklch(0.1 0.06 278 / 0.55);
+  --success: oklch(0.8 0.15 160);
+  --highlight: oklch(0.87 0.07 300);
+  --muted: oklch(1 0 0 / 0.06);
+  --muted-foreground: oklch(0.78 0.04 285);
+  --accent: oklch(1 0 0 / 0.1);
+  --accent-foreground: oklch(0.97 0.01 285);
+  --destructive: oklch(0.68 0.2 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(1 0 0 / 0.12);
+  --input: oklch(1 0 0 / 0.16);
+  --ring: oklch(0.606 0.235 15.8);
+  --print-background: oklch(1 0 0);
+  --print-foreground: oklch(0.2 0 0);
+  --print-border: oklch(0.78 0 0);
+  --chart-1: oklch(0.684 0.212 10);
+  --chart-2: oklch(0.586 0.232 280.9);
+  --chart-3: oklch(0.8 0.15 160);
+  --chart-4: oklch(0.8 0.15 80);
+  --chart-5: oklch(0.87 0.07 300);
+  --sidebar: oklch(0.2 0.1 278 / 0.45);
+  --sidebar-foreground: oklch(0.97 0.01 285);
+  --sidebar-primary: oklch(0.606 0.235 15.8);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(1 0 0 / 0.08);
+  --sidebar-accent-foreground: oklch(0.97 0.01 285);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-ring: oklch(0.606 0.235 15.8);
+
+  --gradient-app:
+    radial-gradient(1100px 650px at 92% -8%, oklch(0.606 0.235 15.8 / 0.32), transparent 60%),
+    radial-gradient(900px 620px at -12% 18%, oklch(0.383 0.221 273.6 / 0.6), transparent 62%),
+    radial-gradient(800px 600px at 45% 115%, oklch(0.586 0.232 280.9 / 0.28), transparent 60%),
+    linear-gradient(180deg, oklch(0.17 0.095 277), oklch(0.12 0.06 280));
+  --gradient-brand: linear-gradient(135deg, oklch(0.606 0.235 15.8), oklch(0.684 0.212 10));
+  --gradient-text: linear-gradient(90deg, oklch(0.84 0.11 10), oklch(0.8 0.13 300));
+  --gradient-hero-fade: linear-gradient(90deg, oklch(0.12 0.07 278 / 0.95) 0%, oklch(0.12 0.07 278 / 0.7) 45%, oklch(0.12 0.07 278 / 0.15) 100%);
+  --shadow-glass: 0 24px 60px -28px oklch(0.04 0.05 278 / 0.9), inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --shadow-brand: 0 14px 34px -12px oklch(0.606 0.235 15.8 / 0.65);
+  --ease-smooth: cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    background-color: var(--app-base);
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--gradient-app) fixed;
+    background-color: var(--app-base);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
+  /* Subtle motion whenever interactive elements change state. */
+  button, a, input, select, textarea, label, tr, td, [role="button"] {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 220ms;
+    transition-timing-function: var(--ease-smooth);
+  }
+
+  select option {
+    background-color: var(--app-base);
+    color: var(--foreground);
+  }
+}
+
+/* ---------- Glass building blocks ---------- */
+@utility glass-panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+@utility glass-strong {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+
+@utility btn-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background: var(--gradient-brand);
+  color: var(--primary-foreground);
+  font-weight: 800;
+  box-shadow: var(--shadow-brand);
+  &:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+  }
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+@utility btn-ghost-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 700;
+  &:hover {
+    background: var(--surface-hover);
+    border-color: color-mix(in oklch, var(--primary) 45%, transparent);
+  }
+}
+
+@utility text-gradient-brand {
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility eyebrow {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--primary-soft);
+}
+
+@utility stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface-deep);
+}
+
+@utility field-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+@utility field-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--input);
+  background: var(--surface-deep);
+  color: var(--foreground);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.75rem;
+  outline: none;
+  &:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 25%, transparent);
+  }
+  &::placeholder {
+    color: var(--muted-foreground);
+  }
+}
+
+@utility hero-fade {
+  background: var(--gradient-hero-fade);
+}
+
+/* ---------- Dashboard engine ---------- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklch, var(--primary) 70%, transparent); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+.transition-max-h {
+  transition: max-height 0.45s var(--ease-smooth), opacity 0.35s var(--ease-smooth), margin 0.3s var(--ease-smooth);
+}
+
+/* Floating menus rendered by the engine need a solid frosted surface to stay readable. */
+[id^="dropdown-"], #comp-month-dropdown, #enhanced-export-menu {
+  background: var(--popover) !important;
+  backdrop-filter: blur(28px) saturate(160%);
+  animation: painel-pop 180ms var(--ease-smooth);
+}
+
+/* Each redraw of the dashboard content fades in gently. */
+#main-content-area > *, #insights-content-wrapper > *, #breadcrumb-container {
+  animation: painel-enter 380ms var(--ease-smooth) both;
+}
+
+.collapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.4s var(--ease-smooth), opacity 0.3s var(--ease-smooth);
+}
+.collapsible > div { min-height: 0; }
+.collapsible.is-collapsed { grid-template-rows: 0fr; opacity: 0; }
+.collapsible.is-collapsed > div { overflow: hidden; }
+
+@keyframes painel-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes painel-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes painel-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.painel-spinner {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  animation: painel-spin 0.8s linear infinite;
+}
+
+.enhanced-muted { font-size: 10px; color: var(--muted-foreground); line-height: 1.45; }
+.enhanced-card { background: var(--surface-deep); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+.enhanced-card h3 { font-size: 12px; font-weight: 800; color: var(--foreground); margin-bottom: 8px; }
+.enhanced-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.enhanced-table th, .enhanced-table td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.enhanced-table th { color: var(--muted-foreground); text-transform: uppercase; font-size: 9px; }
+.enhanced-toolbar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.enhanced-chip { border: 1px solid var(--border); border-radius: 9999px; padding: 4px 10px; font-size: 10px; font-weight: 700; color: var(--muted-foreground); background: var(--secondary); }
+.enhanced-chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.enhanced-btn {
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.enhanced-btn:hover { background: var(--surface-hover); border-color: color-mix(in oklch, var(--primary) 45%, transparent); }
+#enhanced-export-menu {
+  position: absolute; right: 0; top: 46px; z-index: 80;
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 8px; min-width: 240px;
+  box-shadow: var(--shadow-glass);
+}
+#enhanced-export-menu button { display: block; width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px; color: var(--foreground); font-size: 11px; }
+#enhanced-export-menu button:hover { background: color-mix(in oklch, var(--primary) 18%, transparent); }
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body { background: var(--print-background) !important; color: var(--print-foreground) !important; }
+  nav, aside, #enhanced-export-root, #enhanced-export-button, #btn-toggle-insights, .enhanced-btn, #filters-panel { display: none !important; }
+  main { width: 100% !important; }
+  #main-content-area { overflow: visible !important; }
+  .glass-panel, .enhanced-card { break-inside: avoid; background: var(--print-background) !important; color: var(--print-foreground) !important; border: 1px solid var(--print-border) !important; box-shadow: none !important; backdrop-filter: none !important; }
+  .enhanced-card h3, .enhanced-table td, .enhanced-table th { color: var(--print-foreground) !important; }
+}
+
+/* The engine toggles `hidden` on elements that also carry display utilities. */
+#painel-root .hidden { display: none !important; }
+
+/* Google sign-in button — dark theme colors required by Google's branding rules. */
+:root {
+  --google-bg: #131314;
+  --google-border: #8e918f;
+  --google-text: #e3e3e3;
+}
+
+@utility btn-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 12px;
+  height: 44px;
+  border-radius: 0.875rem;
+  background: var(--google-bg);
+  border: 1px solid var(--google-border);
+  color: var(--google-text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  &:hover {
+    filter: brightness(1.15);
+  }
+}
+
+/* Collapsed insights panel takes no space in the column. */
+#insights-cascade-container.max-h-0 { margin-bottom: -1.25rem; border-width: 0; }
