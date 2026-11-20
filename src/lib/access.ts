@@ -1,7 +1,5 @@
-import type { Database } from "@/integrations/supabase/types";
-
-export type AppRole = Database["public"]["Enums"]["app_role"];
-
+// Who may read the dashboard data. Enforced on the server in painel-data.functions.ts;
+// the client uses the same rule only to show a friendly "no access" screen.
 export const ALLOWED_EMAIL_DOMAINS = ["konecta.com"];
 
 export function isAllowedEmail(email: string | null | undefined): boolean {
@@ -10,20 +8,4 @@ export function isAllowedEmail(email: string | null | undefined): boolean {
   if (at < 1) return false;
   const domain = email.slice(at + 1).trim().toLowerCase();
   return ALLOWED_EMAIL_DOMAINS.includes(domain);
-}
-
-const ROLE_WEIGHT: Record<AppRole, number> = {
-  analista: 1,
-  gestor: 2,
-  admin: 3,
-};
-
-export function hasMinRole(userRole: AppRole | null | undefined, minRole: AppRole): boolean {
-  if (!userRole) return false;
-  return ROLE_WEIGHT[userRole] >= ROLE_WEIGHT[minRole];
-}
-
-// Regra específica: Analista NÃO pode usar o filtro de período
-export function canUsePeriodFilter(userRole: AppRole | null | undefined): boolean {
-  return hasMinRole(userRole, "gestor");
 }
