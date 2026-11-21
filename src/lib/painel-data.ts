@@ -1,51 +1,68 @@
-// Loads the dashboard records (compact column files served only to signed-in staff) and
-// turns them back into the row objects the dashboard engine expects.
+import { supabase } from "@/integrations/supabase/client";
+import { isAllowedEmail } from "@/lib/access";
 
-export type ColumnarColumn =
-  | { name: string; type: "int"; values: number[] }
-  | { name: string; type: "dict"; dict: string[]; values: number[] };
+const PAGE_SIZE = 1000;
 
-export type ColumnarTable = { n: number; cols: ColumnarColumn[] };
+async function fetchAllPaginated<T>(
+  table: "nps_records" | "fcr_records" | "quartis_records",
+): Promise<T[]> {
+  const { count, error: countErr } = await supabase
+    .from(table)
+    .select("*", { count: "exact", head: true });
 
-export type PainelRow = Record<string, string | number>;
+  if (countErr || !count || count === 0) return [];
 
-export type PainelData = {
-  filterOptions: Record<string, Array<string | number>>;
-  npsData: PainelRow[];
-  fcrData: PainelRow[];
-  quartisData: PainelRow[];
-};
+  const totalPages = Math.ceil(count / PAGE_SIZE);
+  const pagePromises = Array.from({ length: totalPages }, (_, pageIdx) => {
+    const from = pageIdx * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    return supabase.from(table).select("*").range(from, to);
+  });
 
-export function decodeColumnar(table: ColumnarTable): PainelRow[] {
-  const rows: PainelRow[] = new Array(table.n);
-  for (let i = 0; i < table.n; i++) rows[i] = {};
-  for (const col of table.cols) {
-    if (col.values.length !== table.n) {
-      throw new Error(`Column ${col.name} has ${col.values.length} values, expected ${table.n}`);
-    }
-    for (let i = 0; i < table.n; i++) {
-      const raw = col.values[i] as number;
-      const value = col.type === "dict" ? (col.dict[raw] as string) : raw;
-      (rows[i] as PainelRow)[col.name] = value;
-    }
+  const results = await Promise.all(pagePromises);
+  const rows: T[] = [];
+  for (const res of results) {
+    if (res.error) throw res.error;
+    if (res.data) rows.push(...(res.data as T[]));
   }
   return rows;
 }
 
-export async function loadPainelData(): Promise<PainelData> {
-  const { getPainelDataset } = await import("@/lib/painel-data.functions");
-  const fetchSet = async <T,>(name: "filterOptions" | "npsData" | "fcrData" | "quartisData") =>
-    JSON.parse((await getPainelDataset({ data: { name } })).json) as T;
-  const [filterOptions, nps, fcr, quartis] = await Promise.all([
-    fetchSet<PainelData["filterOptions"]>("filterOptions"),
-    fetchSet<ColumnarTable>("npsData"),
-    fetchSet<ColumnarTable>("fcrData"),
-    fetchSet<ColumnarTable>("quartisData"),
+export async function loadPainelData() {
+  const { data: userData } = await supabase.auth.getUser();
+  const email = userData.user?.email;
+  if (!isAllowedEmail(email)) {
+    throw new Error("FORBIDDEN_EMAIL_DOMAIN");
+  }
+
+  const [optionsRes, rawNps, rawFcr, rawQuartis] = await Promise.all([
+    supabase.from("painel_filter_options").select("options").eq("id", 1).maybeSingle(),
+    fetchAllPaginated<Record<string, unknown>>("nps_records"),
+    fetchAllPaginated<Record<string, unknown>>("fcr_records"),
+    fetchAllPaginated<Record<string, unknown>>("quartis_records"),
   ]);
+
+  const npsData = rawNps.map((r) => ({
+    ...r,
+    canalContato: r["canal_contato"] ?? "N/A",
+    estadoChamada: r["estado_chamada"] ?? "N/A",
+  }));
+
+  const fcrData = rawFcr.map((r) => ({
+    ...r,
+    canalContato: r["canal_contato"] ?? "N/A",
+    estadoChamada: r["estado_chamada"] ?? "N/A",
+  }));
+
+  const quartisData = rawQuartis.map((r) => ({
+    ...r,
+    estadoChamada: r["estado_chamada"] ?? "N/A",
+  }));
+
   return {
-    filterOptions,
-    npsData: decodeColumnar(nps),
-    fcrData: decodeColumnar(fcr),
-    quartisData: decodeColumnar(quartis),
+    filterOptions: (optionsRes.data?.options as Record<string, unknown>) ?? {},
+    npsData,
+    fcrData,
+    quartisData,
   };
 }
