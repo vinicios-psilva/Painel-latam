@@ -4,7 +4,7 @@ import { ShieldAlert } from "lucide-react";
 
 import shellHtml from "@/legacy/painel-shell.html?raw";
 import engineCode from "@/legacy/painel-engine.js?raw";
-import { loadPainelData } from "@/lib/painel-data";
+import { loadPainelData, syncPainelDataIncremental } from "@/lib/painel-data";
 import { isPainelTab, type PainelTab } from "@/lib/painel-tabs";
 import { canUseFilters, type AppRole } from "@/lib/access";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ type LegacyWindow = Window & {
   __ORIGINAL_CLEAR_ALL_FILTERS__?: () => void;
   __enhancedInit?: () => void;
   init?: () => void;
+  renderTable?: () => void;
   changeTab?: (tab: string) => void;
   onTipoPeriodoChange?: (val: string) => void;
   clearAllFilters?: () => void;
@@ -102,21 +103,40 @@ function applyAllFiltersAccess(allowFilters: boolean) {
   }
 }
 
+function attachDebouncedSearch() {
+  const input = document.getElementById("agent-search-input") as HTMLInputElement | null;
+  if (!input || input.dataset["debounced"] === "1") return;
+  input.dataset["debounced"] = "1";
+  input.removeAttribute("oninput");
+
+  let timer: number | undefined;
+  input.addEventListener("input", () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      (window as LegacyWindow).renderTable?.();
+    }, 200);
+  });
+}
+
 async function bootEngine(): Promise<"fresh" | "reused"> {
   const w = window as LegacyWindow;
   if (w.__PAINEL_ENGINE_LOADED__) return "reused";
 
-  const [data, chartMod, labelsMod, xlsxMod] = await Promise.all([
+  // Carrega dados + Chart.js primeiro sem bloquear na biblioteca XLSX (~1MB)
+  const [data, chartMod, labelsMod] = await Promise.all([
     loadPainelData(),
     import("chart.js/auto"),
     import("chartjs-plugin-datalabels"),
-    import("xlsx"),
   ]);
 
   w.__PAINEL_DATA__ = data;
   w.Chart = chartMod.default;
   w.ChartDataLabels = labelsMod.default;
-  w.XLSX = xlsxMod;
+
+  // Pré-carrega XLSX silenciosamente em segundo plano para exportações
+  void import("xlsx").then((xlsxMod) => {
+    w.XLSX = xlsxMod;
+  });
 
   const script = document.createElement("script");
   script.id = "painel-engine";
@@ -147,7 +167,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     setUserRole(profile?.role ?? null);
   }, [profile?.role]);
 
-  // 1. Escuta alterações de hierarquia (cargo) em tempo real
+  // 1. Sincronização em tempo real do cargo na tabela public.profiles
   useEffect(() => {
     if (!user?.id) return;
 
@@ -198,7 +218,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     };
   }, [user?.id]);
 
-  // 2. Escuta atualizações da base Excel -> Supabase em tempo real via painel_sync_meta
+  // 2. Sincronização incremental (Delta Fetch) quando o Python atualizar o Supabase
   useEffect(() => {
     const syncChannel = supabase
       .channel("painel-data-realtime-sync")
@@ -209,15 +229,17 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           schema: "public",
           table: "painel_sync_meta",
         },
-        async () => {
+        async (payload) => {
           try {
-            const freshData = await loadPainelData();
+            const meta = payload.new as { dataset?: string; deleted_count?: number } | undefined;
+            const updatedData = await syncPainelDataIncremental(meta);
             const w = window as LegacyWindow;
-            w.__PAINEL_DATA__ = freshData;
+            w.__PAINEL_DATA__ = updatedData;
             w.init?.();
+            attachDebouncedSearch();
             applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
           } catch (err) {
-            console.error("[Painel Realtime] Falha ao atualizar dados:", err);
+            console.error("[Painel Realtime] Falha ao sincronizar delta:", err);
           }
         },
       )
@@ -267,6 +289,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           w.__enhancedInit?.();
         }
         w.init?.();
+        attachDebouncedSearch();
         applyAllFiltersAccess(allowFilters);
 
         if (initialTab && initialTab !== "NPS") {
