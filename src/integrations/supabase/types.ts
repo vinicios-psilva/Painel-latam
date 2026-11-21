@@ -47,6 +47,354 @@ export type Database = {
           }
         ]
       }
+      nps_records: {
+        Row: {
+          row_key: string
+          row_hash: string
+          mes: string
+          tipo: string
+          estado: string
+          site: string
+          modelo: string
+          canal: string
+          canal_contato: string
+          turno: string
+          sag: string
+          safra: string
+          estado_chamada: string
+          supervisor: string
+          agente: string
+          bp_agente: string
+          agente_formatado: string
+          semana: number
+          data: string
+          motivo: string
+          d: number
+          n: number
+          p: number
+          q_nps_m: string
+          updated_at: string
+        }
+        Insert: {
+          row_key: string
+          row_hash: string
+          mes: string
+          tipo: string
+          estado: string
+          site: string
+          modelo: string
+          canal: string
+          canal_contato: string
+          turno: string
+          sag: string
+          safra: string
+          estado_chamada: string
+          supervisor: string
+          agente: string
+          bp_agente: string
+          agente_formatado: string
+          semana: number
+          data?: string
+          motivo?: string
+          d?: number
+          n?: number
+          p?: number
+          q_nps_m?: string
+          updated_at?: string
+        }
+        Update: {
+          row_key?: string
+          row_hash?: string
+          mes?: string
+          tipo?: string
+          estado?: string
+          site?: string
+          modelo?: string
+          canal?: string
+          canal_contato?: string
+          turno?: string
+          sag?: string
+          safra?: string
+          estado_chamada?: string
+          supervisor?: string
+          agente?: string
+          bp_agente?: string
+          agente_formatado?: string
+          semana?: number
+          data?: string
+          motivo?: string
+          d?: number
+          n?: number
+          p?: number
+          q_nps_m?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      fcr_records: {
+        Row: {
+          row_key: string
+          row_hash: string
+          mes: string
+          tipo: string
+          estado: string
+          site: string
+          modelo: string
+          canal: string
+          canal_contato: string
+          turno: string
+          sag: string
+          safra: string
+          estado_chamada: string
+          supervisor: string
+          agente: string
+          bp_agente: string
+          agente_formatado: string
+          semana: number
+          data: string
+          sim: number
+          nao: number
+          dur_voz_sum: number
+          dur_voz_n: number
+          dur_novoz_sum: number
+          dur_novoz_n: number
+          updated_at: string
+        }
+        Insert: {
+          row_key: string
+          row_hash: string
+          mes: string
+          tipo: string
+          estado: string
+          site: string
+          modelo: string
+          canal: string
+          canal_contato: string
+          turno: string
+          sag: string
+          safra: string
+          estado_chamada: string
+          supervisor: string
+          agente: string
+          bp_agente: string
+          agente_formatado: string
+          semana: number
+          data?: string
+          sim?: number
+          nao?: number
+          dur_voz_sum?: number
+          dur_voz_n?: number
+          dur_novoz_sum?: number
+          dur_novoz_n?: number
+          updated_at?: string
+        }
+        Update: {
+          row_key?: string
+          row_hash?: string
+          mes?: string
+          tipo?: string
+          estado?: string
+          site?: string
+          modelo?: string
+          canal?: string
+          canal_contato?: string
+          turno?: string
+          sag?: string
+          safra?: string
+          estado_chamada?: string
+          supervisor?: string
+          agente?: string
+          bp_agente?: string
+          agente_formatado?: string
+          semana?: number
+          data?: string
+          sim?: number
+          nao?: number
+          dur_voz_sum?: number
+          dur_voz_n?: number
+          dur_novoz_sum?: number
+          dur_novoz_n?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      quartis_records: {
+        Row: {
+          row_key: string
+          row_hash: string
+          mes: string
+          tipo: string
+          bp_agente: string
+          agente: string
+          agente_formatado: string
+          sag: string
+          supervisor: string
+          estado: string
+          site: string
+          modelo: string
+          canal: string
+          safra: string
+          estado_chamada: string
+          semana: number
+          data: string
+          corte_qtd: number
+          rechamada_qtd: number
+          transf_qtd: number
+          total_chamadas: number
+          q_corte_m: string
+          q_rechamada_m: string
+          q_transf_m: string
+          q_nps_m: string
+          updated_at: string
+        }
+        Insert: {
+          row_key: string
+          row_hash: string
+          mes: string
+          tipo: string
+          bp_agente: string
+          agente: string
+          agente_formatado: string
+          sag: string
+          supervisor: string
+          estado: string
+          site: string
+          modelo: string
+          canal: string
+          safra: string
+          estado_chamada: string
+          semana?: number
+          data?: string
+          corte_qtd?: number
+          rechamada_qtd?: number
+          transf_qtd?: number
+          total_chamadas?: number
+          q_corte_m?: string
+          q_rechamada_m?: string
+          q_transf_m?: string
+          q_nps_m?: string
+          updated_at?: string
+        }
+        Update: {
+          row_key?: string
+          row_hash?: string
+          mes?: string
+          tipo?: string
+          bp_agente?: string
+          agente?: string
+          agente_formatado?: string
+          sag?: string
+          supervisor?: string
+          estado?: string
+          site?: string
+          modelo?: string
+          canal?: string
+          safra?: string
+          estado_chamada?: string
+          semana?: number
+          data?: string
+          corte_qtd?: number
+          rechamada_qtd?: number
+          transf_qtd?: number
+          total_chamadas?: number
+          q_corte_m?: string
+          q_rechamada_m?: string
+          q_transf_m?: string
+          q_nps_m?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      painel_filter_options: {
+        Row: {
+          id: number
+          options: Json
+          options_hash: string
+          updated_at: string
+        }
+        Insert: {
+          id?: number
+          options?: Json
+          options_hash?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          options?: Json
+          options_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      painel_sync_meta: {
+        Row: {
+          dataset: string
+          version: number
+          row_count: number
+          inserted_count: number
+          updated_count: number
+          deleted_count: number
+          updated_at: string
+        }
+        Insert: {
+          dataset: string
+          version?: number
+          row_count?: number
+          inserted_count?: number
+          updated_count?: number
+          deleted_count?: number
+          updated_at?: string
+        }
+        Update: {
+          dataset?: string
+          version?: number
+          row_count?: number
+          inserted_count?: number
+          updated_count?: number
+          deleted_count?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tratativas: {
+        Row: {
+          id: string
+          data_registro: string
+          id_chamada: string
+          bp_agente: string
+          supervisor: string
+          pilar_impacto: string
+          inadmissivel: "SIM" | "NÃO"
+          resumo: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          data_registro: string
+          id_chamada: string
+          bp_agente: string
+          supervisor: string
+          pilar_impacto: string
+          inadmissivel: "SIM" | "NÃO"
+          resumo: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          data_registro?: string
+          id_chamada?: string
+          bp_agente?: string
+          supervisor?: string
+          pilar_impacto?: string
+          inadmissivel?: "SIM" | "NÃO"
+          resumo?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
