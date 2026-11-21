@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -13,6 +13,7 @@ import {
   Moon,
   PhoneOff,
   RotateCcw,
+  Search,
   Smile,
   Sun,
   Timer,
@@ -47,10 +48,14 @@ type AppShellProps = {
 export function AppShell({ email, activeTab, onSelectTab, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [morphDirection, setMorphDirection] = useState<"idle" | "expanding" | "collapsing">("idle");
   const [indicatorsOpen, setIndicatorsOpen] = useState(true);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
-  const { theme, toggleTheme } = useTheme();
+  const [navSearch, setNavSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [, startTransition] = useTransition();
 
+  const { theme, toggleTheme } = useTheme();
   const { user, profile } = AuthenticatedRoute.useRouteContext();
   const meta = user?.user_metadata as Record<string, unknown> | undefined;
 
@@ -65,31 +70,72 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
     (typeof meta?.["picture"] === "string" && meta["picture"]) ||
     null;
 
+  useEffect(() => {
+    if (morphDirection === "idle") return;
+    const timer = window.setTimeout(() => setMorphDirection("idle"), 460);
+    return () => window.clearTimeout(timer);
+  }, [morphDirection]);
+
+  const toggleSidebar = (focusSearch = false) => {
+    setIsExpanded((prev) => {
+      const next = !prev;
+      setMorphDirection(next ? "expanding" : "collapsing");
+      setFlyoutOpen(false);
+      if (!next) setNavSearch("");
+      if (next && focusSearch) {
+        window.setTimeout(() => searchInputRef.current?.focus(), 220);
+      }
+      return next;
+    });
+  };
+
   const handleTabSelect = (tab: PainelTab) => {
     if (!onSelectTab) return;
-    // Libera o frame atual para evitar INP bloqueante ao redesenhar gráficos Chart.js
-    requestAnimationFrame(() => {
-      onSelectTab(tab);
+    startTransition(() => {
+      requestAnimationFrame(() => {
+        onSelectTab(tab);
+      });
     });
   };
 
   return (
     <div className="flex min-h-screen">
-      {/* Menu Lateral Flutuante (Desktop) */}
+      {/* Menu Lateral Flutuante com Onda Líquida Elástica (Desktop) */}
       <aside
         className={cn(
-          "hidden lg:flex fixed left-4 top-4 bottom-4 z-50 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "hidden lg:flex fixed left-4 top-4 bottom-4 z-50 transition-[width] duration-400 ease-[cubic-bezier(0.34,1.35,0.64,1)]",
           isExpanded ? "w-[260px]" : "w-[72px]",
+          morphDirection === "expanding" && "sidebar-wave-expand",
+          morphDirection === "collapsing" && "sidebar-wave-collapse",
         )}
       >
-        {/* Botão de expandir/encolher ancorado na borda direita (inspiração UI) */}
+        {/* Onda orgânica SVG na borda direita durante a transição (inspirada no vídeo de referência) */}
+        {morphDirection !== "idle" && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 28 200"
+            preserveAspectRatio="none"
+            className={cn(
+              "pointer-events-none absolute -right-4 top-0 h-full w-5 text-[var(--popover)] opacity-90 transition-opacity duration-300",
+              morphDirection === "expanding" ? "animate-wave-out" : "animate-wave-in",
+            )}
+          >
+            <path
+              fill="currentColor"
+              d={
+                morphDirection === "expanding"
+                  ? "M0,0 C18,38 26,65 12,100 C-2,135 22,165 0,200 Z"
+                  : "M0,0 C-10,40 22,72 16,105 C10,138 -8,168 0,200 Z"
+              }
+            />
+          </svg>
+        )}
+
+        {/* Botão circular < / > ancorado na borda superior direita */}
         <button
           type="button"
-          onClick={() => {
-            setIsExpanded((prev) => !prev);
-            setFlyoutOpen(false);
-          }}
-          className="glass-strong absolute -right-3 top-6 z-20 grid h-6 w-6 place-items-center rounded-lg border border-border text-foreground shadow-md hover:border-primary hover:text-primary"
+          onClick={() => toggleSidebar(false)}
+          className="glass-strong absolute -right-3 top-6 z-30 grid h-6 w-6 place-items-center rounded-full border border-border text-foreground shadow-md transition-transform duration-300 hover:scale-110 hover:border-primary hover:text-primary"
           aria-label={isExpanded ? "Recolher menu" : "Expandir menu"}
           title={isExpanded ? "Recolher menu" : "Expandir menu"}
         >
@@ -97,18 +143,18 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         </button>
 
         <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border px-3 py-4 shadow-[var(--shadow-glass)]">
-          {/* Topo do Menu: Compacto quando recolhido -> Foto Google + Nome abaixo quando expandido */}
-          <div className="mb-4 flex flex-col items-center">
+          {/* Topo do Menu: Logo compacta quando recolhido -> Foto Google + Nome abaixo quando expandido */}
+          <div className="mb-3 flex flex-col items-center">
             {!isExpanded ? (
               <Link
                 to="/"
-                className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--gradient-brand)] text-primary-foreground shadow-[var(--shadow-brand)]"
+                className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--gradient-brand)] text-primary-foreground shadow-[var(--shadow-brand)] transition-transform hover:scale-105"
                 title="Qualidade LATAM"
               >
                 <span className="font-display text-sm font-extrabold tracking-tight">QL</span>
               </Link>
             ) : (
-              <div className="flex w-full flex-col items-center rounded-xl border border-border bg-surface-deep/75 px-3 py-3.5 text-center transition-all duration-300">
+              <div className="sidebar-content-reveal flex w-full flex-col items-center rounded-xl border border-border bg-surface-deep/75 px-3 py-3.5 text-center">
                 <div className="h-14 w-14 overflow-hidden rounded-xl border-2 border-primary/75 bg-brand-indigo shadow-[var(--shadow-brand)]">
                   {userAvatar ? (
                     <img
@@ -133,6 +179,33 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             )}
           </div>
 
+          {/* Barra de Busca Rápida (recolhe para botão de lupa quando fechado, igual à referência) */}
+          <div className="mb-3">
+            {!isExpanded ? (
+              <button
+                type="button"
+                onClick={() => toggleSidebar(true)}
+                className="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/45 hover:bg-surface-hover hover:text-foreground"
+                title="Buscar indicador"
+                aria-label="Buscar indicador"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+            ) : (
+              <div className="sidebar-content-reveal relative flex items-center">
+                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={navSearch}
+                  onChange={(e) => setNavSearch(e.target.value)}
+                  placeholder="Buscar indicador..."
+                  className="field-input !py-1.5 !pl-8 !pr-2 text-xs"
+                />
+              </div>
+            )}
+          </div>
+
           {/* Navegação Principal com Árvore Hierárquica */}
           <SidebarNavigation
             email={email}
@@ -144,6 +217,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
             flyoutOpen={flyoutOpen}
             setFlyoutOpen={setFlyoutOpen}
+            navSearch={navSearch}
             theme={theme}
             onToggleTheme={toggleTheme}
           />
@@ -212,6 +286,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
             flyoutOpen={false}
             setFlyoutOpen={() => {}}
+            navSearch=""
             theme={theme}
             onToggleTheme={toggleTheme}
             onNavigate={() => setMobileOpen(false)}
@@ -219,10 +294,10 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         </SheetContent>
       </Sheet>
 
-      {/* Conteúdo Principal com recuo dinâmico para nunca sobrepor o menu */}
+      {/* Conteúdo Principal com recuo dinâmico sincronizado */}
       <main
         className={cn(
-          "flex min-w-0 flex-1 flex-col p-3 md:p-5 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "flex min-w-0 flex-1 flex-col p-3 md:p-5 transition-[padding] duration-400 ease-[cubic-bezier(0.34,1.35,0.64,1)]",
           isExpanded ? "lg:pl-[288px]" : "lg:pl-[100px]",
         )}
       >
@@ -242,6 +317,7 @@ function SidebarNavigation({
   onToggleIndicators,
   flyoutOpen,
   setFlyoutOpen,
+  navSearch,
   theme,
   onToggleTheme,
   onNavigate,
@@ -255,6 +331,7 @@ function SidebarNavigation({
   onToggleIndicators: () => void;
   flyoutOpen: boolean;
   setFlyoutOpen: (open: boolean) => void;
+  navSearch: string;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onNavigate?: () => void;
@@ -263,8 +340,17 @@ function SidebarNavigation({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const onPainel = pathname.startsWith("/painel");
 
+  const filteredTabs = PAINEL_TABS.filter((tab) => {
+    if (!navSearch.trim()) return true;
+    const q = navSearch.toLowerCase();
+    return (
+      PAINEL_TAB_LABELS[tab].label.toLowerCase().includes(q) ||
+      PAINEL_TAB_LABELS[tab].hint.toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div className="flex flex-1 flex-col justify-between gap-4">
+    <div className="flex flex-1 flex-col justify-between gap-3">
       {/* Seção Principal */}
       <div className="flex flex-col gap-2">
         <span
@@ -276,7 +362,7 @@ function SidebarNavigation({
           {isExpanded ? "Principal" : "Main"}
         </span>
 
-        {/* Grupo Indicadores (Expansível em árvore quando aberto; Flyout lateral quando recolhido) */}
+        {/* Grupo Indicadores (Árvore quando aberto; Flyout lateral quando recolhido) */}
         <div
           className="relative"
           onMouseEnter={() => {
@@ -315,7 +401,9 @@ function SidebarNavigation({
                 <LayoutGrid className="h-4 w-4" />
               </span>
               {isExpanded && (
-                <span className="text-[13px] font-bold tracking-tight">Indicadores</span>
+                <span className="sidebar-content-reveal text-[13px] font-bold tracking-tight">
+                  Indicadores
+                </span>
               )}
             </div>
 
@@ -331,8 +419,8 @@ function SidebarNavigation({
 
           {/* Sub-itens em Árvore (Modo Expandido) */}
           {isExpanded && indicatorsOpen && (
-            <div className="relative ml-5 mt-1.5 flex flex-col gap-1 border-l border-border/90 pl-3">
-              {PAINEL_TABS.map((tab) => {
+            <div className="sidebar-content-reveal relative ml-5 mt-1.5 flex flex-col gap-1 border-l border-border/90 pl-3">
+              {filteredTabs.map((tab) => {
                 const Icon = TAB_ICONS[tab];
                 const isActive = onPainel && activeTab === tab;
                 const itemCls = cn(
@@ -344,7 +432,6 @@ function SidebarNavigation({
 
                 const inner = (
                   <>
-                    {/* Conector horizontal da árvore */}
                     <span className="absolute -left-3 top-1/2 h-px w-2.5 bg-border/90" />
                     <Icon
                       className={cn(
@@ -384,19 +471,27 @@ function SidebarNavigation({
             </div>
           )}
 
-          {/* Flyout Flutuante Lateral (Modo Recolhido — igual às imagens de referência) */}
+          {/* Flyout Flutuante Lateral (Modo Recolhido — fiel ao exemplo) */}
           {!isExpanded && flyoutOpen && (
-            <div className="glass-strong absolute left-[62px] top-0 z-50 w-52 rounded-xl border border-border p-2 shadow-[var(--shadow-glass)]">
-              <div className="eyebrow px-2.5 py-1.5">Indicadores</div>
-              <div className="flex flex-col gap-1">
+            <div className="glass-strong sidebar-flyout-enter absolute left-[62px] top-0 z-50 w-52 rounded-xl border border-border p-2.5 shadow-[var(--shadow-glass)]">
+              <div className="eyebrow px-2 pb-1.5">Indicadores</div>
+              <div className="relative ml-2 flex flex-col gap-1 border-l border-border/90 pl-2.5">
                 {PAINEL_TABS.map((tab) => {
                   const Icon = TAB_ICONS[tab];
                   const isActive = onPainel && activeTab === tab;
                   const flyCls = cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors",
+                    "relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition-colors",
                     isActive
                       ? "bg-primary text-primary-foreground font-bold shadow-[var(--shadow-brand)]"
                       : "text-foreground/85 hover:bg-secondary",
+                  );
+
+                  const flyInner = (
+                    <>
+                      <span className="absolute -left-2.5 top-1/2 h-px w-2 bg-border/90" />
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                    </>
                   );
 
                   return onSelectTab ? (
@@ -409,8 +504,7 @@ function SidebarNavigation({
                         setFlyoutOpen(false);
                       }}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                      {flyInner}
                     </button>
                   ) : (
                     <Link
@@ -420,8 +514,7 @@ function SidebarNavigation({
                       className={flyCls}
                       onClick={() => setFlyoutOpen(false)}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                      {flyInner}
                     </Link>
                   );
                 })}
@@ -431,13 +524,13 @@ function SidebarNavigation({
         </div>
       </div>
 
-      {/* Rodapé do Menu: Tema Dark/Light, Minha Conta, Avatar (quando recolhido) e Sair */}
+      {/* Rodapé do Menu: Alternador Dark/Light, Minha Conta, Avatar Recolhido e Sair */}
       <div className="mt-auto flex flex-col gap-1.5 border-t border-border/80 pt-3">
         {/* Botão Dark / Light */}
         <button
           type="button"
           onClick={onToggleTheme}
-          title={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
+          title={theme === "dark" ? "Mudar para modo claro" : "Mudar para modo escuro"}
           className={cn(
             "group flex items-center rounded-xl border border-transparent text-foreground/85 transition-all hover:border-border hover:bg-secondary/70",
             isExpanded ? "justify-between px-2.5 py-2" : "justify-center p-1.5",
@@ -448,13 +541,13 @@ function SidebarNavigation({
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </span>
             {isExpanded && (
-              <span className="text-[12px] font-bold">
+              <span className="sidebar-content-reveal text-[12px] font-bold">
                 {theme === "dark" ? "Modo Claro" : "Modo Escuro"}
               </span>
             )}
           </div>
           {isExpanded && (
-            <span className="rounded-md border border-border bg-surface-deep px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
+            <span className="sidebar-content-reveal rounded-md border border-border bg-surface-deep px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
               {theme === "dark" ? "Dark" : "Light"}
             </span>
           )}
@@ -474,10 +567,14 @@ function SidebarNavigation({
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-muted-foreground group-hover:text-foreground">
             <UserRound className="h-4 w-4" />
           </span>
-          {isExpanded && <span className="truncate text-[12px] font-bold">Minha conta</span>}
+          {isExpanded && (
+            <span className="sidebar-content-reveal truncate text-[12px] font-bold">
+              Minha conta
+            </span>
+          )}
         </Link>
 
-        {/* Avatar compacto no rodapé apenas quando o menu está recolhido */}
+        {/* Avatar compacto no rodapé quando o menu está recolhido */}
         {!isExpanded && (
           <div className="my-0.5 flex justify-center" title={email}>
             <div className="h-9 w-9 overflow-hidden rounded-lg border border-primary/60 bg-brand-indigo">
@@ -510,7 +607,11 @@ function SidebarNavigation({
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary group-hover:border-destructive/30 group-hover:bg-transparent">
             <LogOut className="h-4 w-4" />
           </span>
-          {isExpanded && <span className="truncate text-[12px] font-bold">Encerrar sessão</span>}
+          {isExpanded && (
+            <span className="sidebar-content-reveal truncate text-[12px] font-bold">
+              Encerrar sessão
+            </span>
+          )}
         </button>
       </div>
     </div>
