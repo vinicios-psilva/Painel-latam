@@ -3,12 +3,18 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CircleCheckBig,
+  LayoutGrid,
   LogOut,
   Menu,
+  Moon,
   PhoneOff,
   RotateCcw,
   Smile,
+  Sun,
   Timer,
   UserRound,
   type LucideIcon,
@@ -16,6 +22,7 @@ import {
 
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useTheme } from "@/hooks/use-theme";
 import { PAINEL_TABS, PAINEL_TAB_LABELS, type PainelTab } from "@/lib/painel-tabs";
 import { signOutEverywhere } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
@@ -40,9 +47,13 @@ type AppShellProps = {
 export function AppShell({ email, activeTab, onSelectTab, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-  const { user, profile } = AuthenticatedRoute.useRouteContext();
+  const [indicatorsOpen, setIndicatorsOpen] = useState(true);
+  const [flyoutOpen, setFlyoutOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
+  const { user, profile } = AuthenticatedRoute.useRouteContext();
   const meta = user?.user_metadata as Record<string, unknown> | undefined;
+
   const userFullName =
     (typeof meta?.["full_name"] === "string" && meta["full_name"]) ||
     (typeof meta?.["name"] === "string" && meta["name"]) ||
@@ -54,31 +65,51 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
     (typeof meta?.["picture"] === "string" && meta["picture"]) ||
     null;
 
+  const handleTabSelect = (tab: PainelTab) => {
+    if (!onSelectTab) return;
+    // Libera o frame atual para evitar INP bloqueante ao redesenhar gráficos Chart.js
+    requestAnimationFrame(() => {
+      onSelectTab(tab);
+    });
+  };
+
   return (
     <div className="flex min-h-screen">
-      {/* Menu Lateral Retrátil em Estilo Pílula (Desktop) */}
+      {/* Menu Lateral Flutuante (Desktop) */}
       <aside
         className={cn(
           "hidden lg:flex fixed left-4 top-4 bottom-4 z-50 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          isExpanded ? "w-64" : "w-[72px]",
+          isExpanded ? "w-[260px]" : "w-[72px]",
         )}
-        onMouseEnter={() => setIsExpanded(true)}
-        onMouseLeave={() => setIsExpanded(false)}
       >
-        <div className="glass-strong flex h-full w-full flex-col overflow-hidden rounded-[2rem] border border-border/80 px-3 py-5 shadow-[var(--shadow-glass)]">
-          {/* Topo do Menu: Logo compacta quando recolhido -> Foto Google + Nome abaixo quando expandido */}
+        {/* Botão de expandir/encolher ancorado na borda direita (inspiração UI) */}
+        <button
+          type="button"
+          onClick={() => {
+            setIsExpanded((prev) => !prev);
+            setFlyoutOpen(false);
+          }}
+          className="glass-strong absolute -right-3 top-6 z-20 grid h-6 w-6 place-items-center rounded-lg border border-border text-foreground shadow-md hover:border-primary hover:text-primary"
+          aria-label={isExpanded ? "Recolher menu" : "Expandir menu"}
+          title={isExpanded ? "Recolher menu" : "Expandir menu"}
+        >
+          {isExpanded ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+        </button>
+
+        <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border px-3 py-4 shadow-[var(--shadow-glass)]">
+          {/* Topo do Menu: Compacto quando recolhido -> Foto Google + Nome abaixo quando expandido */}
           <div className="mb-4 flex flex-col items-center">
             {!isExpanded ? (
               <Link
                 to="/"
-                className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--gradient-brand)] text-primary-foreground shadow-[var(--shadow-brand)]"
+                className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--gradient-brand)] text-primary-foreground shadow-[var(--shadow-brand)]"
                 title="Qualidade LATAM"
               >
                 <span className="font-display text-sm font-extrabold tracking-tight">QL</span>
               </Link>
             ) : (
-              <div className="flex w-full flex-col items-center rounded-2xl border border-border/70 bg-surface-deep/80 px-3 py-4 text-center transition-all duration-300">
-                <div className="relative h-14 w-14 overflow-hidden rounded-full border-2 border-primary/70 bg-brand-indigo shadow-[var(--shadow-brand)]">
+              <div className="flex w-full flex-col items-center rounded-xl border border-border bg-surface-deep/75 px-3 py-3.5 text-center transition-all duration-300">
+                <div className="h-14 w-14 overflow-hidden rounded-xl border-2 border-primary/75 bg-brand-indigo shadow-[var(--shadow-brand)]">
                   {userAvatar ? (
                     <img
                       src={userAvatar}
@@ -87,7 +118,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="grid h-full w-full place-items-center text-sm font-black uppercase text-foreground">
+                    <div className="grid h-full w-full place-items-center text-sm font-black uppercase text-primary-foreground">
                       {email.slice(0, 2)}
                     </div>
                   )}
@@ -102,26 +133,45 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             )}
           </div>
 
-          <SidebarNavItems
+          {/* Navegação Principal com Árvore Hierárquica */}
+          <SidebarNavigation
+            email={email}
+            userAvatar={userAvatar}
             activeTab={activeTab}
-            onSelectTab={onSelectTab}
+            onSelectTab={onSelectTab ? handleTabSelect : undefined}
             isExpanded={isExpanded}
+            indicatorsOpen={indicatorsOpen}
+            onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
+            flyoutOpen={flyoutOpen}
+            setFlyoutOpen={setFlyoutOpen}
+            theme={theme}
+            onToggleTheme={toggleTheme}
           />
         </div>
       </aside>
 
       {/* Barra Superior Mobile */}
       <div className="lg:hidden sticky top-0 z-40 w-full px-3 pt-3">
-        <div className="glass-panel flex items-center justify-between px-3 py-2.5">
+        <div className="glass-panel flex items-center justify-between rounded-2xl px-3 py-2.5">
           <BrandMark />
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="btn-ghost-glass h-10 w-10"
-            aria-label="Abrir menu"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="btn-ghost-glass h-9 w-9 rounded-xl"
+              aria-label="Alternar tema"
+            >
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="btn-ghost-glass h-9 w-9 rounded-xl"
+              aria-label="Abrir menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -129,8 +179,8 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="glass-strong w-80 border-r border-border p-4">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <div className="mb-6 mt-2 flex flex-col items-center rounded-2xl border border-border/70 bg-surface-deep/80 p-4 text-center">
-            <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-primary/70 bg-brand-indigo shadow-[var(--shadow-brand)]">
+          <div className="mb-5 mt-2 flex flex-col items-center rounded-xl border border-border bg-surface-deep/75 p-4 text-center">
+            <div className="h-14 w-14 overflow-hidden rounded-xl border-2 border-primary/75 bg-brand-indigo shadow-[var(--shadow-brand)]">
               {userAvatar ? (
                 <img
                   src={userAvatar}
@@ -139,7 +189,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="grid h-full w-full place-items-center text-sm font-black uppercase text-foreground">
+                <div className="grid h-full w-full place-items-center text-sm font-black uppercase text-primary-foreground">
                   {email.slice(0, 2)}
                 </div>
               )}
@@ -152,164 +202,317 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             </span>
           </div>
 
-          <SidebarNavItems
+          <SidebarNavigation
+            email={email}
+            userAvatar={userAvatar}
             activeTab={activeTab}
-            onSelectTab={onSelectTab}
+            onSelectTab={onSelectTab ? handleTabSelect : undefined}
             isExpanded={true}
+            indicatorsOpen={indicatorsOpen}
+            onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
+            flyoutOpen={false}
+            setFlyoutOpen={() => {}}
+            theme={theme}
+            onToggleTheme={toggleTheme}
             onNavigate={() => setMobileOpen(false)}
           />
         </SheetContent>
       </Sheet>
 
-      {/* Área Principal */}
-      <main className="flex flex-1 min-w-0 flex-col p-3 md:p-5 lg:pl-[104px]">
+      {/* Conteúdo Principal com recuo dinâmico para nunca sobrepor o menu */}
+      <main
+        className={cn(
+          "flex min-w-0 flex-1 flex-col p-3 md:p-5 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          isExpanded ? "lg:pl-[288px]" : "lg:pl-[100px]",
+        )}
+      >
         {children}
       </main>
     </div>
   );
 }
 
-function SidebarNavItems({
+function SidebarNavigation({
+  email,
+  userAvatar,
   activeTab,
   onSelectTab,
-  onNavigate,
   isExpanded,
+  indicatorsOpen,
+  onToggleIndicators,
+  flyoutOpen,
+  setFlyoutOpen,
+  theme,
+  onToggleTheme,
+  onNavigate,
 }: {
+  email: string;
+  userAvatar: string | null;
   activeTab?: PainelTab | undefined;
   onSelectTab?: ((tab: PainelTab) => void) | undefined;
-  onNavigate?: () => void;
   isExpanded: boolean;
+  indicatorsOpen: boolean;
+  onToggleIndicators: () => void;
+  flyoutOpen: boolean;
+  setFlyoutOpen: (open: boolean) => void;
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
+  onNavigate?: () => void;
 }) {
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const onPainel = pathname.startsWith("/painel");
 
   return (
-    <div className="flex flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden pr-0.5">
-      <nav className="flex flex-col gap-1.5" aria-label="Indicadores">
+    <div className="flex flex-1 flex-col justify-between gap-4">
+      {/* Seção Principal */}
+      <div className="flex flex-col gap-2">
         <span
           className={cn(
-            "eyebrow px-2 transition-all duration-200",
-            isExpanded ? "pb-1 opacity-100" : "h-0 overflow-hidden pb-0 opacity-0",
+            "eyebrow px-2",
+            isExpanded ? "opacity-100" : "text-center text-[9px] tracking-wider opacity-80",
           )}
         >
-          Indicadores
+          {isExpanded ? "Principal" : "Main"}
         </span>
-        {PAINEL_TABS.map((tab) => {
-          const Icon = TAB_ICONS[tab];
-          const isActive = onPainel && activeTab === tab;
-          const content = (
-            <>
+
+        {/* Grupo Indicadores (Expansível em árvore quando aberto; Flyout lateral quando recolhido) */}
+        <div
+          className="relative"
+          onMouseEnter={() => {
+            if (!isExpanded) setFlyoutOpen(true);
+          }}
+          onMouseLeave={() => {
+            if (!isExpanded) setFlyoutOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              if (isExpanded) {
+                onToggleIndicators();
+              } else {
+                setFlyoutOpen(!flyoutOpen);
+              }
+            }}
+            className={cn(
+              "group flex w-full items-center rounded-xl border transition-all duration-200",
+              onPainel
+                ? "border-primary/35 bg-surface-hover/90 text-foreground"
+                : "border-transparent text-foreground/85 hover:bg-secondary/70",
+              isExpanded ? "justify-between px-2.5 py-2" : "justify-center p-1.5",
+            )}
+          >
+            <div className="flex items-center gap-2.5">
               <span
                 className={cn(
-                  "grid h-10 w-10 shrink-0 place-items-center rounded-full border transition-all duration-200",
-                  isActive
+                  "grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-colors",
+                  onPainel
                     ? "border-transparent bg-primary text-primary-foreground shadow-[var(--shadow-brand)]"
-                    : "border-border/80 bg-secondary text-muted-foreground group-hover:bg-surface-hover group-hover:text-foreground",
+                    : "border-border bg-secondary text-muted-foreground group-hover:text-foreground",
                 )}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <LayoutGrid className="h-4 w-4" />
               </span>
               {isExpanded && (
-                <span className="ml-3 flex min-w-0 flex-col leading-tight">
-                  <span className="truncate text-[13px] font-bold text-foreground">
-                    {PAINEL_TAB_LABELS[tab].label}
-                  </span>
-                  <span className="truncate text-[10px] text-muted-foreground">
-                    {PAINEL_TAB_LABELS[tab].hint}
-                  </span>
-                </span>
+                <span className="text-[13px] font-bold tracking-tight">Indicadores</span>
               )}
-            </>
-          );
+            </div>
 
-          const cls = cn(
-            "group flex items-center rounded-full text-left outline-none transition-all duration-200",
-            isActive
-              ? "bg-surface-hover/90 ring-1 ring-primary/40"
-              : "hover:bg-secondary/60",
-            isExpanded ? "px-2 py-1.5" : "justify-center p-1",
-          );
+            {isExpanded && (
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-muted-foreground transition-transform duration-200",
+                  indicatorsOpen && "rotate-180",
+                )}
+              />
+            )}
+          </button>
 
-          return onSelectTab ? (
-            <button
-              key={tab}
-              type="button"
-              className={cls}
-              title={!isExpanded ? PAINEL_TAB_LABELS[tab].label : undefined}
-              aria-current={isActive ? "page" : undefined}
-              onClick={() => {
-                onSelectTab(tab);
-                onNavigate?.();
-              }}
-            >
-              {content}
-            </button>
-          ) : (
-            <Link
-              key={tab}
-              to="/painel"
-              search={{ tab }}
-              className={cls}
-              title={!isExpanded ? PAINEL_TAB_LABELS[tab].label : undefined}
-              onClick={onNavigate}
-            >
-              {content}
-            </Link>
-          );
-        })}
-      </nav>
+          {/* Sub-itens em Árvore (Modo Expandido) */}
+          {isExpanded && indicatorsOpen && (
+            <div className="relative ml-5 mt-1.5 flex flex-col gap-1 border-l border-border/90 pl-3">
+              {PAINEL_TABS.map((tab) => {
+                const Icon = TAB_ICONS[tab];
+                const isActive = onPainel && activeTab === tab;
+                const itemCls = cn(
+                  "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold transition-all duration-150",
+                  isActive
+                    ? "bg-primary/18 text-foreground font-bold ring-1 ring-primary/40"
+                    : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
+                );
 
-      <div className="mx-auto h-px w-8 bg-border/80" />
+                const inner = (
+                  <>
+                    {/* Conector horizontal da árvore */}
+                    <span className="absolute -left-3 top-1/2 h-px w-2.5 bg-border/90" />
+                    <Icon
+                      className={cn(
+                        "h-3.5 w-3.5 shrink-0",
+                        isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+                      )}
+                    />
+                    <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                  </>
+                );
 
-      <nav className="mt-auto flex flex-col gap-1.5" aria-label="Conta">
-        <span
+                return onSelectTab ? (
+                  <button
+                    key={tab}
+                    type="button"
+                    className={itemCls}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => {
+                      onSelectTab(tab);
+                      onNavigate?.();
+                    }}
+                  >
+                    {inner}
+                  </button>
+                ) : (
+                  <Link
+                    key={tab}
+                    to="/painel"
+                    search={{ tab }}
+                    className={itemCls}
+                    onClick={onNavigate}
+                  >
+                    {inner}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Flyout Flutuante Lateral (Modo Recolhido — igual às imagens de referência) */}
+          {!isExpanded && flyoutOpen && (
+            <div className="glass-strong absolute left-[62px] top-0 z-50 w-52 rounded-xl border border-border p-2 shadow-[var(--shadow-glass)]">
+              <div className="eyebrow px-2.5 py-1.5">Indicadores</div>
+              <div className="flex flex-col gap-1">
+                {PAINEL_TABS.map((tab) => {
+                  const Icon = TAB_ICONS[tab];
+                  const isActive = onPainel && activeTab === tab;
+                  const flyCls = cn(
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors",
+                    isActive
+                      ? "bg-primary text-primary-foreground font-bold shadow-[var(--shadow-brand)]"
+                      : "text-foreground/85 hover:bg-secondary",
+                  );
+
+                  return onSelectTab ? (
+                    <button
+                      key={tab}
+                      type="button"
+                      className={flyCls}
+                      onClick={() => {
+                        onSelectTab(tab);
+                        setFlyoutOpen(false);
+                      }}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                    </button>
+                  ) : (
+                    <Link
+                      key={tab}
+                      to="/painel"
+                      search={{ tab }}
+                      className={flyCls}
+                      onClick={() => setFlyoutOpen(false)}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Rodapé do Menu: Tema Dark/Light, Minha Conta, Avatar (quando recolhido) e Sair */}
+      <div className="mt-auto flex flex-col gap-1.5 border-t border-border/80 pt-3">
+        {/* Botão Dark / Light */}
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          title={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
           className={cn(
-            "eyebrow px-2 transition-all duration-200",
-            isExpanded ? "pb-1 opacity-100" : "h-0 overflow-hidden pb-0 opacity-0",
+            "group flex items-center rounded-xl border border-transparent text-foreground/85 transition-all hover:border-border hover:bg-secondary/70",
+            isExpanded ? "justify-between px-2.5 py-2" : "justify-center p-1.5",
           )}
         >
-          Conta
-        </span>
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-primary-soft transition-colors group-hover:text-foreground">
+              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </span>
+            {isExpanded && (
+              <span className="text-[12px] font-bold">
+                {theme === "dark" ? "Modo Claro" : "Modo Escuro"}
+              </span>
+            )}
+          </div>
+          {isExpanded && (
+            <span className="rounded-md border border-border bg-surface-deep px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
+              {theme === "dark" ? "Dark" : "Light"}
+            </span>
+          )}
+        </button>
+
+        {/* Minha Conta */}
         <Link
           to="/conta"
           onClick={onNavigate}
           title={!isExpanded ? "Minha conta" : undefined}
           className={cn(
-            "group flex items-center rounded-full text-foreground/85 outline-none transition-all duration-200 hover:bg-secondary/60",
-            isExpanded ? "px-2 py-1.5" : "justify-center p-1",
+            "group flex items-center rounded-xl text-foreground/85 transition-all hover:bg-secondary/70",
+            isExpanded ? "gap-2.5 px-2.5 py-2" : "justify-center p-1.5",
           )}
           activeProps={{ className: "bg-surface-hover/90 ring-1 ring-primary/40 text-foreground" }}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border/80 bg-secondary text-muted-foreground transition-colors group-hover:bg-surface-hover group-hover:text-foreground">
-            <UserRound className="h-[18px] w-[18px]" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-muted-foreground group-hover:text-foreground">
+            <UserRound className="h-4 w-4" />
           </span>
-          {isExpanded && (
-            <span className="ml-3 truncate text-[13px] font-bold text-foreground">
-              Minha conta
-            </span>
-          )}
+          {isExpanded && <span className="truncate text-[12px] font-bold">Minha conta</span>}
         </Link>
 
+        {/* Avatar compacto no rodapé apenas quando o menu está recolhido */}
+        {!isExpanded && (
+          <div className="my-0.5 flex justify-center" title={email}>
+            <div className="h-9 w-9 overflow-hidden rounded-lg border border-primary/60 bg-brand-indigo">
+              {userAvatar ? (
+                <img
+                  src={userAvatar}
+                  alt={email}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="grid h-full w-full place-items-center text-[11px] font-black uppercase text-primary-foreground">
+                  {email.slice(0, 2)}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Sair */}
         <button
           type="button"
           onClick={() => void signOutEverywhere(queryClient)}
-          title={!isExpanded ? "Sair" : undefined}
+          title={!isExpanded ? "Encerrar sessão" : undefined}
           className={cn(
-            "group flex items-center rounded-full text-muted-foreground outline-none transition-all duration-200 hover:bg-destructive/15 hover:text-destructive",
-            isExpanded ? "px-2 py-1.5" : "justify-center p-1",
+            "group flex items-center rounded-xl text-muted-foreground transition-all hover:bg-destructive/15 hover:text-destructive",
+            isExpanded ? "gap-2.5 px-2.5 py-2" : "justify-center p-1.5",
           )}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border/80 bg-secondary transition-colors group-hover:border-destructive/30 group-hover:bg-transparent">
-            <LogOut className="h-[18px] w-[18px]" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary group-hover:border-destructive/30 group-hover:bg-transparent">
+            <LogOut className="h-4 w-4" />
           </span>
-          {isExpanded && (
-            <span className="ml-3 truncate text-[13px] font-bold">
-              Sair
-            </span>
-          )}
+          {isExpanded && <span className="truncate text-[12px] font-bold">Encerrar sessão</span>}
         </button>
-      </nav>
+      </div>
     </div>
   );
 }
