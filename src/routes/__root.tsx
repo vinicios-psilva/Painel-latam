@@ -126,12 +126,12 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {/* Camada global de fundo com o avião da LATAM + blur suave */}
+        {/* Camada global de fundo com o avião da LATAM + blur sutil */}
         <div className="app-wallpaper" aria-hidden="true">
           <img
             src={heroWingTwilight}
             alt=""
-            className="h-full w-full scale-105 object-cover object-center blur-[8px]"
+            className="h-full w-full scale-[1.02] object-cover object-center blur-[2.5px]"
           />
           <div className="app-wallpaper-tint" />
         </div>
