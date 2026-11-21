@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isAllowedEmail } from "@/lib/access";
+import { getPainelDataset } from "@/lib/painel-data.functions";
 
 const PAGE_SIZE = 1000;
 
@@ -28,6 +29,22 @@ async function fetchAllPaginated<T>(
   return rows;
 }
 
+async function loadFromLegacyJsonFallback() {
+  const [optRes, npsRes, fcrRes, quartisRes] = await Promise.all([
+    getPainelDataset({ data: { name: "filterOptions" } }),
+    getPainelDataset({ data: { name: "npsData" } }),
+    getPainelDataset({ data: { name: "fcrData" } }),
+    getPainelDataset({ data: { name: "quartisData" } }),
+  ]);
+
+  return {
+    filterOptions: JSON.parse(optRes.json) as Record<string, unknown>,
+    npsData: JSON.parse(npsRes.json) as Record<string, unknown>[],
+    fcrData: JSON.parse(fcrRes.json) as Record<string, unknown>[],
+    quartisData: JSON.parse(quartisRes.json) as Record<string, unknown>[],
+  };
+}
+
 export async function loadPainelData() {
   const { data: userData } = await supabase.auth.getUser();
   const email = userData.user?.email;
@@ -41,6 +58,12 @@ export async function loadPainelData() {
     fetchAllPaginated<Record<string, unknown>>("fcr_records"),
     fetchAllPaginated<Record<string, unknown>>("quartis_records"),
   ]);
+
+  // Se o banco Supabase ainda estiver vazio (antes da 1ª execução do sync_supabase.py),
+  // usa os JSONs locais para manter o painel operacional sem interrupção.
+  if (rawNps.length === 0 && rawFcr.length === 0 && rawQuartis.length === 0) {
+    return loadFromLegacyJsonFallback();
+  }
 
   const npsData = rawNps.map((r) => ({
     ...r,
