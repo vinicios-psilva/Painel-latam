@@ -6,13 +6,22 @@ import shellHtml from "@/legacy/painel-shell.html?raw";
 import engineCode from "@/legacy/painel-engine.js?raw";
 import { loadPainelData } from "@/lib/painel-data";
 import { isPainelTab, type PainelTab } from "@/lib/painel-tabs";
+import { canUseFilters, type AppRole } from "@/lib/access";
+import { supabase } from "@/integrations/supabase/client";
+import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 
 type LegacyWindow = Window & {
   __PAINEL_DATA__?: unknown;
   __PAINEL_ENGINE_LOADED__?: boolean;
+  __USER_ROLE__?: AppRole | null;
+  __CAN_USE_FILTERS__?: boolean;
+  __ORIGINAL_ON_TIPO_PERIODO_CHANGE__?: (val: string) => void;
+  __ORIGINAL_CLEAR_ALL_FILTERS__?: () => void;
   __enhancedInit?: () => void;
   init?: () => void;
   changeTab?: (tab: string) => void;
+  onTipoPeriodoChange?: (val: string) => void;
+  clearAllFilters?: () => void;
   closeAllDropdowns?: (e: MouseEvent) => void;
   Chart?: unknown;
   ChartDataLabels?: unknown;
@@ -21,9 +30,80 @@ type LegacyWindow = Window & {
 
 let bootPromise: Promise<"fresh" | "reused"> | null = null;
 
-// Keep this object stable: React 19 rewrites innerHTML whenever the
-// dangerouslySetInnerHTML object identity changes, which would wipe the engine's DOM.
 const SHELL_MARKUP = { __html: shellHtml };
+
+function applyAllFiltersAccess(allowFilters: boolean) {
+  const w = window as LegacyWindow;
+  w.__CAN_USE_FILTERS__ = allowFilters;
+
+  const filtersPanel = document.getElementById("filters-panel");
+  const filtersBody = document.getElementById("filters-body");
+  const clearBtn = filtersPanel?.querySelector(
+    'button[onclick="clearAllFilters()"]',
+  ) as HTMLButtonElement | null;
+
+  if (!allowFilters) {
+    // 1. Bloqueia funções globais de filtro do motor legado
+    if (w.onTipoPeriodoChange && !w.__ORIGINAL_ON_TIPO_PERIODO_CHANGE__) {
+      w.__ORIGINAL_ON_TIPO_PERIODO_CHANGE__ = w.onTipoPeriodoChange;
+      w.onTipoPeriodoChange = () => {
+        console.warn("Acesso negado: perfil Analista não pode utilizar os filtros.");
+      };
+    }
+
+    if (w.clearAllFilters && !w.__ORIGINAL_CLEAR_ALL_FILTERS__) {
+      w.__ORIGINAL_CLEAR_ALL_FILTERS__ = w.clearAllFilters;
+      w.clearAllFilters = () => {
+        console.warn("Acesso negado: perfil Analista não pode limpar filtros.");
+      };
+    }
+
+    // 2. Bloqueia visual e funcionalmente todos os controles dentro de #filters-body
+    if (filtersBody) {
+      filtersBody.style.opacity = "0.5";
+      filtersBody.style.pointerEvents = "none";
+      filtersBody.style.userSelect = "none";
+      filtersBody.setAttribute("aria-disabled", "true");
+      filtersBody.title = "Seu perfil (Analista) não possui permissão para utilizar os filtros.";
+
+      filtersBody.querySelectorAll("input, select, button").forEach((el) => {
+        (el as HTMLInputElement | HTMLSelectElement | HTMLButtonElement).disabled = true;
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.disabled = true;
+      clearBtn.style.opacity = "0.5";
+      clearBtn.style.pointerEvents = "none";
+    }
+  } else {
+    // Restaura funções e controles para Gestor / Admin
+    if (w.__ORIGINAL_ON_TIPO_PERIODO_CHANGE__) {
+      w.onTipoPeriodoChange = w.__ORIGINAL_ON_TIPO_PERIODO_CHANGE__;
+    }
+    if (w.__ORIGINAL_CLEAR_ALL_FILTERS__) {
+      w.clearAllFilters = w.__ORIGINAL_CLEAR_ALL_FILTERS__;
+    }
+
+    if (filtersBody) {
+      filtersBody.style.opacity = "";
+      filtersBody.style.pointerEvents = "";
+      filtersBody.style.userSelect = "";
+      filtersBody.removeAttribute("aria-disabled");
+      filtersBody.removeAttribute("title");
+
+      filtersBody.querySelectorAll("input, select, button").forEach((el) => {
+        (el as HTMLInputElement | HTMLSelectElement | HTMLButtonElement).disabled = false;
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.disabled = false;
+      clearBtn.style.opacity = "";
+      clearBtn.style.pointerEvents = "";
+    }
+  }
+}
 
 async function bootEngine(): Promise<"fresh" | "reused"> {
   const w = window as LegacyWindow;
@@ -41,8 +121,6 @@ async function bootEngine(): Promise<"fresh" | "reused"> {
   w.ChartDataLabels = labelsMod.default;
   w.XLSX = xlsxMod;
 
-  // The original dashboard is a classic script built on global functions and inline
-  // onclick handlers, so it is executed as a classic <script> rather than a module.
   const script = document.createElement("script");
   script.id = "painel-engine";
   script.text = engineCode;
@@ -61,8 +139,82 @@ type Props = {
 };
 
 export function PainelDashboard({ initialTab, onTabChange }: Props) {
+  const { user, profile } = AuthenticatedRoute.useRouteContext();
+  const [userRole, setUserRole] = useState<AppRole | null>(profile?.role ?? null);
+  const allowFilters = canUseFilters(userRole);
+
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    setUserRole(profile?.role ?? null);
+  }, [profile?.role]);
+
+  // Escuta alterações em tempo real na tabela public.profiles e mede o tempo de aplicação
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const syncLatestRole = async () => {
+      const t0 = performance.now();
+      const { data } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+      if (data?.role) {
+        setUserRole(data.role);
+        console.info(
+          `[Hierarquia Sync] Cargo atualizado para "${data.role}" em ${(performance.now() - t0).toFixed(1)} ms`,
+        );
+      }
+    };
+
+    const channel = supabase
+      .channel(`profile-role-sync-${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "profiles",
+          filter: `id=eq.${user.id}`,
+        },
+        (payload) => {
+          const receivedAt = new Date().toLocaleTimeString("pt-BR", {
+            hour12: false,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            fractionalSecondDigits: 3,
+          });
+          const nextRole = (payload.new as { role?: AppRole } | null)?.role;
+          console.info(`[Supabase Realtime @ ${receivedAt}] Novo cargo recebido:`, nextRole);
+
+          if (nextRole) {
+            setUserRole(nextRole);
+          } else {
+            void syncLatestRole();
+          }
+        },
+      )
+      .subscribe((subStatus) => {
+        console.info(`[Supabase Realtime] Status do canal: ${subStatus}`);
+      });
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void syncLatestRole();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     const onTab = (e: Event) => {
@@ -73,6 +225,23 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     return () => window.removeEventListener("painel:tab", onTab);
   }, [onTabChange]);
 
+  // Observa mutações em #filters-body para bloquear/desbloquear qualquer filtro criado dinamicamente
+  useEffect(() => {
+    const w = window as LegacyWindow;
+    w.__USER_ROLE__ = userRole;
+    applyAllFiltersAccess(allowFilters);
+
+    const filtersBody = document.getElementById("filters-body");
+    if (!filtersBody) return;
+
+    const observer = new MutationObserver(() => {
+      applyAllFiltersAccess(allowFilters);
+    });
+    observer.observe(filtersBody, { childList: true, subtree: true });
+
+    return () => observer.disconnect();
+  }, [userRole, allowFilters, status]);
+
   useEffect(() => {
     let cancelled = false;
     bootPromise ??= bootEngine();
@@ -80,13 +249,19 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
       .then((mode) => {
         if (cancelled) return;
         const w = window as LegacyWindow;
-        // The markup may have been (re)mounted after the script first ran: attach the
-        // enhancement layer to the current elements, then draw the dashboard into them.
+        w.__USER_ROLE__ = userRole;
+        w.__CAN_USE_FILTERS__ = allowFilters;
+
         if (mode === "reused" || !document.getElementById("enhanced-export-button")) {
           w.__enhancedInit?.();
         }
         w.init?.();
-        if (initialTab && initialTab !== "NPS") w.changeTab?.(initialTab);
+        applyAllFiltersAccess(allowFilters);
+
+        if (initialTab && initialTab !== "NPS") {
+          w.changeTab?.(initialTab);
+          applyAllFiltersAccess(allowFilters);
+        }
         setStatus("ready");
       })
       .catch((err: unknown) => {
@@ -108,7 +283,6 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
       cancelled = true;
       document.removeEventListener("click", onDocClick);
     };
-    // initialTab is only applied on first draw; later changes go through selectPainelTab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
