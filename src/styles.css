@@ -71,9 +71,9 @@
   --app-base: oklch(0.13 0.07 278);
   --background: oklch(0.15 0.08 278 / 0.55);
   --foreground: oklch(0.97 0.01 285);
-  --card: oklch(0.32 0.12 278 / 0.28);
+  --card: oklch(0.24 0.11 278 / 0.62);
   --card-foreground: oklch(0.97 0.01 285);
-  --popover: oklch(0.2 0.1 278 / 0.94);
+  --popover: oklch(0.18 0.09 278 / 0.96);
   --popover-foreground: oklch(0.97 0.01 285);
   --primary: oklch(0.606 0.235 15.8);
   --primary-strong: oklch(0.54 0.22 16);
@@ -83,8 +83,8 @@
   --brand-violet: oklch(0.586 0.232 280.9);
   --secondary: oklch(1 0 0 / 0.07);
   --secondary-foreground: oklch(0.97 0.01 285);
-  --surface-hover: oklch(1 0 0 / 0.1);
-  --surface-deep: oklch(0.1 0.06 278 / 0.55);
+  --surface-hover: oklch(1 0 0 / 0.11);
+  --surface-deep: oklch(0.11 0.06 278 / 0.72);
   --success: oklch(0.8 0.15 160);
   --highlight: oklch(0.87 0.07 300);
   --muted: oklch(1 0 0 / 0.06);
@@ -104,7 +104,7 @@
   --chart-3: oklch(0.8 0.15 160);
   --chart-4: oklch(0.8 0.15 80);
   --chart-5: oklch(0.87 0.07 300);
-  --sidebar: oklch(0.2 0.1 278 / 0.45);
+  --sidebar: oklch(0.2 0.1 278 / 0.65);
   --sidebar-foreground: oklch(0.97 0.01 285);
   --sidebar-primary: oklch(0.606 0.235 15.8);
   --sidebar-primary-foreground: oklch(0.99 0 0);
@@ -127,7 +127,7 @@
 }
 
 @layer base {
-- {
+  * {
     border-color: var(--color-border);
   }
 
@@ -137,7 +137,7 @@
 
   body {
     min-height: 100vh;
-    background: var(--gradient-app) fixed;
+    background-image: var(--gradient-app);
     background-color: var(--app-base);
     color: var(--color-foreground);
     font-family: var(--font-sans);
@@ -160,41 +160,20 @@
   }
 }
 
-/* ---------- Glass building blocks (Hardware Accelerated) ---------- */
+/* ---------- Glass building blocks (Otimizado para scroll fluido) ---------- */
 @utility glass-panel {
-  position: relative;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 1.25rem;
   box-shadow: var(--shadow-glass);
-  transform: translateZ(0);
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    z-index: -1;
-  }
 }
 
 @utility glass-strong {
-  position: relative;
   background: var(--popover);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-glass);
-  border-radius: 1.25rem;
-  transform: translateZ(0);
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    backdrop-filter: blur(28px) saturate(160%);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
-    z-index: -1;
-  }
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
 }
 
 @utility btn-brand {
@@ -276,8 +255,6 @@
   padding: 0.55rem 0.75rem;
   font-size: 0.75rem;
   outline: none;
-  position: relative;
-  z-index: 10;
   &:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 25%, transparent);
@@ -301,23 +278,28 @@
   transition: max-height 0.45s var(--ease-smooth), opacity 0.35s var(--ease-smooth), margin 0.3s var(--ease-smooth);
 }
 
-/* Fix z-index dropdown over main content */
-#filters-panel {
+/* Garante que #filters-panel e seus dropdowns fiquem sempre ACIMA do bloco de gráficos */
+#painel-root main > header {
   position: relative;
-  z-index: 50 !important;
+  z-index: 30;
 }
 
-#main-content-area, .enhanced-card {
+#filters-panel {
   position: relative;
-  z-index: 10 !important;
+  z-index: 40;
+}
+
+#filters-panel ~ section {
+  position: relative;
+  z-index: 10;
 }
 
 [id^="dropdown-"], #comp-month-dropdown, #enhanced-export-menu {
   background: var(--popover) !important;
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
   animation: painel-pop 180ms var(--ease-smooth);
-  z-index: 99 !important;
+  z-index: 90 !important;
 }
 
 #main-content-area > *, #insights-content-wrapper > *, #breadcrumb-container {
