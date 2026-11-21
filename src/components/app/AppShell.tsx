@@ -11,6 +11,7 @@ import {
   Smile,
   Timer,
   UserRound,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react";
 
@@ -19,6 +20,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { PAINEL_TABS, PAINEL_TAB_LABELS, type PainelTab } from "@/lib/painel-tabs";
 import { signOutEverywhere } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
+import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 
 const TAB_ICONS: Record<PainelTab, LucideIcon> = {
   NPS: Smile,
@@ -38,14 +40,55 @@ type AppShellProps = {
 
 export function AppShell({ email, activeTab, onSelectTab, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const { user } = AuthenticatedRoute.useRouteContext();
+
+  const userFullName = user?.user_metadata?.full_name ?? email.split("@")[0];
+  const userAvatar = user?.user_metadata?.avatar_url;
 
   return (
-    <div className="min-h-screen lg:flex">
-      <aside className="hidden lg:flex lg:w-72 lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-screen p-4">
-        <SidebarBody email={email} activeTab={activeTab} onSelectTab={onSelectTab} />
+    <div className="flex min-h-screen">
+      {/* Desktop Pill Menu */}
+      <aside
+        className={cn(
+          "hidden lg:flex fixed left-4 top-4 bottom-4 z-50 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          isHovered ? "w-64" : "w-[72px]"
+        )}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        <div className="glass-strong h-full w-full flex flex-col gap-6 overflow-hidden py-5 px-3">
+          {/* Header Profile / Logo */}
+          <div className="flex items-center gap-3 px-1 mb-2">
+            <div className="shrink-0 flex items-center justify-center w-10 h-10 rounded-full border border-border bg-surface-deep shadow-sm overflow-hidden">
+              {userAvatar ? (
+                <img src={userAvatar} alt="Profile" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-xs font-black uppercase text-foreground">{email.slice(0, 2)}</span>
+              )}
+            </div>
+            <div
+              className={cn(
+                "flex flex-col min-w-0 transition-all duration-300",
+                isHovered ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4 absolute pointer-events-none"
+              )}
+            >
+              <span className="text-sm font-bold text-foreground truncate block">{userFullName}</span>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Konecta Latam</span>
+            </div>
+          </div>
+
+          <SidebarNavItems
+            email={email}
+            activeTab={activeTab}
+            onSelectTab={onSelectTab}
+            isExpanded={isHovered}
+          />
+        </div>
       </aside>
 
-      <div className="lg:hidden sticky top-0 z-40 px-3 pt-3">
+      {/* Mobile Top Bar */}
+      <div className="lg:hidden sticky top-0 z-40 px-3 pt-3 w-full">
         <div className="glass-panel flex items-center justify-between px-3 py-2.5">
           <BrandMark />
           <button
@@ -59,46 +102,69 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         </div>
       </div>
 
+      {/* Mobile Sheet Menu */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="glass-strong w-80 border-r border-border p-4">
           <SheetTitle className="sr-only">Menu</SheetTitle>
-          <SidebarBody
+          <div className="flex items-center gap-3 mb-8 mt-2 px-1">
+            {userAvatar && (
+              <img src={userAvatar} alt="Profile" className="w-10 h-10 rounded-full border border-border shadow-sm object-cover shrink-0" />
+            )}
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-bold text-foreground truncate block">{userFullName}</span>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Konecta Latam</span>
+            </div>
+          </div>
+          <SidebarNavItems
             email={email}
             activeTab={activeTab}
             onSelectTab={onSelectTab}
+            isExpanded={true}
             onNavigate={() => setMobileOpen(false)}
           />
         </SheetContent>
       </Sheet>
 
-      <div className="flex-1 min-w-0 p-3 md:p-5 lg:pl-1">{children}</div>
+      {/* Main Content Area */}
+      <main 
+        className={cn(
+          "flex-1 min-w-0 flex flex-col p-3 md:p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          "lg:pl-[104px]" // Space for collapsed menu (72px) + gap
+        )}
+      >
+        {children}
+      </main>
     </div>
   );
 }
 
-function SidebarBody({
-  email,
+function SidebarNavItems({
   activeTab,
   onSelectTab,
   onNavigate,
+  isExpanded,
 }: {
   email: string;
   activeTab?: PainelTab | undefined;
   onSelectTab?: ((tab: PainelTab) => void) | undefined;
   onNavigate?: () => void;
+  isExpanded: boolean;
 }) {
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const onPainel = pathname.startsWith("/painel");
 
   return (
-    <div className="glass-panel flex h-full flex-col gap-6 p-4">
-      <Link to="/" className="px-1 pt-1" onClick={onNavigate}>
-        <BrandMark />
-      </Link>
-
-      <nav className="flex flex-col gap-1" aria-label="Indicadores">
-        <span className="eyebrow px-2 pb-1">Indicadores</span>
+    <div className="flex flex-col gap-6 flex-1">
+      <nav className="flex flex-col gap-1.5" aria-label="Indicadores">
+        <span 
+          className={cn(
+            "eyebrow px-2 pb-1 transition-all duration-300",
+            isExpanded ? "opacity-100" : "opacity-0 h-0 pb-0 overflow-hidden"
+          )}
+        >
+          Indicadores
+        </span>
         {PAINEL_TABS.map((tab) => {
           const Icon = TAB_ICONS[tab];
           const isActive = onPainel && activeTab === tab;
@@ -106,23 +172,29 @@ function SidebarBody({
             <>
               <span
                 className={cn(
-                  "grid h-8 w-8 place-items-center rounded-lg border",
+                  "grid h-10 w-10 shrink-0 place-items-center rounded-xl border transition-all duration-300",
                   isActive
                     ? "border-transparent bg-primary text-primary-foreground shadow-[var(--shadow-brand)]"
-                    : "border-border bg-secondary text-muted-foreground group-hover:text-foreground",
+                    : "border-border bg-secondary text-muted-foreground group-hover:text-foreground group-hover:bg-surface-hover",
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-[18px] w-[18px]" />
               </span>
-              <span className="flex flex-col leading-tight">
-                <span className="text-[13px] font-bold">{PAINEL_TAB_LABELS[tab].label}</span>
-                <span className="text-[10px] text-muted-foreground">{PAINEL_TAB_LABELS[tab].hint}</span>
+              <span 
+                className={cn(
+                  "flex flex-col leading-tight min-w-0 transition-all duration-300",
+                  isExpanded ? "opacity-100 translate-x-0 w-auto ml-2" : "opacity-0 -translate-x-4 w-0 ml-0 absolute pointer-events-none"
+                )}
+              >
+                <span className="text-[13px] font-bold text-foreground truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                <span className="text-[10px] text-muted-foreground truncate">{PAINEL_TAB_LABELS[tab].hint}</span>
               </span>
             </>
           );
           const cls = cn(
-            "group flex items-center gap-3 rounded-xl px-2 py-1.5 text-left",
-            isActive ? "bg-surface-hover text-foreground" : "text-foreground/85 hover:bg-secondary",
+            "group flex items-center rounded-xl text-left transition-all duration-300 outline-none",
+            isActive ? "bg-surface-hover" : "hover:bg-secondary/50",
+            isExpanded ? "p-1.5" : "p-0.5 justify-center"
           );
           return onSelectTab ? (
             <button
@@ -145,39 +217,57 @@ function SidebarBody({
         })}
       </nav>
 
-      <nav className="flex flex-col gap-1" aria-label="Conta">
-        <span className="eyebrow px-2 pb-1">Conta</span>
+      <nav className="flex flex-col gap-1.5 mt-auto" aria-label="Conta">
+        <span 
+          className={cn(
+            "eyebrow px-2 pb-1 transition-all duration-300",
+            isExpanded ? "opacity-100" : "opacity-0 h-0 pb-0 overflow-hidden"
+          )}
+        >
+          Opções
+        </span>
         <Link
           to="/conta"
           onClick={onNavigate}
-          className="flex items-center gap-3 rounded-xl px-2 py-2 text-[13px] font-bold text-foreground/85 hover:bg-secondary"
+          className={cn(
+            "group flex items-center rounded-xl transition-all duration-300 outline-none hover:bg-secondary/50 text-foreground/85",
+            isExpanded ? "p-1.5" : "p-0.5 justify-center"
+          )}
           activeProps={{ className: "bg-surface-hover text-foreground" }}
         >
-          <span className="grid h-8 w-8 place-items-center rounded-lg border border-border bg-secondary text-muted-foreground">
-            <UserRound className="h-4 w-4" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-secondary text-muted-foreground group-hover:text-foreground group-hover:bg-surface-hover transition-colors">
+            <UserRound className="h-[18px] w-[18px]" />
           </span>
-          Minha conta
+          <span 
+            className={cn(
+              "text-[13px] font-bold text-foreground truncate transition-all duration-300",
+              isExpanded ? "opacity-100 translate-x-0 ml-3 w-auto" : "opacity-0 -translate-x-4 absolute w-0 pointer-events-none"
+            )}
+          >
+            Minha conta
+          </span>
         </Link>
-      </nav>
-
-      <div className="mt-auto flex items-center gap-3 rounded-xl border border-border bg-surface-deep p-3">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-indigo text-xs font-black uppercase text-foreground">
-          {email.slice(0, 2)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-xs font-bold text-foreground">{email}</div>
-          <div className="text-[10px] text-muted-foreground">Konecta · LATAM</div>
-        </div>
         <button
           type="button"
           onClick={() => void signOutEverywhere(queryClient)}
-          className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-primary/20 hover:text-primary-soft"
-          aria-label="Sair"
-          title="Sair"
+          className={cn(
+            "group flex items-center rounded-xl transition-all duration-300 outline-none hover:bg-destructive/10 text-muted-foreground hover:text-destructive",
+            isExpanded ? "p-1.5" : "p-0.5 justify-center"
+          )}
         >
-          <LogOut className="h-4 w-4" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-secondary group-hover:bg-transparent group-hover:border-destructive/20 transition-colors">
+            <LogOut className="h-[18px] w-[18px]" />
+          </span>
+          <span 
+            className={cn(
+              "text-[13px] font-bold truncate transition-all duration-300",
+              isExpanded ? "opacity-100 translate-x-0 ml-3 w-auto" : "opacity-0 -translate-x-4 absolute w-0 pointer-events-none"
+            )}
+          >
+            Encerrar sessão
+          </span>
         </button>
-      </div>
+      </nav>
     </div>
   );
 }

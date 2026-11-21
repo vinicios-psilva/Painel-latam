@@ -1,6 +1,6 @@
 /*
- * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
- * Keep every @import in this top block. Web fonts load via <link> in src/routes/__root.tsx.
+- Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+- Keep every @import in this top block. Web fonts load via <link> in src/routes/__root.tsx.
  */
 @import "tailwindcss" source(none);
 @source "../src";
@@ -127,7 +127,7 @@
 }
 
 @layer base {
-  * {
+- {
     border-color: var(--color-border);
   }
 
@@ -148,7 +148,6 @@
     font-family: var(--font-display);
   }
 
-  /* Subtle motion whenever interactive elements change state. */
   button, a, input, select, textarea, label, tr, td, [role="button"] {
     transition-property: color, background-color, border-color, box-shadow, transform, opacity;
     transition-duration: 220ms;
@@ -161,20 +160,41 @@
   }
 }
 
-/* ---------- Glass building blocks ---------- */
+/* ---------- Glass building blocks (Hardware Accelerated) ---------- */
 @utility glass-panel {
+  position: relative;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 1.25rem;
   box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(22px) saturate(150%);
+  transform: translateZ(0);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    z-index: -1;
+  }
 }
 
 @utility glass-strong {
+  position: relative;
   background: var(--popover);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(28px) saturate(160%);
+  border-radius: 1.25rem;
+  transform: translateZ(0);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    z-index: -1;
+  }
 }
 
 @utility btn-brand {
@@ -256,6 +276,8 @@
   padding: 0.55rem 0.75rem;
   font-size: 0.75rem;
   outline: none;
+  position: relative;
+  z-index: 10;
   &:focus {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 25%, transparent);
@@ -279,14 +301,25 @@
   transition: max-height 0.45s var(--ease-smooth), opacity 0.35s var(--ease-smooth), margin 0.3s var(--ease-smooth);
 }
 
-/* Floating menus rendered by the engine need a solid frosted surface to stay readable. */
+/* Fix z-index dropdown over main content */
+#filters-panel {
+  position: relative;
+  z-index: 50 !important;
+}
+
+#main-content-area, .enhanced-card {
+  position: relative;
+  z-index: 10 !important;
+}
+
 [id^="dropdown-"], #comp-month-dropdown, #enhanced-export-menu {
   background: var(--popover) !important;
   backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
   animation: painel-pop 180ms var(--ease-smooth);
+  z-index: 99 !important;
 }
 
-/* Each redraw of the dashboard content fades in gently. */
 #main-content-area > *, #insights-content-wrapper > *, #breadcrumb-container {
   animation: painel-enter 380ms var(--ease-smooth) both;
 }
@@ -296,8 +329,8 @@
   grid-template-rows: 1fr;
   transition: grid-template-rows 0.4s var(--ease-smooth), opacity 0.3s var(--ease-smooth);
 }
-.collapsible > div { min-height: 0; }
-.collapsible.is-collapsed { grid-template-rows: 0fr; opacity: 0; }
+.collapsible > div { min-height: 0; overflow: visible; }
+.collapsible.is-collapsed { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
 .collapsible.is-collapsed > div { overflow: hidden; }
 
 @keyframes painel-enter {
@@ -369,10 +402,8 @@
   .enhanced-card h3, .enhanced-table td, .enhanced-table th { color: var(--print-foreground) !important; }
 }
 
-/* The engine toggles `hidden` on elements that also carry display utilities. */
 #painel-root .hidden { display: none !important; }
 
-/* Google sign-in button — dark theme colors required by Google's branding rules. */
 :root {
   --google-bg: #131314;
   --google-border: #8e918f;
@@ -398,5 +429,4 @@
   }
 }
 
-/* Collapsed insights panel takes no space in the column. */
 #insights-cascade-container.max-h-0 { margin-bottom: -1.25rem; border-width: 0; }
