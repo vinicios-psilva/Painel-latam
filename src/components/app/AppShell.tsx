@@ -1,20 +1,19 @@
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
+  BarChart3,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheckBig,
   ClipboardCheck,
-  LayoutGrid,
   LogOut,
   Menu,
   Moon,
   PhoneOff,
   RotateCcw,
-  Search,
   Smile,
   Sun,
   Timer,
@@ -48,12 +47,9 @@ type AppShellProps = {
 
 export function AppShell({ email, activeTab, onSelectTab, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [morphDirection, setMorphDirection] = useState<"idle" | "expanding" | "collapsing">("idle");
+  const [isExpanded, setIsExpanded] = useState(true);
   const [indicatorsOpen, setIndicatorsOpen] = useState(true);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
-  const [navSearch, setNavSearch] = useState("");
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [, startTransition] = useTransition();
 
   const { theme, toggleTheme } = useTheme();
@@ -71,23 +67,19 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
     (typeof meta?.["picture"] === "string" && meta["picture"]) ||
     null;
 
+  // Notifica gráficos (Chart.js) e grids responsivos durante e após a transição do menu
   useEffect(() => {
-    if (morphDirection === "idle") return;
-    const timer = window.setTimeout(() => setMorphDirection("idle"), 460);
-    return () => window.clearTimeout(timer);
-  }, [morphDirection]);
+    const t1 = window.setTimeout(() => window.dispatchEvent(new Event("resize")), 160);
+    const t2 = window.setTimeout(() => window.dispatchEvent(new Event("resize")), 320);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [isExpanded]);
 
-  const toggleSidebar = (focusSearch = false) => {
-    setIsExpanded((prev) => {
-      const next = !prev;
-      setMorphDirection(next ? "expanding" : "collapsing");
-      setFlyoutOpen(false);
-      if (!next) setNavSearch("");
-      if (next && focusSearch) {
-        window.setTimeout(() => searchInputRef.current?.focus(), 220);
-      }
-      return next;
-    });
+  const toggleSidebar = () => {
+    setIsExpanded((prev) => !prev);
+    setFlyoutOpen(false);
   };
 
   const handleTabSelect = (tab: PainelTab) => {
@@ -100,112 +92,40 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
   };
 
   return (
-    <div className="flex min-h-screen">
-      {/* Menu Lateral Flutuante (Desktop) */}
+    <div className="flex min-h-screen w-full flex-col lg:flex-row">
+      {/* Sidebar Desktop em Fluxo Flexível (redimensiona automaticamente o conteúdo ao lado) */}
       <aside
         className={cn(
-          "hidden lg:flex fixed left-4 top-4 bottom-4 z-50 transition-[width] duration-400 ease-[cubic-bezier(0.34,1.35,0.64,1)]",
-          isExpanded ? "w-[260px]" : "w-[72px]",
+          "hidden lg:block lg:sticky lg:top-0 lg:h-screen shrink-0 p-3 pr-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40",
+          isExpanded ? "w-[264px]" : "w-[84px]",
         )}
       >
-        {morphDirection !== "idle" && (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 28 200"
-            preserveAspectRatio="none"
-            className={cn(
-              "pointer-events-none absolute -right-4 top-0 h-full w-5 text-[var(--popover)] opacity-90 transition-opacity duration-300",
-              morphDirection === "expanding" ? "animate-wave-out" : "animate-wave-in",
-            )}
+        <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border shadow-[var(--shadow-glass)]">
+          {/* Botão de Expandir / Encolher na borda direita */}
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="glass-strong absolute -right-3 top-7 z-30 grid h-6 w-6 place-items-center rounded-full border border-border text-foreground shadow-md transition-transform duration-200 hover:scale-110 hover:border-primary hover:text-primary"
+            aria-label={isExpanded ? "Recolher menu" : "Expandir menu"}
+            title={isExpanded ? "Recolher menu" : "Expandir menu"}
           >
-            <path
-              fill="currentColor"
-              d={
-                morphDirection === "expanding"
-                  ? "M0,0 C18,38 26,65 12,100 C-2,135 22,165 0,200 Z"
-                  : "M0,0 C-10,40 22,72 16,105 C10,138 -8,168 0,200 Z"
-              }
-            />
-          </svg>
-        )}
-
-        <button
-          type="button"
-          onClick={() => toggleSidebar(false)}
-          className="glass-strong absolute -right-3 top-6 z-30 grid h-6 w-6 place-items-center rounded-full border border-border text-foreground shadow-md transition-transform duration-300 hover:scale-110 hover:border-primary hover:text-primary"
-          aria-label={isExpanded ? "Recolher menu" : "Expandir menu"}
-          title={isExpanded ? "Recolher menu" : "Expandir menu"}
-        >
-          {isExpanded ? <ChevronLeft className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        </button>
-
-        <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border px-3 py-4 shadow-[var(--shadow-glass)]">
-          {/* Topo: Compacto quando recolhido -> Foto Google + Nome abaixo quando expandido */}
-          <div className="mb-3 flex flex-col items-center">
-            {!isExpanded ? (
-              <Link
-                to="/"
-                className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--gradient-brand)] text-primary-foreground shadow-[var(--shadow-brand)] transition-transform hover:scale-105"
-                title="Qualidade LATAM"
-              >
-                <span className="font-display text-sm font-extrabold tracking-tight">QL</span>
-              </Link>
+            {isExpanded ? (
+              <ChevronLeft className="h-3.5 w-3.5" />
             ) : (
-              <div className="sidebar-content-reveal flex w-full flex-col items-center rounded-xl border border-border bg-surface-deep/75 px-3 py-3.5 text-center">
-                <div className="h-14 w-14 overflow-hidden rounded-xl border-2 border-primary/75 bg-brand-indigo shadow-[var(--shadow-brand)]">
-                  {userAvatar ? (
-                    <img
-                      src={userAvatar}
-                      alt={userFullName}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="grid h-full w-full place-items-center text-sm font-black uppercase text-primary-foreground">
-                      {email.slice(0, 2)}
-                    </div>
-                  )}
-                </div>
-                <span className="mt-2.5 w-full truncate text-[13px] font-extrabold text-foreground">
-                  {userFullName}
-                </span>
-                <span className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-soft">
-                  {profile?.role ?? "Konecta · LATAM"}
-                </span>
-              </div>
+              <ChevronRight className="h-3.5 w-3.5" />
             )}
-          </div>
+          </button>
 
-          {/* Busca Rápida */}
-          <div className="mb-3">
-            {!isExpanded ? (
-              <button
-                type="button"
-                onClick={() => toggleSidebar(true)}
-                className="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/45 hover:bg-surface-hover hover:text-foreground"
-                title="Buscar no menu"
-                aria-label="Buscar no menu"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            ) : (
-              <div className="sidebar-content-reveal relative flex items-center">
-                <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={navSearch}
-                  onChange={(e) => setNavSearch(e.target.value)}
-                  placeholder="Buscar indicador..."
-                  className="field-input !py-1.5 !pl-8 !pr-2 text-xs"
-                />
-              </div>
-            )}
-          </div>
-
-          <SidebarNavigation
+          {/* Cabeçalho do Perfil (Estrutura fiel à referência: Avatar, Nome, E-mail, Sair + Divisor) */}
+          <SidebarProfileHeader
             email={email}
+            userFullName={userFullName}
             userAvatar={userAvatar}
+            isExpanded={isExpanded}
+          />
+
+          {/* Lista Principal de Navegação */}
+          <SidebarNavigation
             activeTab={activeTab}
             onSelectTab={onSelectTab ? handleTabSelect : undefined}
             isExpanded={isExpanded}
@@ -213,7 +133,6 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
             flyoutOpen={flyoutOpen}
             setFlyoutOpen={setFlyoutOpen}
-            navSearch={navSearch}
             theme={theme}
             onToggleTheme={toggleTheme}
           />
@@ -245,67 +164,125 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         </div>
       </div>
 
-      {/* Menu Gaveta Mobile */}
+      {/* Gaveta Mobile */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="glass-strong w-80 border-r border-border p-4">
-          <SheetTitle className="sr-only">Menu</SheetTitle>
-          <div className="mb-5 mt-2 flex flex-col items-center rounded-xl border border-border bg-surface-deep/75 p-4 text-center">
-            <div className="h-14 w-14 overflow-hidden rounded-xl border-2 border-primary/75 bg-brand-indigo shadow-[var(--shadow-brand)]">
-              {userAvatar ? (
-                <img
-                  src={userAvatar}
-                  alt={userFullName}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="grid h-full w-full place-items-center text-sm font-black uppercase text-primary-foreground">
-                  {email.slice(0, 2)}
-                </div>
-              )}
-            </div>
-            <span className="mt-2.5 w-full truncate text-sm font-extrabold text-foreground">
-              {userFullName}
-            </span>
-            <span className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-soft">
-              {profile?.role ?? "Konecta · LATAM"}
-            </span>
+        <SheetContent side="left" className="glass-strong w-72 border-r border-border p-0">
+          <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
+          <div className="flex h-full flex-col">
+            <SidebarProfileHeader
+              email={email}
+              userFullName={userFullName}
+              userAvatar={userAvatar}
+              isExpanded={true}
+            />
+            <SidebarNavigation
+              activeTab={activeTab}
+              onSelectTab={onSelectTab ? handleTabSelect : undefined}
+              isExpanded={true}
+              indicatorsOpen={indicatorsOpen}
+              onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
+              flyoutOpen={false}
+              setFlyoutOpen={() => {}}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onNavigate={() => setMobileOpen(false)}
+            />
           </div>
-
-          <SidebarNavigation
-            email={email}
-            userAvatar={userAvatar}
-            activeTab={activeTab}
-            onSelectTab={onSelectTab ? handleTabSelect : undefined}
-            isExpanded={true}
-            indicatorsOpen={indicatorsOpen}
-            onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
-            flyoutOpen={false}
-            setFlyoutOpen={() => {}}
-            navSearch=""
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onNavigate={() => setMobileOpen(false)}
-          />
         </SheetContent>
       </Sheet>
 
-      {/* Conteúdo Principal */}
-      <main
-        className={cn(
-          "flex min-w-0 flex-1 flex-col p-3 md:p-5 transition-[padding] duration-400 ease-[cubic-bezier(0.34,1.35,0.64,1)]",
-          isExpanded ? "lg:pl-[288px]" : "lg:pl-[100px]",
-        )}
-      >
-        {children}
+      {/* Área Principal Responsiva: acompanha dinamicamente a largura restante */}
+      <main className="flex min-w-0 flex-1 flex-col p-3 md:p-5 overflow-x-clip">
+        <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">{children}</div>
       </main>
     </div>
   );
 }
 
-function SidebarNavigation({
+function SidebarProfileHeader({
   email,
+  userFullName,
   userAvatar,
+  isExpanded,
+}: {
+  email: string;
+  userFullName: string;
+  userAvatar: string | null;
+  isExpanded: boolean;
+}) {
+  const queryClient = useQueryClient();
+
+  if (!isExpanded) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-t-2xl bg-surface-deep/45 px-2 py-5 border-b border-border">
+        <div
+          className="h-10 w-10 overflow-hidden rounded-full ring-2 ring-primary/65 bg-brand-indigo shadow-[var(--shadow-brand)]"
+          title={`${userFullName} (${email})`}
+        >
+          {userAvatar ? (
+            <img
+              src={userAvatar}
+              alt={userFullName}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="grid h-full w-full place-items-center text-xs font-black uppercase text-primary-foreground">
+              {email.slice(0, 2)}
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void signOutEverywhere(queryClient)}
+          title="Sair"
+          aria-label="Sair"
+          className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive"
+        >
+          <LogOut className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center rounded-t-2xl bg-surface-deep/45 px-4 py-6 text-center border-b border-border">
+      <div className="h-16 w-16 overflow-hidden rounded-full ring-2 ring-primary/70 bg-brand-indigo shadow-[var(--shadow-brand)]">
+        {userAvatar ? (
+          <img
+            src={userAvatar}
+            alt={userFullName}
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="grid h-full w-full place-items-center text-base font-black uppercase text-primary-foreground">
+            {email.slice(0, 2)}
+          </div>
+        )}
+      </div>
+
+      <span className="mt-3 w-full truncate text-[14px] font-bold tracking-tight text-foreground">
+        {userFullName}
+      </span>
+      <span className="mt-0.5 w-full truncate text-[11px] text-muted-foreground">
+        {email}
+      </span>
+
+      <button
+        type="button"
+        onClick={() => void signOutEverywhere(queryClient)}
+        className="mt-3.5 inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold text-foreground/85 transition-colors hover:bg-destructive/15 hover:text-destructive"
+      >
+        <span>Sair</span>
+        <LogOut className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function SidebarNavigation({
   activeTab,
   onSelectTab,
   isExpanded,
@@ -313,13 +290,10 @@ function SidebarNavigation({
   onToggleIndicators,
   flyoutOpen,
   setFlyoutOpen,
-  navSearch,
   theme,
   onToggleTheme,
   onNavigate,
 }: {
-  email: string;
-  userAvatar: string | null;
   activeTab?: PainelTab | undefined;
   onSelectTab?: ((tab: PainelTab) => void) | undefined;
   isExpanded: boolean;
@@ -327,39 +301,19 @@ function SidebarNavigation({
   onToggleIndicators: () => void;
   flyoutOpen: boolean;
   setFlyoutOpen: (open: boolean) => void;
-  navSearch: string;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onNavigate?: () => void;
 }) {
-  const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const onPainel = pathname.startsWith("/painel");
   const onAnalises = pathname.startsWith("/analises");
-
-  const filteredTabs = PAINEL_TABS.filter((tab) => {
-    if (!navSearch.trim()) return true;
-    const q = navSearch.toLowerCase();
-    return (
-      PAINEL_TAB_LABELS[tab].label.toLowerCase().includes(q) ||
-      PAINEL_TAB_LABELS[tab].hint.toLowerCase().includes(q)
-    );
-  });
+  const onConta = pathname.startsWith("/conta");
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-3">
-      {/* Seção Principal */}
-      <div className="flex flex-col gap-2">
-        <span
-          className={cn(
-            "eyebrow px-2",
-            isExpanded ? "opacity-100" : "text-center text-[9px] tracking-wider opacity-80",
-          )}
-        >
-          {isExpanded ? "Principal" : "Main"}
-        </span>
-
-        {/* 1. Grupo Indicadores (Com submenu em árvore) */}
+    <div className="flex flex-1 flex-col justify-between py-4 overflow-y-auto overflow-x-visible">
+      <nav className="flex flex-col gap-1" aria-label="Navegação Principal">
+        {/* 1. Indicadores (Item expansível com indicador lateral ativo) */}
         <div
           className="relative"
           onMouseEnter={() => {
@@ -369,6 +323,13 @@ function SidebarNavigation({
             if (!isExpanded) setFlyoutOpen(false);
           }}
         >
+          {onPainel && (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary shadow-[var(--shadow-brand)]"
+            />
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -379,58 +340,61 @@ function SidebarNavigation({
               }
             }}
             className={cn(
-              "group flex w-full items-center rounded-xl border transition-all duration-200",
+              "group flex w-full items-center transition-colors duration-150",
+              isExpanded ? "justify-between px-5 py-2.5" : "justify-center py-3",
               onPainel
-                ? "border-primary/35 bg-surface-hover/90 text-foreground"
-                : "border-transparent text-foreground/85 hover:bg-secondary/70",
-              isExpanded ? "justify-between px-2.5 py-2" : "justify-center p-1.5",
+                ? "text-primary-soft font-bold"
+                : "text-foreground/80 hover:bg-surface-hover/50 hover:text-foreground font-medium",
             )}
           >
-            <div className="flex items-center gap-2.5">
-              <span
+            <div className="flex items-center gap-3.5">
+              <BarChart3
+                strokeWidth={1.75}
                 className={cn(
-                  "grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-colors",
-                  onPainel
-                    ? "border-transparent bg-primary text-primary-foreground shadow-[var(--shadow-brand)]"
-                    : "border-border bg-secondary text-muted-foreground group-hover:text-foreground",
+                  "h-5 w-5 shrink-0 transition-colors",
+                  onPainel ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
                 )}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </span>
+              />
               {isExpanded && (
-                <span className="sidebar-content-reveal text-[13px] font-bold tracking-tight">
-                  Indicadores
-                </span>
+                <span className="truncate text-[13.5px] tracking-tight">Indicadores</span>
               )}
             </div>
 
             {isExpanded && (
               <ChevronDown
                 className={cn(
-                  "h-4 w-4 text-muted-foreground transition-transform duration-200",
+                  "h-4 w-4 transition-transform duration-200",
+                  onPainel ? "text-primary-soft" : "text-muted-foreground",
                   indicatorsOpen && "rotate-180",
                 )}
               />
             )}
           </button>
 
-          {/* Sub-itens em Árvore (Modo Expandido) */}
+          {/* Sub-itens de Indicadores (Modo Expandido — estilo lista limpa com pontos + ícones) */}
           {isExpanded && indicatorsOpen && (
-            <div className="sidebar-content-reveal relative ml-5 mt-1.5 flex flex-col gap-1 border-l border-border/90 pl-3">
-              {filteredTabs.map((tab) => {
+            <div className="mt-0.5 flex flex-col gap-0.5 pb-1 pl-7 pr-3">
+              {PAINEL_TABS.map((tab) => {
                 const Icon = TAB_ICONS[tab];
                 const isActive = onPainel && activeTab === tab;
-                const itemCls = cn(
-                  "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[12px] font-semibold transition-all duration-150",
+
+                const subCls = cn(
+                  "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[12.5px] transition-all duration-150",
                   isActive
-                    ? "bg-primary/18 text-foreground font-bold ring-1 ring-primary/40"
-                    : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
+                    ? "bg-primary/15 font-bold text-foreground"
+                    : "font-medium text-muted-foreground hover:bg-surface-hover/50 hover:text-foreground",
                 );
 
-                const inner = (
+                const subInner = (
                   <>
-                    <span className="absolute -left-3 top-1/2 h-px w-2.5 bg-border/90" />
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 shrink-0 rounded-full transition-colors",
+                        isActive ? "bg-primary" : "bg-muted-foreground/50 group-hover:bg-foreground",
+                      )}
+                    />
                     <Icon
+                      strokeWidth={1.75}
                       className={cn(
                         "h-3.5 w-3.5 shrink-0",
                         isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
@@ -444,200 +408,175 @@ function SidebarNavigation({
                   <button
                     key={tab}
                     type="button"
-                    className={itemCls}
+                    className={subCls}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => {
                       onSelectTab(tab);
                       onNavigate?.();
                     }}
                   >
-                    {inner}
+                    {subInner}
                   </button>
                 ) : (
                   <Link
                     key={tab}
                     to="/painel"
                     search={{ tab }}
-                    className={itemCls}
+                    className={subCls}
                     onClick={onNavigate}
                   >
-                    {inner}
+                    {subInner}
                   </Link>
                 );
               })}
             </div>
           )}
 
-          {/* Flyout Flutuante Lateral (Modo Recolhido) */}
+          {/* Flyout Lateral quando o Menu está Recolhido */}
           {!isExpanded && flyoutOpen && (
-            <div className="glass-strong sidebar-flyout-enter absolute left-[62px] top-0 z-50 w-52 rounded-xl border border-border p-2.5 shadow-[var(--shadow-glass)]">
-              <div className="eyebrow px-2 pb-1.5">Indicadores</div>
-              <div className="relative ml-2 flex flex-col gap-1 border-l border-border/90 pl-2.5">
-                {PAINEL_TABS.map((tab) => {
-                  const Icon = TAB_ICONS[tab];
-                  const isActive = onPainel && activeTab === tab;
-                  const flyCls = cn(
-                    "relative flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground font-bold shadow-[var(--shadow-brand)]"
-                      : "text-foreground/85 hover:bg-secondary",
-                  );
+            <div className="absolute left-[64px] top-0 z-50 pl-3">
+              <div className="glass-strong w-52 rounded-xl border border-border p-2 shadow-[var(--shadow-glass)]">
+                <div className="eyebrow px-2.5 py-1.5">Indicadores</div>
+                <div className="flex flex-col gap-0.5">
+                  {PAINEL_TABS.map((tab) => {
+                    const Icon = TAB_ICONS[tab];
+                    const isActive = onPainel && activeTab === tab;
+                    const flyCls = cn(
+                      "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors",
+                      isActive
+                        ? "bg-primary font-bold text-primary-foreground shadow-[var(--shadow-brand)]"
+                        : "font-medium text-foreground/85 hover:bg-surface-hover",
+                    );
 
-                  const flyInner = (
-                    <>
-                      <span className="absolute -left-2.5 top-1/2 h-px w-2 bg-border/90" />
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
-                    </>
-                  );
-
-                  return onSelectTab ? (
-                    <button
-                      key={tab}
-                      type="button"
-                      className={flyCls}
-                      onClick={() => {
-                        onSelectTab(tab);
-                        setFlyoutOpen(false);
-                      }}
-                    >
-                      {flyInner}
-                    </button>
-                  ) : (
-                    <Link
-                      key={tab}
-                      to="/painel"
-                      search={{ tab }}
-                      className={flyCls}
-                      onClick={() => setFlyoutOpen(false)}
-                    >
-                      {flyInner}
-                    </Link>
-                  );
-                })}
+                    return onSelectTab ? (
+                      <button
+                        key={tab}
+                        type="button"
+                        className={flyCls}
+                        onClick={() => {
+                          onSelectTab(tab);
+                          setFlyoutOpen(false);
+                        }}
+                      >
+                        <Icon strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                      </button>
+                    ) : (
+                      <Link
+                        key={tab}
+                        to="/painel"
+                        search={{ tab }}
+                        className={flyCls}
+                        onClick={() => setFlyoutOpen(false)}
+                      >
+                        <Icon strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{PAINEL_TAB_LABELS[tab].label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* 2. Opção Principal Independente: Análises & Tratativas (FORA do submenu de Indicadores) */}
+        {/* 2. Análises & Tratativas (Item principal independente) */}
         <Link
           to="/analises"
           onClick={onNavigate}
           aria-current={onAnalises ? "page" : undefined}
           className={cn(
-            "group relative flex items-center rounded-xl border transition-all duration-200",
+            "group relative flex items-center transition-colors duration-150",
+            isExpanded ? "gap-3.5 px-5 py-2.5" : "justify-center py-3",
             onAnalises
-              ? "border-primary/35 bg-surface-hover/90 text-foreground"
-              : "border-transparent text-foreground/85 hover:bg-secondary/70",
-            isExpanded ? "gap-2.5 px-2.5 py-2" : "justify-center p-1.5",
+              ? "text-primary-soft font-bold"
+              : "text-foreground/80 hover:bg-surface-hover/50 hover:text-foreground font-medium",
           )}
         >
-          <span
+          {onAnalises && (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary shadow-[var(--shadow-brand)]"
+            />
+          )}
+          <ClipboardCheck
+            strokeWidth={1.75}
             className={cn(
-              "grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-colors",
-              onAnalises
-                ? "border-transparent bg-primary text-primary-foreground shadow-[var(--shadow-brand)]"
-                : "border-border bg-secondary text-muted-foreground group-hover:text-foreground",
+              "h-5 w-5 shrink-0 transition-colors",
+              onAnalises ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
             )}
-          >
-            <ClipboardCheck className="h-4 w-4" />
-          </span>
-
+          />
           {isExpanded ? (
-            <span className="sidebar-content-reveal truncate text-[13px] font-bold tracking-tight">
-              Análises & Tratativas
-            </span>
+            <span className="truncate text-[13.5px] tracking-tight">Análises & Tratativas</span>
           ) : (
-            <span className="glass-strong pointer-events-none invisible absolute left-[62px] z-50 whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100">
+            <span className="glass-strong pointer-events-none invisible absolute left-[76px] z-50 whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100">
               Análises & Tratativas
             </span>
           )}
         </Link>
-      </div>
 
-      {/* Rodapé do Menu */}
-      <div className="mt-auto flex flex-col gap-1.5 border-t border-border/80 pt-3">
+        {/* 3. Minha Conta (Item principal) */}
+        <Link
+          to="/conta"
+          onClick={onNavigate}
+          aria-current={onConta ? "page" : undefined}
+          className={cn(
+            "group relative flex items-center transition-colors duration-150",
+            isExpanded ? "gap-3.5 px-5 py-2.5" : "justify-center py-3",
+            onConta
+              ? "text-primary-soft font-bold"
+              : "text-foreground/80 hover:bg-surface-hover/50 hover:text-foreground font-medium",
+          )}
+        >
+          {onConta && (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary shadow-[var(--shadow-brand)]"
+            />
+          )}
+          <UserRound
+            strokeWidth={1.75}
+            className={cn(
+              "h-5 w-5 shrink-0 transition-colors",
+              onConta ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+            )}
+          />
+          {isExpanded ? (
+            <span className="truncate text-[13.5px] tracking-tight">Minha conta</span>
+          ) : (
+            <span className="glass-strong pointer-events-none invisible absolute left-[76px] z-50 whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100">
+              Minha conta
+            </span>
+          )}
+        </Link>
+      </nav>
+
+      {/* Rodapé: Alternador de Tema Dark / Light */}
+      <div className="mt-4 border-t border-border/80 pt-3">
         <button
           type="button"
           onClick={onToggleTheme}
-          title={theme === "dark" ? "Mudar para modo claro" : "Mudar para modo escuro"}
+          title={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
           className={cn(
-            "group flex items-center rounded-xl border border-transparent text-foreground/85 transition-all hover:border-border hover:bg-secondary/70",
-            isExpanded ? "justify-between px-2.5 py-2" : "justify-center p-1.5",
+            "group relative flex w-full items-center text-foreground/80 transition-colors hover:bg-surface-hover/50 hover:text-foreground",
+            isExpanded ? "justify-between px-5 py-2.5" : "justify-center py-2.5",
           )}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-primary-soft transition-colors group-hover:text-foreground">
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </span>
+          <div className="flex items-center gap-3.5">
+            {theme === "dark" ? (
+              <Sun strokeWidth={1.75} className="h-5 w-5 shrink-0 text-primary-soft" />
+            ) : (
+              <Moon strokeWidth={1.75} className="h-5 w-5 shrink-0 text-primary-soft" />
+            )}
             {isExpanded && (
-              <span className="sidebar-content-reveal text-[12px] font-bold">
+              <span className="text-[13px] font-medium">
                 {theme === "dark" ? "Modo Claro" : "Modo Escuro"}
               </span>
             )}
           </div>
           {isExpanded && (
-            <span className="sidebar-content-reveal rounded-md border border-border bg-surface-deep px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
+            <span className="rounded-md border border-border bg-surface-deep px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
               {theme === "dark" ? "Dark" : "Light"}
-            </span>
-          )}
-        </button>
-
-        <Link
-          to="/conta"
-          onClick={onNavigate}
-          title={!isExpanded ? "Minha conta" : undefined}
-          className={cn(
-            "group flex items-center rounded-xl text-foreground/85 transition-all hover:bg-secondary/70",
-            isExpanded ? "gap-2.5 px-2.5 py-2" : "justify-center p-1.5",
-          )}
-          activeProps={{ className: "bg-surface-hover/90 ring-1 ring-primary/40 text-foreground" }}
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary text-muted-foreground group-hover:text-foreground">
-            <UserRound className="h-4 w-4" />
-          </span>
-          {isExpanded && (
-            <span className="sidebar-content-reveal truncate text-[12px] font-bold">
-              Minha conta
-            </span>
-          )}
-        </Link>
-
-        {!isExpanded && (
-          <div className="my-0.5 flex justify-center" title={email}>
-            <div className="h-9 w-9 overflow-hidden rounded-lg border border-primary/60 bg-brand-indigo">
-              {userAvatar ? (
-                <img
-                  src={userAvatar}
-                  alt={email}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="grid h-full w-full place-items-center text-[11px] font-black uppercase text-primary-foreground">
-                  {email.slice(0, 2)}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => void signOutEverywhere(queryClient)}
-          title={!isExpanded ? "Encerrar sessão" : undefined}
-          className={cn(
-            "group flex items-center rounded-xl text-muted-foreground transition-all hover:bg-destructive/15 hover:text-destructive",
-            isExpanded ? "gap-2.5 px-2.5 py-2" : "justify-center p-1.5",
-          )}
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-secondary group-hover:border-destructive/30 group-hover:bg-transparent">
-            <LogOut className="h-4 w-4" />
-          </span>
-          {isExpanded && (
-            <span className="sidebar-content-reveal truncate text-[12px] font-bold">
-              Encerrar sessão
             </span>
           )}
         </button>
