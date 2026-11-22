@@ -543,6 +543,19 @@
   &:hover {
     filter: brightness(1.15);
   }
+  /* ---------- Responsividade Fluida com Menu Retrátil ---------- */
+#painel-root,
+#painel-root main,
+#filters-panel,
+#main-content-area {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#main-content-area canvas {
+  max-width: 100% !important;
+}
 }
 
 #insights-cascade-container.max-h-0 { margin-bottom: -1.25rem; border-width: 0; }
