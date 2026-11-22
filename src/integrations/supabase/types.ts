@@ -359,6 +359,8 @@ export type Database = {
       tratativas: {
         Row: {
           id: string
+          row_key: string | null
+          row_hash: string | null
           data_registro: string
           id_chamada: string
           bp_agente: string
@@ -366,11 +368,15 @@ export type Database = {
           pilar_impacto: string
           inadmissivel: "SIM" | "NÃO"
           resumo: string
+          analista_responsavel: string | null
           created_by: string | null
           created_at: string
+          updated_at: string
         }
         Insert: {
           id?: string
+          row_key?: string | null
+          row_hash?: string | null
           data_registro: string
           id_chamada: string
           bp_agente: string
@@ -378,11 +384,15 @@ export type Database = {
           pilar_impacto: string
           inadmissivel: "SIM" | "NÃO"
           resumo: string
+          analista_responsavel?: string | null
           created_by?: string | null
           created_at?: string
+          updated_at?: string
         }
         Update: {
           id?: string
+          row_key?: string | null
+          row_hash?: string | null
           data_registro?: string
           id_chamada?: string
           bp_agente?: string
@@ -390,29 +400,13 @@ export type Database = {
           pilar_impacto?: string
           inadmissivel?: "SIM" | "NÃO"
           resumo?: string
+          analista_responsavel?: string | null
           created_by?: string | null
           created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      get_my_role: {
-        Args: Record<PropertyKey, never>
-        Returns: Database["public"]["Enums"]["app_role"]
-      }
-    }
-    Enums: {
-      app_role: "admin" | "gestor" | "analista"
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
-}
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
