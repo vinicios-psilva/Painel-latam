@@ -7,11 +7,11 @@
   "editor.quickSuggestions": {
     "strings": "on"
   },
+  "github.gitAuthentication": false,
   "git.enableSmartCommit": true,
   "git.postCommitCommand": "sync",
   "git.rebaseWhenSync": true,
   "git.autofetch": true,
   "git.autofetchPeriod": 60,
-  "git.confirmSync": false,
-  "github.gitAuthentication": false
+  "git.confirmSync": false
 }
