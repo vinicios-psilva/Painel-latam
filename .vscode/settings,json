@@ -12,5 +12,6 @@
   "git.rebaseWhenSync": true,
   "git.autofetch": true,
   "git.autofetchPeriod": 60,
-  "git.confirmSync": false
+  "git.confirmSync": false,
+  "github.gitAuthentication": false
 }
