@@ -356,7 +356,6 @@ export type Database = {
         }
         Relationships: []
       }
-
       tratativas: {
         Row: {
           id: string
@@ -411,7 +410,25 @@ export type Database = {
         }
         Relationships: []
       }
-      
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      get_my_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+    }
+    Enums: {
+      app_role: "admin" | "gestor" | "analista"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
