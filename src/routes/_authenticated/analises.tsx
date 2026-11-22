@@ -33,12 +33,18 @@ export const Route = createFileRoute("/_authenticated/analises")({
 });
 
 function AnalisesPage() {
-  const { user } = Route.useRouteContext();
+  const { user, profile } = Route.useRouteContext();
   const [registros, setRegistros] = useState<TratativaRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Campos do formulário
+  const meta = user.user_metadata as Record<string, unknown> | undefined;
+  const analistaNome =
+    (typeof meta?.["full_name"] === "string" && meta["full_name"]) ||
+    profile?.full_name ||
+    user.email ||
+    "Analista";
+
   const [idChamada, setIdChamada] = useState("");
   const [bpAgente, setBpAgente] = useState("");
   const [supervisor, setSupervisor] = useState("");
@@ -46,7 +52,6 @@ function AnalisesPage() {
   const [inadmissivel, setInadmissivel] = useState<"SIM" | "NÃO" | "">("");
   const [resumo, setResumo] = useState("");
 
-  // Filtros da listagem
   const [search, setSearch] = useState("");
   const [filterInadmissivel, setFilterInadmissivel] = useState<"TODOS" | "SIM" | "NÃO">("TODOS");
 
@@ -55,7 +60,7 @@ function AnalisesPage() {
     const { data, error } = await supabase
       .from("tratativas")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("data_registro", { ascending: false });
 
     if (error) {
       console.error("Erro ao carregar tratativas:", error);
@@ -96,15 +101,21 @@ function AnalisesPage() {
     setSaving(true);
     const now = new Date();
     const dataFmt = now.toISOString().replace("T", " ").substring(0, 16);
+    const idClean = idChamada.trim().toUpperCase();
+    const bpClean = bpAgente.trim().toUpperCase();
+    const rowKey = `web_${dataFmt}_${idClean}_${bpClean}`.replace(/\s+/g, "_");
 
     const { error } = await supabase.from("tratativas").insert({
+      row_key: rowKey,
+      row_hash: `web_${Date.now()}`,
       data_registro: dataFmt,
-      id_chamada: idChamada.trim().toUpperCase(),
-      bp_agente: bpAgente.trim().toUpperCase(),
+      id_chamada: idClean,
+      bp_agente: bpClean,
       supervisor: supervisor.trim().toUpperCase(),
       pilar_impacto: pilarImpacto,
       inadmissivel,
       resumo: resumo.trim(),
+      analista_responsavel: analistaNome,
       created_by: user.id,
     });
 
@@ -136,7 +147,8 @@ function AnalisesPage() {
         item.bp_agente.toLowerCase().includes(q) ||
         item.supervisor.toLowerCase().includes(q) ||
         item.pilar_impacto.toLowerCase().includes(q) ||
-        item.resumo.toLowerCase().includes(q);
+        item.resumo.toLowerCase().includes(q) ||
+        (item.analista_responsavel ?? "").toLowerCase().includes(q);
       return matchStatus && matchQuery;
     });
   }, [registros, search, filterInadmissivel]);
@@ -153,24 +165,24 @@ function AnalisesPage() {
     }
     const XLSX = await import("xlsx");
     const rows = filtrados.map((r) => ({
-      "Data/Hora": r.data_registro,
-      "ID Chamada": r.id_chamada,
-      "BP Agente": r.bp_agente,
+      "Data e Hora": r.data_registro,
+      "ID da Chamada": r.id_chamada,
+      "BP do Agente": r.bp_agente,
       Supervisor: r.supervisor,
       "Pilar de Impacto": r.pilar_impacto,
-      "Inadmissível?": r.inadmissivel,
-      Resumo: r.resumo,
+      "É Inadmissível?": r.inadmissivel,
+      "Resumo / Parecer": r.resumo,
+      "Analista Responsável": r.analista_responsavel ?? "",
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Tratativas");
-    XLSX.writeFile(wb, "tratativas_qualidade_latam.xlsx");
+    XLSX.utils.book_append_sheet(wb, ws, "Monitorias_Gestao");
+    XLSX.writeFile(wb, "Base_Monitorias_e_Qualidade_LATAM.xlsx");
   };
 
   return (
     <AppShell email={user.email ?? ""}>
       <div className="flex flex-col gap-5 min-w-0">
-        {/* Cabeçalho */}
         <header className="glass-panel flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-row xl:items-center">
           <div>
             <span className="eyebrow">Gestão & Monitoria</span>
@@ -179,7 +191,7 @@ function AnalisesPage() {
               <span>Análises e Tratativas</span>
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Registro operacional sincronizado em tempo real com a equipe de Qualidade LATAM.
+              Base sincronizada em tempo real com <b>Monitorias_Gestao</b>.
             </p>
           </div>
 
@@ -224,9 +236,7 @@ function AnalisesPage() {
           </div>
         </header>
 
-        {/* Grid Principal: Formulário + Tabela */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {/* Formulário */}
           <section className="glass-panel flex flex-col gap-4 p-5">
             <div className="border-b border-border pb-3">
               <span className="eyebrow">Novo registro</span>
@@ -246,7 +256,7 @@ function AnalisesPage() {
                   required
                   value={idChamada}
                   onChange={(e) => setIdChamada(e.target.value)}
-                  placeholder="Ex: CALL-8492019"
+                  placeholder="Ex: 515151616813"
                   className="field-input font-mono"
                 />
               </div>
@@ -359,7 +369,6 @@ function AnalisesPage() {
             </form>
           </section>
 
-          {/* Tabela */}
           <section className="glass-panel flex flex-col gap-4 p-5 lg:col-span-2 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
               <div className="flex items-center gap-2">
@@ -406,18 +415,19 @@ function AnalisesPage() {
                     <th>Pilar de Impacto</th>
                     <th className="text-center">Inadmissível?</th>
                     <th>Resumo</th>
+                    <th>Analista</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
                         Carregando registros...
                       </td>
                     </tr>
                   ) : filtrados.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
                         Nenhum registro encontrado.
                       </td>
                     </tr>
@@ -440,21 +450,4 @@ function AnalisesPage() {
                                 : "border-success/30 bg-success/15 text-success",
                             )}
                           >
-                            {item.inadmissivel}
-                          </span>
-                        </td>
-                        <td className="max-w-xs truncate text-foreground/85" title={item.resumo}>
-                          {item.resumo}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-      </div>
-    </AppShell>
-  );
-}
+                            {item.in

@@ -356,6 +356,7 @@ export type Database = {
         }
         Relationships: []
       }
+      
       tratativas: {
         Row: {
           id: string
