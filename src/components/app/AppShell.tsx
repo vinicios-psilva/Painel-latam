@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheckBig,
+  ClipboardCheck,
   LayoutGrid,
   LogOut,
   Menu,
@@ -100,16 +101,13 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
 
   return (
     <div className="flex min-h-screen">
-      {/* Menu Lateral Flutuante com Onda Líquida Elástica (Desktop) */}
+      {/* Menu Lateral Flutuante (Desktop) */}
       <aside
         className={cn(
           "hidden lg:flex fixed left-4 top-4 bottom-4 z-50 transition-[width] duration-400 ease-[cubic-bezier(0.34,1.35,0.64,1)]",
           isExpanded ? "w-[260px]" : "w-[72px]",
-          morphDirection === "expanding" && "sidebar-wave-expand",
-          morphDirection === "collapsing" && "sidebar-wave-collapse",
         )}
       >
-        {/* Onda orgânica SVG na borda direita durante a transição (inspirada no vídeo de referência) */}
         {morphDirection !== "idle" && (
           <svg
             aria-hidden="true"
@@ -131,7 +129,6 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
           </svg>
         )}
 
-        {/* Botão circular < / > ancorado na borda superior direita */}
         <button
           type="button"
           onClick={() => toggleSidebar(false)}
@@ -143,7 +140,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         </button>
 
         <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border px-3 py-4 shadow-[var(--shadow-glass)]">
-          {/* Topo do Menu: Logo compacta quando recolhido -> Foto Google + Nome abaixo quando expandido */}
+          {/* Topo: Compacto quando recolhido -> Foto Google + Nome abaixo quando expandido */}
           <div className="mb-3 flex flex-col items-center">
             {!isExpanded ? (
               <Link
@@ -179,15 +176,15 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             )}
           </div>
 
-          {/* Barra de Busca Rápida (recolhe para botão de lupa quando fechado, igual à referência) */}
+          {/* Busca Rápida */}
           <div className="mb-3">
             {!isExpanded ? (
               <button
                 type="button"
                 onClick={() => toggleSidebar(true)}
                 className="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/45 hover:bg-surface-hover hover:text-foreground"
-                title="Buscar indicador"
-                aria-label="Buscar indicador"
+                title="Buscar no menu"
+                aria-label="Buscar no menu"
               >
                 <Search className="h-4 w-4" />
               </button>
@@ -206,7 +203,6 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             )}
           </div>
 
-          {/* Navegação Principal com Árvore Hierárquica */}
           <SidebarNavigation
             email={email}
             userAvatar={userAvatar}
@@ -294,7 +290,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         </SheetContent>
       </Sheet>
 
-      {/* Conteúdo Principal com recuo dinâmico sincronizado */}
+      {/* Conteúdo Principal */}
       <main
         className={cn(
           "flex min-w-0 flex-1 flex-col p-3 md:p-5 transition-[padding] duration-400 ease-[cubic-bezier(0.34,1.35,0.64,1)]",
@@ -339,6 +335,7 @@ function SidebarNavigation({
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const onPainel = pathname.startsWith("/painel");
+  const onAnalises = pathname.startsWith("/analises");
 
   const filteredTabs = PAINEL_TABS.filter((tab) => {
     if (!navSearch.trim()) return true;
@@ -362,7 +359,7 @@ function SidebarNavigation({
           {isExpanded ? "Principal" : "Main"}
         </span>
 
-        {/* Grupo Indicadores (Árvore quando aberto; Flyout lateral quando recolhido) */}
+        {/* 1. Grupo Indicadores (Com submenu em árvore) */}
         <div
           className="relative"
           onMouseEnter={() => {
@@ -471,7 +468,7 @@ function SidebarNavigation({
             </div>
           )}
 
-          {/* Flyout Flutuante Lateral (Modo Recolhido — fiel ao exemplo) */}
+          {/* Flyout Flutuante Lateral (Modo Recolhido) */}
           {!isExpanded && flyoutOpen && (
             <div className="glass-strong sidebar-flyout-enter absolute left-[62px] top-0 z-50 w-52 rounded-xl border border-border p-2.5 shadow-[var(--shadow-glass)]">
               <div className="eyebrow px-2 pb-1.5">Indicadores</div>
@@ -522,11 +519,45 @@ function SidebarNavigation({
             </div>
           )}
         </div>
+
+        {/* 2. Opção Principal Independente: Análises & Tratativas (FORA do submenu de Indicadores) */}
+        <Link
+          to="/analises"
+          onClick={onNavigate}
+          aria-current={onAnalises ? "page" : undefined}
+          className={cn(
+            "group relative flex items-center rounded-xl border transition-all duration-200",
+            onAnalises
+              ? "border-primary/35 bg-surface-hover/90 text-foreground"
+              : "border-transparent text-foreground/85 hover:bg-secondary/70",
+            isExpanded ? "gap-2.5 px-2.5 py-2" : "justify-center p-1.5",
+          )}
+        >
+          <span
+            className={cn(
+              "grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-colors",
+              onAnalises
+                ? "border-transparent bg-primary text-primary-foreground shadow-[var(--shadow-brand)]"
+                : "border-border bg-secondary text-muted-foreground group-hover:text-foreground",
+            )}
+          >
+            <ClipboardCheck className="h-4 w-4" />
+          </span>
+
+          {isExpanded ? (
+            <span className="sidebar-content-reveal truncate text-[13px] font-bold tracking-tight">
+              Análises & Tratativas
+            </span>
+          ) : (
+            <span className="glass-strong pointer-events-none invisible absolute left-[62px] z-50 whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100">
+              Análises & Tratativas
+            </span>
+          )}
+        </Link>
       </div>
 
-      {/* Rodapé do Menu: Alternador Dark/Light, Minha Conta, Avatar Recolhido e Sair */}
+      {/* Rodapé do Menu */}
       <div className="mt-auto flex flex-col gap-1.5 border-t border-border/80 pt-3">
-        {/* Botão Dark / Light */}
         <button
           type="button"
           onClick={onToggleTheme}
@@ -553,7 +584,6 @@ function SidebarNavigation({
           )}
         </button>
 
-        {/* Minha Conta */}
         <Link
           to="/conta"
           onClick={onNavigate}
@@ -574,7 +604,6 @@ function SidebarNavigation({
           )}
         </Link>
 
-        {/* Avatar compacto no rodapé quando o menu está recolhido */}
         {!isExpanded && (
           <div className="my-0.5 flex justify-center" title={email}>
             <div className="h-9 w-9 overflow-hidden rounded-lg border border-primary/60 bg-brand-indigo">
@@ -594,7 +623,6 @@ function SidebarNavigation({
           </div>
         )}
 
-        {/* Sair */}
         <button
           type="button"
           onClick={() => void signOutEverywhere(queryClient)}
