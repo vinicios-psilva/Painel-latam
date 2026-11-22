@@ -356,12 +356,12 @@ export type Database = {
         }
         Relationships: []
       }
-        
+
       tratativas: {
         Row: {
           id: string
-          row_key: string | null
-          row_hash: string | null
+          row_key: string
+          row_hash: string
           data_registro: string
           id_chamada: string
           bp_agente: string
@@ -369,15 +369,16 @@ export type Database = {
           pilar_impacto: string
           inadmissivel: "SIM" | "NÃO"
           resumo: string
-          analista_responsavel: string | null
+          analista_responsavel: string
+          origem: string
           created_by: string | null
           created_at: string
           updated_at: string
         }
         Insert: {
           id?: string
-          row_key?: string | null
-          row_hash?: string | null
+          row_key: string
+          row_hash: string
           data_registro: string
           id_chamada: string
           bp_agente: string
@@ -385,15 +386,16 @@ export type Database = {
           pilar_impacto: string
           inadmissivel: "SIM" | "NÃO"
           resumo: string
-          analista_responsavel?: string | null
+          analista_responsavel?: string
+          origem?: string
           created_by?: string | null
           created_at?: string
           updated_at?: string
         }
         Update: {
           id?: string
-          row_key?: string | null
-          row_hash?: string | null
+          row_key?: string
+          row_hash?: string
           data_registro?: string
           id_chamada?: string
           bp_agente?: string
@@ -401,14 +403,15 @@ export type Database = {
           pilar_impacto?: string
           inadmissivel?: "SIM" | "NÃO"
           resumo?: string
-          analista_responsavel?: string | null
+          analista_responsavel?: string
+          origem?: string
           created_by?: string | null
           created_at?: string
           updated_at?: string
         }
         Relationships: []
       }
-
+      
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
