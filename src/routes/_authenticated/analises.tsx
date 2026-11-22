@@ -34,22 +34,24 @@ export const Route = createFileRoute("/_authenticated/analises")({
 
 function AnalisesPage() {
   const { user, profile } = Route.useRouteContext();
+  const meta = user?.user_metadata as Record<string, unknown> | undefined;
+  const defaultAnalyst =
+    (typeof meta?.["full_name"] === "string" && meta["full_name"]) ||
+    (typeof meta?.["name"] === "string" && meta["name"]) ||
+    profile?.full_name ||
+    user.email?.split("@")[0] ||
+    "";
+
   const [registros, setRegistros] = useState<TratativaRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const meta = user.user_metadata as Record<string, unknown> | undefined;
-  const analistaNome =
-    (typeof meta?.["full_name"] === "string" && meta["full_name"]) ||
-    profile?.full_name ||
-    user.email ||
-    "Analista";
 
   const [idChamada, setIdChamada] = useState("");
   const [bpAgente, setBpAgente] = useState("");
   const [supervisor, setSupervisor] = useState("");
   const [pilarImpacto, setPilarImpacto] = useState<string>("");
   const [inadmissivel, setInadmissivel] = useState<"SIM" | "NÃO" | "">("");
+  const [analistaResponsavel, setAnalistaResponsavel] = useState(defaultAnalyst);
   const [resumo, setResumo] = useState("");
 
   const [search, setSearch] = useState("");
@@ -101,21 +103,27 @@ function AnalisesPage() {
     setSaving(true);
     const now = new Date();
     const dataFmt = now.toISOString().replace("T", " ").substring(0, 16);
-    const idClean = idChamada.trim().toUpperCase();
-    const bpClean = bpAgente.trim().toUpperCase();
-    const rowKey = `web_${dataFmt}_${idClean}_${bpClean}`.replace(/\s+/g, "_");
+    const cleanId = idChamada.trim().toUpperCase();
+    const cleanBp = bpAgente.trim().toUpperCase();
+    const cleanSup = supervisor.trim().toUpperCase();
+    const cleanAnalista = (analistaResponsavel.trim() || defaultAnalyst || "N/A").toUpperCase();
+    const cleanResumo = resumo.trim();
+
+    const rowKey = `WEB_${Date.now()}_${cleanId.slice(0, 12)}`;
+    const rowHash = `${cleanSup}|${pilarImpacto}|${inadmissivel}|${cleanAnalista}`.slice(0, 24);
 
     const { error } = await supabase.from("tratativas").insert({
       row_key: rowKey,
-      row_hash: `web_${Date.now()}`,
+      row_hash: rowHash,
       data_registro: dataFmt,
-      id_chamada: idClean,
-      bp_agente: bpClean,
-      supervisor: supervisor.trim().toUpperCase(),
+      id_chamada: cleanId,
+      bp_agente: cleanBp,
+      supervisor: cleanSup,
       pilar_impacto: pilarImpacto,
       inadmissivel,
-      resumo: resumo.trim(),
-      analista_responsavel: analistaNome,
+      analista_responsavel: cleanAnalista,
+      resumo: cleanResumo,
+      origem: "WEB",
       created_by: user.id,
     });
 
@@ -147,8 +155,8 @@ function AnalisesPage() {
         item.bp_agente.toLowerCase().includes(q) ||
         item.supervisor.toLowerCase().includes(q) ||
         item.pilar_impacto.toLowerCase().includes(q) ||
-        item.resumo.toLowerCase().includes(q) ||
-        (item.analista_responsavel ?? "").toLowerCase().includes(q);
+        (item.analista_responsavel ?? "").toLowerCase().includes(q) ||
+        item.resumo.toLowerCase().includes(q);
       return matchStatus && matchQuery;
     });
   }, [registros, search, filterInadmissivel]);
@@ -172,7 +180,7 @@ function AnalisesPage() {
       "Pilar de Impacto": r.pilar_impacto,
       "É Inadmissível?": r.inadmissivel,
       "Resumo / Parecer": r.resumo,
-      "Analista Responsável": r.analista_responsavel ?? "",
+      "Analista Responsável": r.analista_responsavel ?? "N/A",
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
@@ -191,7 +199,7 @@ function AnalisesPage() {
               <span>Análises e Tratativas</span>
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Base sincronizada em tempo real com <b>Monitorias_Gestao</b>.
+              Sincronizado em tempo real com Supabase e a base Monitorias_Gestao.
             </p>
           </div>
 
@@ -344,8 +352,22 @@ function AnalisesPage() {
               </div>
 
               <div>
+                <label htmlFor="analista_responsavel" className="field-label">
+                  6. Analista Responsável *
+                </label>
+                <input
+                  id="analista_responsavel"
+                  type="text"
+                  required
+                  value={analistaResponsavel}
+                  onChange={(e) => setAnalistaResponsavel(e.target.value)}
+                  className="field-input"
+                />
+              </div>
+
+              <div>
                 <label htmlFor="resumo" className="field-label">
-                  6. Resumo / Parecer da Análise *
+                  7. Resumo / Parecer da Análise *
                 </label>
                 <textarea
                   id="resumo"
@@ -398,7 +420,7 @@ function AnalisesPage() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar ID, BP, supervisor..."
+                  placeholder="Buscar ID, BP, supervisor, analista..."
                   className="field-input !pl-8"
                 />
               </div>
@@ -414,8 +436,8 @@ function AnalisesPage() {
                     <th>Supervisor</th>
                     <th>Pilar de Impacto</th>
                     <th className="text-center">Inadmissível?</th>
-                    <th>Resumo</th>
                     <th>Analista</th>
+                    <th>Resumo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -450,4 +472,24 @@ function AnalisesPage() {
                                 : "border-success/30 bg-success/15 text-success",
                             )}
                           >
-                            {item.in
+                            {item.inadmissivel}
+                          </span>
+                        </td>
+                        <td className="text-xs text-muted-foreground">
+                          {item.analista_responsavel || "N/A"}
+                        </td>
+                        <td className="max-w-xs truncate text-foreground/85" title={item.resumo}>
+                          {item.resumo}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
