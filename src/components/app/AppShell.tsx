@@ -60,7 +60,9 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
     (typeof meta?.["full_name"] === "string" && meta["full_name"]) ||
     (typeof meta?.["name"] === "string" && meta["name"]) ||
     profile?.full_name ||
-    email.split("@")[0];
+    email.split("@")[0] ||
+    email ||
+    "Usuário";
 
   const userAvatar =
     (typeof meta?.["avatar_url"] === "string" && meta["avatar_url"]) ||
