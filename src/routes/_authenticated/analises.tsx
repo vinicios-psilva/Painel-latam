@@ -992,4 +992,4 @@ function AnalisesPage() {
       </div>
     </AppShell>
   );
-}
+} 
