@@ -13,43 +13,14 @@ type AuthSearch = {
   error?: string;
 };
 
-type BackgroundSlide = {
-  id: string;
-  src: string;
-  caption: string;
-};
-
-const LATAM_CAROUSEL_SLIDES: BackgroundSlide[] = [
-  {
-    id: "wing-twilight",
-    src: heroWingTwilight,
-    caption: "Operação Aérea LATAM · Crepúsculo",
-  },
-  {
-    id: "sunset-flight",
-    src: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1920&q=85",
-    caption: "Conexão Internacional · América do Sul",
-  },
-  {
-    id: "cloud-wing",
-    src: "https://images.unsplash.com/photo-1542296332-2e4473faf563?auto=format&fit=crop&w=1920&q=85",
-    caption: "Excelência no Atendimento ao Passageiro",
-  },
-  {
-    id: "night-runway",
-    src: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1920&q=85",
-    caption: "Monitoria & Qualidade Contínua",
-  },
-  {
-    id: "sky-horizon",
-    src: "https://images.unsplash.com/photo-1507812984078-917a274065be?auto=format&fit=crop&w=1920&q=85",
-    caption: "Indicadores Estratégicos · Konecta LATAM",
-  },
-  {
-    id: "aviation-fleet",
-    src: "https://images.unsplash.com/photo-1529074963764-98f45c47344b?auto=format&fit=crop&w=1920&q=85",
-    caption: "Performance Operacional em Tempo Real",
-  },
+// Fotografias reais de aeronaves da frota LATAM Airlines (Wikimedia Commons + fallback local)
+const LATAM_FLEET_SLIDES: string[] = [
+  heroWingTwilight,
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/LATAM_Airlines_Boeing_787-9_CC-BGG_at_Frankfurt_Airport.jpg/1920px-LATAM_Airlines_Boeing_787-9_CC-BGG_at_Frankfurt_Airport.jpg",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/LATAM_Airlines_Boeing_787-9_Dreamliner_CC-BGJ_%2827564702813%29.jpg/1920px-LATAM_Airlines_Boeing_787-9_Dreamliner_CC-BGJ_%2827564702813%29.jpg",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/LATAM_Airlines_Brasil_Airbus_A350-941_PR-XTD_%2849623640156%29.jpg/1920px-LATAM_Airlines_Brasil_Airbus_A350-941_PR-XTD_%2849623640156%29.jpg",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/LATAM_Airlines_Boeing_777-32W%28ER%29_PT-MUD_%2848889485191%29.jpg/1920px-LATAM_Airlines_Boeing_777-32W%28ER%29_PT-MUD_%2848889485191%29.jpg",
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/LATAM_Airlines_Airbus_A320-214_CC-BAZ_%2849059753827%29.jpg/1920px-LATAM_Airlines_Airbus_A320-214_CC-BAZ_%2849059753827%29.jpg",
 ];
 
 export const Route = createFileRoute("/auth")({
@@ -70,7 +41,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { redirect: redirectTo, error: queryError } = Route.useSearch();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [failedSlides, setFailedSlides] = useState<Record<string, boolean>>({});
+  const [failedSlides, setFailedSlides] = useState<Record<number, boolean>>({});
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const [authError, setAuthError] = useState<string | null>(
     queryError === "domain"
@@ -78,10 +49,10 @@ function AuthPage() {
       : null,
   );
 
-  // Avança automaticamente o carrossel de fundo a cada 6 segundos
+  // Alterna silenciosamente as imagens da frota LATAM a cada 6 segundos
   useEffect(() => {
     const interval = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % LATAM_CAROUSEL_SLIDES.length);
+      setActiveSlide((prev) => (prev + 1) % LATAM_FLEET_SLIDES.length);
     }, 6000);
     return () => window.clearInterval(interval);
   }, []);
@@ -111,28 +82,28 @@ function AuthPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden px-4 py-6 sm:px-8">
-      {/* Carrossel de Imagens de Fundo (Aviões / Atmosfera LATAM) */}
+    <div className="relative flex min-h-screen w-full flex-col overflow-hidden px-4 py-6 sm:px-8">
+      {/* Carrossel Exclusivo LATAM Airlines ao Fundo */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        {LATAM_CAROUSEL_SLIDES.map((slide, index) => {
+        {LATAM_FLEET_SLIDES.map((src, index) => {
           const isCurrent = index === activeSlide;
-          const imgSrc = failedSlides[slide.id] ? heroWingTwilight : slide.src;
+          const resolvedSrc = failedSlides[index] ? heroWingTwilight : src;
 
           return (
             <div
-              key={slide.id}
+              key={`${index}-${src}`}
               className={cn(
                 "absolute inset-0 transition-opacity duration-1000 ease-out",
                 isCurrent ? "opacity-100" : "opacity-0",
               )}
             >
               <img
-                src={imgSrc}
+                src={resolvedSrc}
                 alt=""
                 onError={() =>
                   setFailedSlides((prev) => ({
                     ...prev,
-                    [slide.id]: true,
+                    [index]: true,
                   }))
                 }
                 className={cn(
@@ -144,100 +115,77 @@ function AuthPage() {
           );
         })}
 
-        {/* Camada atmosférica com a paleta LATAM Night Indigo + Coral */}
+        {/* Degradê reduzido para dar destaque às aeronaves da LATAM e ao cartão central */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(900px 560px at 85% 15%, oklch(0.606 0.235 15.8 / 0.28), transparent 62%), radial-gradient(900px 620px at 15% 85%, oklch(0.295 0.189 272.7 / 0.55), transparent 65%), linear-gradient(180deg, oklch(0.12 0.07 278 / 0.52), oklch(0.10 0.06 280 / 0.68))",
+              "radial-gradient(850px 520px at 85% 15%, oklch(0.606 0.235 15.8 / 0.14), transparent 60%), linear-gradient(180deg, rgba(10, 12, 34, 0.28) 0%, rgba(10, 12, 34, 0.20) 50%, rgba(10, 12, 34, 0.36) 100%)",
           }}
         />
       </div>
 
-      {/* Cabeçalho Superior: Marca Ampliada + Botão Início */}
+      {/* Cabeçalho Superior: Marca em Destaque com Sombra para Legibilidade sobre Fundo Claro/Escuro */}
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
-        <Link to="/" className="transition-transform hover:scale-[1.02]">
+        <Link
+          to="/"
+          className="rounded-2xl bg-slate-950/25 px-3.5 py-2 backdrop-blur-md transition-transform hover:scale-[1.02] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]"
+        >
           <BrandMark size="lg" />
         </Link>
 
         <Link
           to="/"
-          className="btn-ghost-glass px-4 py-2 text-xs shadow-lg backdrop-blur-md"
+          className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-slate-950/35 px-4 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md transition-all hover:bg-slate-950/55 [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Início</span>
         </Link>
       </header>
 
-      {/* Cartão Centralizado em Glassmorfismo Translúcido (Inspirado na referência) */}
-      <main className="relative z-10 my-auto flex w-full items-center justify-center py-8">
-        <div className="w-full max-w-[430px] rounded-2xl border border-white/20 bg-[oklch(0.16_0.08_278/0.46)] p-8 text-center shadow-[0_28px_70px_-15px_rgba(4,6,28,0.85),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl sm:p-10">
-          <span className="eyebrow inline-block">Acesso Corporativo</span>
+      {/* Cartão Centralizado Transparente (Glassmorfismo Translúcido) */}
+      <main className="relative z-10 my-auto flex w-full flex-1 items-center justify-center py-6">
+        <div className="w-full max-w-[430px] rounded-3xl border border-white/25 bg-slate-950/30 p-8 text-center shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-xl sm:p-10">
+          <span className="eyebrow inline-block [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+            Acesso Corporativo
+          </span>
 
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.75)]">
             Login
           </h1>
 
-          <p className="mt-2.5 text-xs leading-relaxed text-white/80 sm:text-sm">
+          <p className="mt-2.5 text-xs font-medium leading-relaxed text-white/95 sm:text-sm [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">
             Entre com sua conta Google corporativa para acompanhar os indicadores de qualidade.
           </p>
 
           {authError && (
             <div
               role="alert"
-              className="mt-5 rounded-xl border border-destructive/40 bg-destructive/20 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md"
+              className="mt-5 rounded-xl border border-destructive/50 bg-destructive/30 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md [text-shadow:0_1px_4px_rgba(0,0,0,0.7)]"
             >
               {authError}
             </div>
           )}
 
-          {/* Único método de autenticação: Google */}
+          {/* Único botão de autenticação: Google */}
           <div className="mt-8">
             <button
               type="button"
               onClick={() => void handleGoogleSignIn()}
               disabled={loadingGoogle}
-              className="btn-google h-12 w-full rounded-xl text-sm font-semibold shadow-xl transition-all hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-google h-12 w-full rounded-xl text-sm font-semibold shadow-2xl transition-all hover:scale-[1.015] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleGlyph />
               <span>{loadingGoogle ? "Conectando ao Google..." : "Continuar com Google"}</span>
             </button>
           </div>
 
-          <div className="mt-6 flex items-center justify-center gap-2 border-t border-white/15 pt-4 text-[11px] font-medium text-white/70">
+          <div className="mt-6 flex items-center justify-center gap-2 border-t border-white/20 pt-4 text-[11px] font-semibold text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-primary-soft" />
             <span>Acesso exclusivo para colaboradores @konecta.com</span>
           </div>
         </div>
       </main>
-
-      {/* Rodapé com Indicadores Interativos do Carrossel */}
-      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 text-xs text-white/75 sm:flex-row">
-        <span className="font-medium tracking-wide">
-          {LATAM_CAROUSEL_SLIDES[activeSlide]?.caption}
-        </span>
-
-        <div className="flex items-center gap-2" role="tablist" aria-label="Imagens de fundo">
-          {LATAM_CAROUSEL_SLIDES.map((slide, index) => {
-            const isActive = index === activeSlide;
-            return (
-              <button
-                key={slide.id}
-                type="button"
-                onClick={() => setActiveSlide(index)}
-                aria-label={`Slide ${index + 1}: ${slide.caption}`}
-                aria-selected={isActive}
-                className={cn(
-                  "h-2 rounded-full transition-all duration-300",
-                  isActive
-                    ? "w-8 bg-primary shadow-[var(--shadow-brand)]"
-                    : "w-2 bg-white/35 hover:bg-white/65",
-                )}
-              />
-            );
-          })}
-        </div>
-      </footer>
     </div>
   );
 }
