@@ -343,7 +343,7 @@ function AnalisesPage() {
       .select("*")
       .gt("d", 0)
       .order("data", { ascending: false })
-      .limit(500);
+      .limit(20);
 
     if (!error && data) {
       setDetratores(data);
