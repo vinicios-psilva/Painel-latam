@@ -1,3 +1,4 @@
+import { ReportDesvioCard, type ReportDesvioData } from "@/routes/_authenticated/ReportDesvioCard";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -31,8 +32,6 @@ import {
   type GlossarioMap,
 } from "@/lib/glossario-sheet";
 import { cn } from "@/lib/utils";
-import { ReportDesvioCard, type ReportDesvioData } from "@/routes/_authenticated/ReportDesvioCard";
-
 
 type TratativaRow = Database["public"]["Tables"]["tratativas"]["Row"];
 type NpsRecordRow = Database["public"]["Tables"]["nps_records"]["Row"];
