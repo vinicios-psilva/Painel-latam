@@ -1,218 +1,266 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, MailCheck } from "lucide-react";
-import { toast } from "sonner";
-import "@lovable.dev/cloud-auth-js/styles.css";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 
-import heroImage from "@/assets/hero-wing-twilight.jpg";
+import heroWingTwilight from "@/assets/hero-wing-twilight.jpg";
 import { BrandMark } from "@/components/brand/BrandMark";
-import { GoogleLogo } from "@/components/brand/GoogleLogo";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { isAllowedEmail } from "@/lib/access";
-import { safeRedirectPath } from "@/lib/safe-redirect";
+import { cn } from "@/lib/utils";
 
-type Mode = "signin" | "signup" | "forgot";
-const REDIRECT_KEY = "qualidade-latam:after-login";
+type AuthSearch = {
+  redirect?: string;
+  error?: string;
+};
+
+type BackgroundSlide = {
+  id: string;
+  src: string;
+  caption: string;
+};
+
+const LATAM_CAROUSEL_SLIDES: BackgroundSlide[] = [
+  {
+    id: "wing-twilight",
+    src: heroWingTwilight,
+    caption: "Operação Aérea LATAM · Crepúsculo",
+  },
+  {
+    id: "sunset-flight",
+    src: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1920&q=85",
+    caption: "Conexão Internacional · América do Sul",
+  },
+  {
+    id: "cloud-wing",
+    src: "https://images.unsplash.com/photo-1542296332-2e4473faf563?auto=format&fit=crop&w=1920&q=85",
+    caption: "Excelência no Atendimento ao Passageiro",
+  },
+  {
+    id: "night-runway",
+    src: "https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=1920&q=85",
+    caption: "Monitoria & Qualidade Contínua",
+  },
+  {
+    id: "sky-horizon",
+    src: "https://images.unsplash.com/photo-1507812984078-917a274065be?auto=format&fit=crop&w=1920&q=85",
+    caption: "Indicadores Estratégicos · Konecta LATAM",
+  },
+  {
+    id: "aviation-fleet",
+    src: "https://images.unsplash.com/photo-1529074963764-98f45c47344b?auto=format&fit=crop&w=1920&q=85",
+    caption: "Performance Operacional em Tempo Real",
+  },
+];
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { redirect?: string; mode?: Mode } => {
-    const out: { redirect?: string; mode?: Mode } = {};
-    if (typeof search["redirect"] === "string") out.redirect = search["redirect"];
-    if (search["mode"] === "signup" || search["mode"] === "forgot") out.mode = search["mode"];
-    return out;
-  },
-  head: () => ({
-    meta: [
-      { title: "Entrar — Qualidade LATAM" },
-      { name: "description", content: "Acesse o painel de qualidade LATAM com seu e-mail corporativo Konecta." },
-      { property: "og:title", content: "Entrar — Qualidade LATAM" },
-      { property: "og:description", content: "Acesso restrito a colaboradores Konecta." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+  ssr: false,
+  validateSearch: (search: Record<string, unknown>): AuthSearch => ({
+    redirect: typeof search["redirect"] === "string" ? search["redirect"] : undefined,
+    error: typeof search["error"] === "string" ? search["error"] : undefined,
   }),
+  beforeLoad: async ({ search }) => {
+    const { data } = await supabase.auth.getUser();
+    if (data.user && isAllowedEmail(data.user.email)) {
+      throw redirect({ to: search.redirect || "/painel" });
+    }
+  },
   component: AuthPage,
 });
 
 function AuthPage() {
-  const search = Route.useSearch();
-  const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>(search.mode ?? "signin");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const { redirect: redirectTo, error: queryError } = Route.useSearch();
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [failedSlides, setFailedSlides] = useState<Record<string, boolean>>({});
+  const [loadingGoogle, setLoadingGoogle] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(
+    queryError === "domain"
+      ? "Acesso restrito: utilize seu e-mail corporativo @konecta.com."
+      : null,
+  );
 
-  const target = () => safeRedirectPath(search.redirect ?? sessionStorage.getItem(REDIRECT_KEY));
-
-  const goToApp = () => {
-    const path = target();
-    sessionStorage.removeItem(REDIRECT_KEY);
-    void navigate({ href: path, replace: true });
-  };
-
+  // Avança automaticamente o carrossel de fundo a cada 6 segundos
   useEffect(() => {
-    if (search.redirect) sessionStorage.setItem(REDIRECT_KEY, safeRedirectPath(search.redirect));
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) goToApp();
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) goToApp();
-    });
-    return () => sub.subscription.unsubscribe();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const interval = window.setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % LATAM_CAROUSEL_SLIDES.length);
+    }, 6000);
+    return () => window.clearInterval(interval);
   }, []);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const cleanEmail = email.trim();
-    if (mode !== "forgot" && mode === "signup" && !isAllowedEmail(cleanEmail)) {
-      toast.error("Use seu e-mail corporativo @konecta.com.");
-      return;
-    }
-    setBusy(true);
-    try {
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
-        if (error) throw error;
-        goToApp();
-      } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/auth` },
-        });
-        if (error) throw error;
-        if (data.session) goToApp();
-        else setSentTo(cleanEmail);
-      } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (error) throw error;
-        setSentTo(cleanEmail);
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Algo deu errado.";
-      toast.error(
-        message.includes("Invalid login credentials")
-          ? "E-mail ou senha incorretos."
-          : message.includes("Email not confirmed")
-            ? "Confirme seu e-mail antes de entrar."
-            : message,
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    setLoadingGoogle(true);
 
-  async function handleOAuth(provider: "google" | "lovable") {
-    sessionStorage.setItem(REDIRECT_KEY, target());
-    const result = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: `${window.location.origin}/auth`,
-      ...(provider === "google" ? { extraParams: { hd: "konecta.com", prompt: "select_account" } } : {}),
+    const targetPath = redirectTo && redirectTo.startsWith("/") ? redirectTo : "/painel";
+    const callbackUrl = `${window.location.origin}${targetPath}`;
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: callbackUrl,
+        queryParams: {
+          hd: "konecta.com",
+          prompt: "select_account",
+        },
+      },
     });
-    if (result.error) {
-      toast.error("Não foi possível entrar. Tente novamente.");
-      return;
-    }
-    if (result.redirected) return;
-    goToApp();
-  }
 
-  const titles: Record<Mode, { title: string; sub: string; cta: string }> = {
-    signin: { title: "Bem-vindo de volta", sub: "Entre para acompanhar os indicadores de qualidade.", cta: "Entrar" },
-    signup: { title: "Criar conta", sub: "Cadastre-se com seu e-mail corporativo @konecta.com.", cta: "Criar conta" },
-    forgot: { title: "Recuperar senha", sub: "Enviaremos um link para você definir uma nova senha.", cta: "Enviar link" },
+    if (error) {
+      setAuthError(error.message);
+      setLoadingGoogle(false);
+    }
   };
-  const t = titles[mode];
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      <img src={heroImage} alt="" width={1920} height={1088} className="absolute inset-0 h-full w-full object-cover" />
-      <div className="hero-fade absolute inset-0" />
+    <div className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden px-4 py-6 sm:px-8">
+      {/* Carrossel de Imagens de Fundo (Aviões / Atmosfera LATAM) */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        {LATAM_CAROUSEL_SLIDES.map((slide, index) => {
+          const isCurrent = index === activeSlide;
+          const imgSrc = failedSlides[slide.id] ? heroWingTwilight : slide.src;
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6">
-        <div className="flex items-center justify-between">
-          <Link to="/"><BrandMark /></Link>
-          <Link to="/" className="btn-ghost-glass px-3 py-2 text-xs">
-            <ArrowLeft className="h-3.5 w-3.5" /> Início
-          </Link>
-        </div>
-
-        <div className="flex flex-1 items-center py-10">
-          <div className="glass-strong w-full max-w-md rounded-3xl p-7 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {sentTo ? (
-              <div className="text-center">
-                <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/15 text-primary-soft">
-                  <MailCheck className="h-6 w-6" />
-                </span>
-                <h1 className="mt-4 text-2xl font-extrabold text-foreground">Verifique seu e-mail</h1>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Enviamos um link para <span className="font-bold text-foreground">{sentTo}</span>.{" "}
-                  {mode === "forgot" ? "Abra-o para definir uma nova senha." : "Confirme o cadastro para acessar o painel."}
-                </p>
-                <button type="button" onClick={() => { setSentTo(null); setMode("signin"); }} className="btn-ghost-glass mt-6 px-4 py-2 text-xs">
-                  Voltar para o login
-                </button>
-              </div>
-            ) : (
-              <>
-                <span className="eyebrow">Acesso Konecta</span>
-                <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-foreground">{t.title}</h1>
-                <p className="mt-1.5 text-sm text-muted-foreground">{t.sub}</p>
-
-                {mode !== "forgot" && (
-                  <div className="mt-6 flex flex-col gap-2.5">
-                    <button type="button" onClick={() => void handleOAuth("google")} className="btn-google w-full">
-                      <GoogleLogo />
-                      <span>Continuar com Google</span>
-                    </button>
-                    <button type="button" onClick={() => void handleOAuth("lovable")} className="lovable-auth-button w-full">
-                      Continuar com Lovable
-                    </button>
-                    <div className="my-2 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                      <span className="h-px flex-1 bg-border" /> ou com e-mail <span className="h-px flex-1 bg-border" />
-                    </div>
-                  </div>
+          return (
+            <div
+              key={slide.id}
+              className={cn(
+                "absolute inset-0 transition-opacity duration-1000 ease-out",
+                isCurrent ? "opacity-100" : "opacity-0",
+              )}
+            >
+              <img
+                src={imgSrc}
+                alt=""
+                onError={() =>
+                  setFailedSlides((prev) => ({
+                    ...prev,
+                    [slide.id]: true,
+                  }))
+                }
+                className={cn(
+                  "h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-linear",
+                  isCurrent ? "scale-105" : "scale-100",
                 )}
+              />
+            </div>
+          );
+        })}
 
-                <form onSubmit={handleSubmit} className={mode === "forgot" ? "mt-6 flex flex-col gap-4" : "flex flex-col gap-4"}>
-                  <div>
-                    <label htmlFor="email" className="field-label">E-mail corporativo</label>
-                    <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome.sobrenome@konecta.com" className="field-input !py-2.5 !text-sm" />
-                  </div>
-                  {mode !== "forgot" && (
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <label htmlFor="password" className="field-label">Senha</label>
-                        {mode === "signin" && (
-                          <button type="button" onClick={() => setMode("forgot")} className="mb-1.5 text-[11px] font-bold text-primary-soft hover:text-foreground">
-                            Esqueci a senha
-                          </button>
-                        )}
-                      </div>
-                      <input id="password" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" className="field-input !py-2.5 !text-sm" />
-                    </div>
-                  )}
-                  <button type="submit" disabled={busy} className="btn-brand mt-1 h-11 w-full text-sm disabled:opacity-60">
-                    {busy && <Loader2 className="h-4 w-4 animate-spin" />} {t.cta}
-                  </button>
-                </form>
+        {/* Camada atmosférica com a paleta LATAM Night Indigo + Coral */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(900px 560px at 85% 15%, oklch(0.606 0.235 15.8 / 0.28), transparent 62%), radial-gradient(900px 620px at 15% 85%, oklch(0.295 0.189 272.7 / 0.55), transparent 65%), linear-gradient(180deg, oklch(0.12 0.07 278 / 0.52), oklch(0.10 0.06 280 / 0.68))",
+          }}
+        />
+      </div>
 
-                <p className="mt-6 text-center text-xs text-muted-foreground">
-                  {mode === "signin" ? (
-                    <>Ainda não tem conta?{" "}<button type="button" onClick={() => setMode("signup")} className="font-bold text-primary-soft hover:text-foreground">Criar conta</button></>
-                  ) : (
-                    <>Já tem conta?{" "}<button type="button" onClick={() => setMode("signin")} className="font-bold text-primary-soft hover:text-foreground">Entrar</button></>
-                  )}
-                </p>
-              </>
-            )}
+      {/* Cabeçalho Superior: Marca Ampliada + Botão Início */}
+      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+        <Link to="/" className="transition-transform hover:scale-[1.02]">
+          <BrandMark size="lg" />
+        </Link>
+
+        <Link
+          to="/"
+          className="btn-ghost-glass px-4 py-2 text-xs shadow-lg backdrop-blur-md"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Início</span>
+        </Link>
+      </header>
+
+      {/* Cartão Centralizado em Glassmorfismo Translúcido (Inspirado na referência) */}
+      <main className="relative z-10 my-auto flex w-full items-center justify-center py-8">
+        <div className="w-full max-w-[430px] rounded-2xl border border-white/20 bg-[oklch(0.16_0.08_278/0.46)] p-8 text-center shadow-[0_28px_70px_-15px_rgba(4,6,28,0.85),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl sm:p-10">
+          <span className="eyebrow inline-block">Acesso Corporativo</span>
+
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white">
+            Login
+          </h1>
+
+          <p className="mt-2.5 text-xs leading-relaxed text-white/80 sm:text-sm">
+            Entre com sua conta Google corporativa para acompanhar os indicadores de qualidade.
+          </p>
+
+          {authError && (
+            <div
+              role="alert"
+              className="mt-5 rounded-xl border border-destructive/40 bg-destructive/20 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md"
+            >
+              {authError}
+            </div>
+          )}
+
+          {/* Único método de autenticação: Google */}
+          <div className="mt-8">
+            <button
+              type="button"
+              onClick={() => void handleGoogleSignIn()}
+              disabled={loadingGoogle}
+              className="btn-google h-12 w-full rounded-xl text-sm font-semibold shadow-xl transition-all hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <GoogleGlyph />
+              <span>{loadingGoogle ? "Conectando ao Google..." : "Continuar com Google"}</span>
+            </button>
+          </div>
+
+          <div className="mt-6 flex items-center justify-center gap-2 border-t border-white/15 pt-4 text-[11px] font-medium text-white/70">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-primary-soft" />
+            <span>Acesso exclusivo para colaboradores @konecta.com</span>
           </div>
         </div>
-      </div>
+      </main>
+
+      {/* Rodapé com Indicadores Interativos do Carrossel */}
+      <footer className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 text-xs text-white/75 sm:flex-row">
+        <span className="font-medium tracking-wide">
+          {LATAM_CAROUSEL_SLIDES[activeSlide]?.caption}
+        </span>
+
+        <div className="flex items-center gap-2" role="tablist" aria-label="Imagens de fundo">
+          {LATAM_CAROUSEL_SLIDES.map((slide, index) => {
+            const isActive = index === activeSlide;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => setActiveSlide(index)}
+                aria-label={`Slide ${index + 1}: ${slide.caption}`}
+                aria-selected={isActive}
+                className={cn(
+                  "h-2 rounded-full transition-all duration-300",
+                  isActive
+                    ? "w-8 bg-primary shadow-[var(--shadow-brand)]"
+                    : "w-2 bg-white/35 hover:bg-white/65",
+                )}
+              />
+            );
+          })}
+        </div>
+      </footer>
     </div>
+  );
+}
+
+function GoogleGlyph() {
+  return (
+    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
   );
 }
