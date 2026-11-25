@@ -9,8 +9,8 @@ import { isAllowedEmail } from "@/lib/access";
 import { cn } from "@/lib/utils";
 
 type AuthSearch = {
-  redirect?: string;
-  error?: string;
+  redirect?: string | undefined;
+  error?: string | undefined;
 };
 
 // Fotografias reais de aeronaves da frota LATAM Airlines (Wikimedia Commons + fallback local)
