@@ -9,14 +9,18 @@ import {
   ChevronRight,
   CircleCheckBig,
   ClipboardCheck,
+  Database,
+  FilePlus2,
   LogOut,
   Menu,
   Moon,
   PhoneOff,
   RotateCcw,
+  ShieldAlert,
   Smile,
   Sun,
   Timer,
+  UserCheck,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -24,10 +28,25 @@ import {
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useTheme } from "@/hooks/use-theme";
+import { hasMinRole, type AppRole } from "@/lib/access";
 import { PAINEL_TABS, PAINEL_TAB_LABELS, type PainelTab } from "@/lib/painel-tabs";
 import { signOutEverywhere } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
+
+export type AnalisesView = "incluir" | "detratores" | "analises" | "inadmissiveis";
+
+export const ANALISES_SUB_ITEMS: Array<{
+  id: AnalisesView;
+  label: string;
+  icon: LucideIcon;
+  minRole: AppRole;
+}> = [
+  { id: "incluir", label: "Incluir análise", icon: FilePlus2, minRole: "analista" },
+  { id: "detratores", label: "Base de Detratores", icon: UserCheck, minRole: "analista" },
+  { id: "analises", label: "Base de Análises", icon: Database, minRole: "gestor" },
+  { id: "inadmissiveis", label: "Inadmissíveis", icon: ShieldAlert, minRole: "gestor" },
+];
 
 const TAB_ICONS: Record<PainelTab, LucideIcon> = {
   NPS: Smile,
@@ -42,18 +61,28 @@ type AppShellProps = {
   email: string;
   activeTab?: PainelTab;
   onSelectTab?: (tab: PainelTab) => void;
+  activeAnalisesView?: AnalisesView;
   children: ReactNode;
 };
 
-export function AppShell({ email, activeTab, onSelectTab, children }: AppShellProps) {
+export function AppShell({
+  email,
+  activeTab,
+  onSelectTab,
+  activeAnalisesView,
+  children,
+}: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(true);
   const [indicatorsOpen, setIndicatorsOpen] = useState(true);
+  const [analisesOpen, setAnalisesOpen] = useState(true);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
+  const [analisesFlyoutOpen, setAnalisesFlyoutOpen] = useState(false);
   const [, startTransition] = useTransition();
 
   const { theme, toggleTheme } = useTheme();
   const { user, profile } = AuthenticatedRoute.useRouteContext();
+  const userRole: AppRole = profile?.role ?? "analista";
   const meta = user?.user_metadata as Record<string, unknown> | undefined;
 
   const userFullName =
@@ -69,7 +98,6 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
     (typeof meta?.["picture"] === "string" && meta["picture"]) ||
     null;
 
-  // Notifica gráficos (Chart.js) e grids responsivos durante e após a transição do menu
   useEffect(() => {
     const t1 = window.setTimeout(() => window.dispatchEvent(new Event("resize")), 160);
     const t2 = window.setTimeout(() => window.dispatchEvent(new Event("resize")), 320);
@@ -82,6 +110,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
   const toggleSidebar = () => {
     setIsExpanded((prev) => !prev);
     setFlyoutOpen(false);
+    setAnalisesFlyoutOpen(false);
   };
 
   const handleTabSelect = (tab: PainelTab) => {
@@ -95,7 +124,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
 
   return (
     <div className="flex min-h-screen w-full flex-col lg:flex-row">
-      {/* Sidebar Desktop em Fluxo Flexível (redimensiona automaticamente o conteúdo ao lado) */}
+      {/* Sidebar Desktop */}
       <aside
         className={cn(
           "hidden lg:block lg:sticky lg:top-0 lg:h-screen shrink-0 p-3 pr-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-40",
@@ -103,7 +132,6 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         )}
       >
         <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border shadow-[var(--shadow-glass)]">
-          {/* Botão de Expandir / Encolher na borda direita */}
           <button
             type="button"
             onClick={toggleSidebar}
@@ -118,7 +146,6 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             )}
           </button>
 
-          {/* Cabeçalho do Perfil (Estrutura fiel à referência: Avatar, Nome, E-mail, Sair + Divisor) */}
           <SidebarProfileHeader
             email={email}
             userFullName={userFullName}
@@ -126,15 +153,20 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
             isExpanded={isExpanded}
           />
 
-          {/* Lista Principal de Navegação */}
           <SidebarNavigation
+            userRole={userRole}
             activeTab={activeTab}
             onSelectTab={onSelectTab ? handleTabSelect : undefined}
+            activeAnalisesView={activeAnalisesView}
             isExpanded={isExpanded}
             indicatorsOpen={indicatorsOpen}
             onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
+            analisesOpen={analisesOpen}
+            onToggleAnalises={() => setAnalisesOpen((prev) => !prev)}
             flyoutOpen={flyoutOpen}
             setFlyoutOpen={setFlyoutOpen}
+            analisesFlyoutOpen={analisesFlyoutOpen}
+            setAnalisesFlyoutOpen={setAnalisesFlyoutOpen}
             theme={theme}
             onToggleTheme={toggleTheme}
           />
@@ -178,13 +210,19 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
               isExpanded={true}
             />
             <SidebarNavigation
+              userRole={userRole}
               activeTab={activeTab}
               onSelectTab={onSelectTab ? handleTabSelect : undefined}
+              activeAnalisesView={activeAnalisesView}
               isExpanded={true}
               indicatorsOpen={indicatorsOpen}
               onToggleIndicators={() => setIndicatorsOpen((prev) => !prev)}
+              analisesOpen={analisesOpen}
+              onToggleAnalises={() => setAnalisesOpen((prev) => !prev)}
               flyoutOpen={false}
               setFlyoutOpen={() => {}}
+              analisesFlyoutOpen={false}
+              setAnalisesFlyoutOpen={() => {}}
               theme={theme}
               onToggleTheme={toggleTheme}
               onNavigate={() => setMobileOpen(false)}
@@ -193,7 +231,7 @@ export function AppShell({ email, activeTab, onSelectTab, children }: AppShellPr
         </SheetContent>
       </Sheet>
 
-      {/* Área Principal Responsiva: acompanha dinamicamente a largura restante */}
+      {/* Área Principal Responsiva */}
       <main className="flex min-w-0 flex-1 flex-col p-3 md:p-5 overflow-x-clip">
         <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">{children}</div>
       </main>
@@ -285,24 +323,36 @@ function SidebarProfileHeader({
 }
 
 function SidebarNavigation({
+  userRole,
   activeTab,
   onSelectTab,
+  activeAnalisesView,
   isExpanded,
   indicatorsOpen,
   onToggleIndicators,
+  analisesOpen,
+  onToggleAnalises,
   flyoutOpen,
   setFlyoutOpen,
+  analisesFlyoutOpen,
+  setAnalisesFlyoutOpen,
   theme,
   onToggleTheme,
   onNavigate,
 }: {
+  userRole: AppRole;
   activeTab?: PainelTab | undefined;
   onSelectTab?: ((tab: PainelTab) => void) | undefined;
+  activeAnalisesView?: AnalisesView | undefined;
   isExpanded: boolean;
   indicatorsOpen: boolean;
   onToggleIndicators: () => void;
+  analisesOpen: boolean;
+  onToggleAnalises: () => void;
   flyoutOpen: boolean;
   setFlyoutOpen: (open: boolean) => void;
+  analisesFlyoutOpen: boolean;
+  setAnalisesFlyoutOpen: (open: boolean) => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   onNavigate?: () => void;
@@ -312,10 +362,14 @@ function SidebarNavigation({
   const onAnalises = pathname.startsWith("/analises");
   const onConta = pathname.startsWith("/conta");
 
+  const allowedAnalisesItems = ANALISES_SUB_ITEMS.filter((item) =>
+    hasMinRole(userRole, item.minRole),
+  );
+
   return (
     <div className="flex flex-1 flex-col justify-between py-4 overflow-y-auto overflow-x-visible">
       <nav className="flex flex-col gap-1" aria-label="Navegação Principal">
-        {/* 1. Indicadores (Item expansível com indicador lateral ativo) */}
+        {/* 1. Indicadores */}
         <div
           className="relative"
           onMouseEnter={() => {
@@ -373,7 +427,6 @@ function SidebarNavigation({
             )}
           </button>
 
-          {/* Sub-itens de Indicadores (Modo Expandido — estilo lista limpa com pontos + ícones) */}
           {isExpanded && indicatorsOpen && (
             <div className="mt-0.5 flex flex-col gap-0.5 pb-1 pl-7 pr-3">
               {PAINEL_TABS.map((tab) => {
@@ -434,7 +487,6 @@ function SidebarNavigation({
             </div>
           )}
 
-          {/* Flyout Lateral quando o Menu está Recolhido */}
           {!isExpanded && flyoutOpen && (
             <div className="absolute left-[64px] top-0 z-50 pl-3">
               <div className="glass-strong w-52 rounded-xl border border-border p-2 shadow-[var(--shadow-glass)]">
@@ -482,18 +534,15 @@ function SidebarNavigation({
           )}
         </div>
 
-        {/* 2. Análises & Tratativas (Item principal independente) */}
-        <Link
-          to="/analises"
-          onClick={onNavigate}
-          aria-current={onAnalises ? "page" : undefined}
-          className={cn(
-            "group relative flex items-center transition-colors duration-150",
-            isExpanded ? "gap-3.5 px-5 py-2.5" : "justify-center py-3",
-            onAnalises
-              ? "text-primary-soft font-bold"
-              : "text-foreground/80 hover:bg-surface-hover/50 hover:text-foreground font-medium",
-          )}
+        {/* 2. Análises (Menu Suspenso com Controle de Visibilidade) */}
+        <div
+          className="relative"
+          onMouseEnter={() => {
+            if (!isExpanded) setAnalisesFlyoutOpen(true);
+          }}
+          onMouseLeave={() => {
+            if (!isExpanded) setAnalisesFlyoutOpen(false);
+          }}
         >
           {onAnalises && (
             <span
@@ -501,23 +550,121 @@ function SidebarNavigation({
               className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-primary shadow-[var(--shadow-brand)]"
             />
           )}
-          <ClipboardCheck
-            strokeWidth={1.75}
-            className={cn(
-              "h-5 w-5 shrink-0 transition-colors",
-              onAnalises ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
-            )}
-          />
-          {isExpanded ? (
-            <span className="truncate text-[13.5px] tracking-tight">Análises & Tratativas</span>
-          ) : (
-            <span className="glass-strong pointer-events-none invisible absolute left-[76px] z-50 whitespace-nowrap rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-foreground opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100">
-              Análises & Tratativas
-            </span>
-          )}
-        </Link>
 
-        {/* 3. Minha Conta (Item principal) */}
+          <button
+            type="button"
+            onClick={() => {
+              if (isExpanded) {
+                onToggleAnalises();
+              } else {
+                setAnalisesFlyoutOpen(!analisesFlyoutOpen);
+              }
+            }}
+            className={cn(
+              "group flex w-full items-center transition-colors duration-150",
+              isExpanded ? "justify-between px-5 py-2.5" : "justify-center py-3",
+              onAnalises
+                ? "text-primary-soft font-bold"
+                : "text-foreground/80 hover:bg-surface-hover/50 hover:text-foreground font-medium",
+            )}
+          >
+            <div className="flex items-center gap-3.5">
+              <ClipboardCheck
+                strokeWidth={1.75}
+                className={cn(
+                  "h-5 w-5 shrink-0 transition-colors",
+                  onAnalises ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+                )}
+              />
+              {isExpanded && (
+                <span className="truncate text-[13.5px] tracking-tight">Análises</span>
+              )}
+            </div>
+
+            {isExpanded && (
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 transition-transform duration-200",
+                  onAnalises ? "text-primary-soft" : "text-muted-foreground",
+                  analisesOpen && "rotate-180",
+                )}
+              />
+            )}
+          </button>
+
+          {isExpanded && analisesOpen && (
+            <div className="mt-0.5 flex flex-col gap-0.5 pb-1 pl-7 pr-3">
+              {allowedAnalisesItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = onAnalises && (activeAnalisesView ?? "incluir") === item.id;
+
+                return (
+                  <Link
+                    key={item.id}
+                    to="/analises"
+                    search={{ view: item.id }}
+                    onClick={onNavigate}
+                    className={cn(
+                      "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[12.5px] transition-all duration-150",
+                      isActive
+                        ? "bg-primary/15 font-bold text-foreground"
+                        : "font-medium text-muted-foreground hover:bg-surface-hover/50 hover:text-foreground",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-1.5 w-1.5 shrink-0 rounded-full transition-colors",
+                        isActive ? "bg-primary" : "bg-muted-foreground/50 group-hover:bg-foreground",
+                      )}
+                    />
+                    <Icon
+                      strokeWidth={1.75}
+                      className={cn(
+                        "h-3.5 w-3.5 shrink-0",
+                        isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+                      )}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {!isExpanded && analisesFlyoutOpen && (
+            <div className="absolute left-[64px] top-0 z-50 pl-3">
+              <div className="glass-strong w-56 rounded-xl border border-border p-2 shadow-[var(--shadow-glass)]">
+                <div className="eyebrow px-2.5 py-1.5">Análises</div>
+                <div className="flex flex-col gap-0.5">
+                  {allowedAnalisesItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = onAnalises && (activeAnalisesView ?? "incluir") === item.id;
+
+                    return (
+                      <Link
+                        key={item.id}
+                        to="/analises"
+                        search={{ view: item.id }}
+                        onClick={() => setAnalisesFlyoutOpen(false)}
+                        className={cn(
+                          "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors",
+                          isActive
+                            ? "bg-primary font-bold text-primary-foreground shadow-[var(--shadow-brand)]"
+                            : "font-medium text-foreground/85 hover:bg-surface-hover",
+                        )}
+                      >
+                        <Icon strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Minha Conta */}
         <Link
           to="/conta"
           onClick={onNavigate}
@@ -553,7 +700,7 @@ function SidebarNavigation({
         </Link>
       </nav>
 
-      {/* Rodapé: Alternador de Tema Dark / Light */}
+      {/* Rodapé: Alternador de Tema */}
       <div className="mt-4 border-t border-border/80 pt-3">
         <button
           type="button"
