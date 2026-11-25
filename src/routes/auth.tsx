@@ -24,12 +24,12 @@ const LATAM_FLEET_SLIDES: string[] = [
 ];
 
 export const Route = createFileRoute("/auth")({
-  ssr: false,
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: typeof search["redirect"] === "string" ? search["redirect"] : undefined,
     error: typeof search["error"] === "string" ? search["error"] : undefined,
   }),
   beforeLoad: async ({ search }) => {
+    if (typeof window === "undefined") return;
     const { data } = await supabase.auth.getUser();
     if (data.user && isAllowedEmail(data.user.email)) {
       throw redirect({ to: search.redirect || "/painel" });
