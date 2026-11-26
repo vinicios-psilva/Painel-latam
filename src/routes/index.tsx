@@ -45,7 +45,7 @@ const FEATURES = [
 
 function Landing() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-16">
       <section className="relative overflow-hidden">
         <img
           src={heroImage}
@@ -56,18 +56,22 @@ function Landing() {
         />
         <div className="hero-fade absolute inset-0" />
 
-        <div className="relative z-10 mx-auto max-w-6xl px-5">
-          <nav className="flex items-center justify-between py-6">
-            <BrandMark />
-            <div className="flex items-center gap-2">
-              <Link to="/auth" className="btn-ghost-glass px-4 py-2 text-xs">Entrar</Link>
-              <Link to="/painel" className="btn-brand hidden px-4 py-2 text-xs sm:inline-flex">
-                Abrir painel <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </nav>
+        {/* Cabeçalho com logo posicionado no canto superior esquerdo na mesma proporção da tela de login */}
+        <nav className="relative z-10 flex w-full items-center justify-between gap-4 px-4 py-6 sm:px-8">
+          <Link
+            to="/"
+            className="rounded-2xl bg-slate-950/25 px-3.5 py-2 backdrop-blur-md transition-transform hover:scale-[1.02] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]"
+          >
+            <BrandMark size="lg" />
+          </Link>
 
-          <div className="max-w-2xl pb-24 pt-14 md:pb-32 md:pt-24 animate-in fade-in slide-in-from-bottom-4 duration-700">
+          <Link to="/auth" className="btn-ghost-glass px-5 py-2.5 text-xs font-bold">
+            Entrar
+          </Link>
+        </nav>
+
+        <div className="relative z-10 mx-auto max-w-6xl px-5">
+          <div className="max-w-2xl pb-24 pt-10 md:pb-32 md:pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <span className="eyebrow">Konecta · Operação LATAM</span>
             <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
               A qualidade de cada atendimento, <span className="text-gradient-brand">em pleno voo.</span>
@@ -76,11 +80,8 @@ function Landing() {
               Um painel único para acompanhar os indicadores da operação LATAM — do resultado geral até cada agente.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/painel" className="btn-brand h-12 px-6 text-sm">
-                Acessar painel <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/auth" search={{ mode: "signup" }} className="btn-ghost-glass h-12 px-6 text-sm">
-                Criar conta Konecta
+              <Link to="/auth" className="btn-brand h-12 px-6 text-sm">
+                Entrar <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
@@ -105,14 +106,19 @@ function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-20">
+      <section className="mx-auto max-w-6xl px-5 pt-20">
         <div className="max-w-xl">
           <span className="eyebrow">Recursos</span>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">Tudo o que a gestão de qualidade precisa</h2>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">
+            Tudo o que a gestão de qualidade precisa
+          </h2>
         </div>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="glass-panel p-6 hover:-translate-y-1 hover:border-primary/40 transition-transform duration-300">
+            <div
+              key={title}
+              className="glass-panel p-6 hover:-translate-y-1 hover:border-primary/40 transition-transform duration-300"
+            >
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary-soft">
                 <Icon className="h-5 w-5" />
               </span>
@@ -122,25 +128,6 @@ function Landing() {
           ))}
         </div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-5 pb-20">
-        <div className="glass-panel flex flex-col items-start justify-between gap-6 p-8 md:flex-row md:items-center md:p-10">
-          <div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-foreground">Pronto para decolar?</h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">Entre com seu e-mail corporativo e veja os números de hoje.</p>
-          </div>
-          <Link to="/painel" className="btn-brand h-12 px-6 text-sm">
-            Acessar painel <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-muted-foreground">
-          <BrandMark compact />
-          <span>Painel Qualidade LATAM · Konecta</span>
-        </div>
-      </footer>
     </div>
   );
 }
