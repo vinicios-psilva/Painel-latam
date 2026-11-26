@@ -72,6 +72,26 @@ function formatRkFromBp(bpValor: string, rowKey?: string): string {
   return match ? match[0].toLowerCase() : "";
 }
 
+function createInitialReportData(): ReportDesvioData {
+  return {
+    modelo: "blue",
+    agente: "",
+    rkBp: "",
+    celula: "PV2 LUA",
+    supervisor: "",
+    data: "",
+    duracao: "00:00:00",
+    hora: "",
+    idChamada: "",
+    notaNps: "",
+    resumo: "",
+    oportunidade: "",
+    acao: "Feedback individual",
+    retorno: "24 horas",
+    responsavel: "",
+  };
+}
+
 export const Route = createFileRoute("/_authenticated/analises")({
   validateSearch: (search: Record<string, unknown>): { view: AnalisesView } => {
     const raw = typeof search["view"] === "string" ? search["view"] : "incluir";
@@ -107,18 +127,19 @@ function AnalisesPage() {
   const analystEmail = user.email ?? "";
   const analystSignature = `${analystName} (${analystEmail})`;
 
-  // Glossário dinâmico sincronizado com a aba "Glossário" da planilha
+  // Glossário dinâmico sincronizado com a tabela painel_glossario
   const [glossario, setGlossario] = useState<GlossarioMap>(() => loadSavedGlossario());
   const glossarioInputRef = useRef<HTMLInputElement | null>(null);
 
   // Bases de dados
   const [registros, setRegistros] = useState<TratativaRow[]>([]);
   const [detratores, setDetratores] = useState<NpsRecordRow[]>([]);
+  const [emailsMap, setEmailsMap] = useState<Record<string, { email: string; coordenador: string }>>({});
   const [loading, setLoading] = useState(true);
   const [loadingDetratores, setLoadingDetratores] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Controle de dados vindos da BASE NPS (bloqueados para edição quando carregados)
+  // Controle de dados vindos da BASE NPS
   const [idChamada, setIdChamada] = useState("");
   const [buscandoId, setBuscandoId] = useState(false);
   const [npsInfo, setNpsInfo] = useState<NpsRecordRow | null>(null);
@@ -139,8 +160,10 @@ function AnalisesPage() {
   const [turno, setTurno] = useState("");
   const [senioridade, setSenioridade] = useState("");
   const [motivoBaseNps, setMotivoBaseNps] = useState("");
+  const [dataRespostaNps, setDataRespostaNps] = useState("");
+  const [sagPesquisa, setSagPesquisa] = useState("");
 
-  // Campos adicionais da Pesquisa / BASE NPS (bloqueados quando vêm da base)
+  // Campos adicionais da Pesquisa / BASE NPS
   const [notaNps, setNotaNps] = useState("");
   const [categoriaCliente, setCategoriaCliente] = useState("");
   const [motivoInsatisfacao, setMotivoInsatisfacao] = useState("");
@@ -162,8 +185,14 @@ function AnalisesPage() {
 
   const [inadmissivel, setInadmissivel] = useState<"SIM" | "NÃO" | "">("");
   const [resumo, setResumo] = useState("");
+  const [reportData, setReportData] = useState<ReportDesvioData>(createInitialReportData);
   const [agoraPreview, setAgoraPreview] = useState(() => new Date().toLocaleString("pt-BR"));
   const [search, setSearch] = useState("");
+
+  const supervisorEmailAtual = useMemo(() => {
+    const key = supervisor.trim().toUpperCase();
+    return key ? emailsMap[key]?.email ?? null : null;
+  }, [supervisor, emailsMap]);
 
   const mostrarCampoBot = useMemo(() => {
     const canalAtivo = (canal || npsInfo?.canal || "").trim();
@@ -181,6 +210,21 @@ function AnalisesPage() {
     void fetchRemoteGlossario().then((remote) => {
       if (remote) setGlossario(remote);
     });
+
+    void supabase
+      .from("supervisores_emails")
+      .select("supervisor,email,coordenador")
+      .then(({ data }) => {
+        if (!data) return;
+        const map: Record<string, { email: string; coordenador: string }> = {};
+        for (const item of data) {
+          map[item.supervisor.trim().toUpperCase()] = {
+            email: item.email,
+            coordenador: item.coordenador,
+          };
+        }
+        setEmailsMap(map);
+      });
   }, []);
 
   useEffect(() => {
@@ -189,6 +233,37 @@ function AnalisesPage() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  // Sincroniza dados do formulário com o gerador de Report de Desvio
+  useEffect(() => {
+    const [dataParte = "", horaParte = ""] = dataContato.split(" ");
+    setReportData((prev) => ({
+      ...prev,
+      modelo: inadmissivel === "SIM" ? "red" : "blue",
+      agente: nomeOperador || prev.agente,
+      rkBp: [rkAgente, bpAgente].filter(Boolean).join(" / ") || prev.rkBp,
+      celula: sagSkill || sagAgente || prev.celula,
+      supervisor: supervisor || prev.supervisor,
+      responsavel: supervisor || prev.responsavel,
+      data: dataParte || prev.data,
+      hora: horaParte ? horaParte.slice(0, 5) : prev.hora,
+      idChamada: idChamada || prev.idChamada,
+      notaNps: notaNps || prev.notaNps,
+      resumo: resumo || prev.resumo,
+    }));
+  }, [
+    inadmissivel,
+    nomeOperador,
+    rkAgente,
+    bpAgente,
+    sagSkill,
+    sagAgente,
+    supervisor,
+    dataContato,
+    idChamada,
+    notaNps,
+    resumo,
+  ]);
 
   const pilaresDisponiveis = useMemo(() => getPilares(glossario), [glossario]);
 
@@ -234,7 +309,7 @@ function AnalisesPage() {
     }
   };
 
-  // Busca automática das informações pertinentes ao ID de contato detrator na BASE NPS
+  // Busca automática das informações pertinentes ao ID de contato na BASE NPS
   const buscarDadosBaseNps = async (idBusca: string) => {
     const clean = idBusca.trim();
     if (!clean) return;
@@ -243,7 +318,7 @@ function AnalisesPage() {
     const { data, error } = await supabase
       .from("nps_records")
       .select("*")
-      .ilike("row_key", `%${clean}%`)
+      .or(`id_chamada.eq.${clean},id_busca.eq.${clean},row_key.eq.${clean}`)
       .limit(1)
       .maybeSingle();
 
@@ -256,16 +331,13 @@ function AnalisesPage() {
       return;
     }
 
-    const rawRecord = data as Record<string, unknown>;
     const bpVal = data.bp_agente ?? "";
     const rkVal =
-      typeof rawRecord["rk"] === "string" && rawRecord["rk"].trim()
-        ? rawRecord["rk"].trim()
-        : formatRkFromBp(bpVal, data.row_key);
+      data.rk && data.rk !== "-" ? data.rk.trim() : formatRkFromBp(bpVal, data.row_key);
 
     const notaVal =
-      rawRecord["nota_nps"] !== undefined && rawRecord["nota_nps"] !== null
-        ? String(rawRecord["nota_nps"])
+      data.nota_nps && data.nota_nps !== "-"
+        ? data.nota_nps
         : data.d > 0
           ? "0"
           : data.p > 0
@@ -275,24 +347,21 @@ function AnalisesPage() {
               : "-";
 
     const categoriaVal =
-      typeof rawRecord["categoria_cliente"] === "string" && rawRecord["categoria_cliente"].trim()
-        ? rawRecord["categoria_cliente"].trim()
+      data.categoria_cliente && data.categoria_cliente !== "-"
+        ? data.categoria_cliente
         : data.tipo && data.tipo !== "-"
           ? data.tipo
           : "LATAM";
 
     const motivoInsatVal =
-      typeof rawRecord["motivo_insatisfacao"] === "string" &&
-      rawRecord["motivo_insatisfacao"].trim()
-        ? rawRecord["motivo_insatisfacao"].trim()
+      data.motivo_insatisfacao && data.motivo_insatisfacao !== "-"
+        ? data.motivo_insatisfacao
         : data.q_nps_m && data.q_nps_m !== "-"
           ? data.q_nps_m
           : "-";
 
-    const v1Val =
-      typeof rawRecord["verbatim_1"] === "string" ? rawRecord["verbatim_1"].trim() : "-";
-    const v2Val =
-      typeof rawRecord["verbatim_2"] === "string" ? rawRecord["verbatim_2"].trim() : "-";
+    const supUpper = (data.supervisor ?? "").trim().toUpperCase();
+    const coordFromEmailBase = emailsMap[supUpper]?.coordenador;
 
     setNpsInfo(data);
     setBaseNpsBloqueada(true);
@@ -301,6 +370,9 @@ function AnalisesPage() {
     setRkAgente(rkVal);
     setNomeOperador(data.agente ?? "");
     setSupervisor(data.supervisor ?? "");
+    if (coordFromEmailBase && coordFromEmailBase !== "-") {
+      setCoordenador(coordFromEmailBase);
+    }
     setSagSkill(data.sag ?? "");
     setSagAgente(data.sag ?? "");
     setEstadoAtuacao(data.estado ?? "");
@@ -308,11 +380,17 @@ function AnalisesPage() {
     setTurno(data.turno ?? "");
     setSenioridade(data.safra ?? "");
     setMotivoBaseNps(data.motivo ?? "");
+    setDataRespostaNps(data.data_resposta ?? "-");
+    setSagPesquisa(data.sag ?? "-");
     setNotaNps(notaVal);
     setCategoriaCliente(categoriaVal);
     setMotivoInsatisfacao(motivoInsatVal);
-    setVerbatim1(v1Val || "-");
-    setVerbatim2(v2Val || "-");
+    setVerbatim1(data.verbatim_1 || "-");
+    setVerbatim2(data.verbatim_2 || "-");
+
+    if (data.duracao_ultima_chamada && data.duracao_ultima_chamada !== "-") {
+      setReportData((prev) => ({ ...prev, duracao: data.duracao_ultima_chamada }));
+    }
 
     toast.success("Informações da BASE NPS carregadas e bloqueadas para edição!");
   };
@@ -344,7 +422,7 @@ function AnalisesPage() {
       .select("*")
       .gt("d", 0)
       .order("data", { ascending: false })
-      .limit(20);
+      .limit(50);
 
     if (!error && data) {
       setDetratores(data);
@@ -387,51 +465,93 @@ function AnalisesPage() {
 
     const pilarCompleto = [pilarImpacto, subMotivo1, subMotivo2].filter(Boolean).join(" > ");
 
-    const resumoEstruturado = [
-      numeroPnr ? `PNR: ${numeroPnr}` : null,
-      nomeOperador ? `Operador: ${nomeOperador} (BP: ${cleanBp || "-"} | RK: ${rkAgente || "-"})` : null,
-      coordenador ? `Coord.: ${coordenador}` : null,
-      motivoContato ? `Motivo Contato: ${motivoContato}` : null,
-      submotivoContato ? `Submotivo Contato: ${submotivoContato}` : null,
-      notaNps ? `Nota NPS: ${notaNps}` : null,
-      categoriaCliente ? `Categoria Cliente: ${categoriaCliente}` : null,
-      motivoInsatisfacao ? `Motivo Insatisfação: ${motivoInsatisfacao}` : null,
-      qtdAtendimentosJornada ? `Qtd. Jornada: ${qtdAtendimentosJornada}` : null,
-      mostrarCampoBot && agenteConsiderouBot ? `Considerou Bot: ${agenteConsiderouBot}` : null,
-      agenteFomentouNps ? `Fomentou NPS: ${agenteFomentouNps}` : null,
-      possibilidadeRechamada ? `Possibilidade Rechamada: ${possibilidadeRechamada}` : null,
-      `Resumo: ${resumo.trim()}`,
-    ]
-      .filter(Boolean)
-      .join(" | ");
-
     const rowKey = `WEB_${Date.now()}_${cleanId.slice(0, 16)}`;
     const rowHash = `${cleanSup}|${pilarCompleto}|${inadmissivel}|${analystEmail}`.slice(0, 24);
 
     const { error } = await supabase.from("tratativas").insert({
       row_key: rowKey,
       row_hash: rowHash,
-      data_registro: dataFmt,
-      id_chamada: cleanId,
-      bp_agente: cleanBp,
-      supervisor: cleanSup,
-      pilar_impacto: pilarCompleto,
-      inadmissivel,
-      analista_responsavel: analystSignature,
-      resumo: resumoEstruturado,
       origem: "WEB",
       created_by: user.id,
+      analista_responsavel: analystSignature,
+      data_registro: dataFmt,
+      id_chamada: cleanId || "-",
+      bp_agente: cleanBp || "-",
+      supervisor: cleanSup || "-",
+      pilar_impacto: pilarCompleto,
+      inadmissivel,
+      resumo: resumo.trim() || "-",
+      numero_pnr: numeroPnr.trim(),
+      sag_skill: sagSkill || "-",
+      data_contato: dataContato || "-",
+      rk: rkAgente || "-",
+      nome_operador: nomeOperador || "-",
+      coordenador: coordenador || "-",
+      sag_agente: sagAgente || "-",
+      estado_atuacao: estadoAtuacao || "-",
+      canal: canal || "-",
+      turno: turno || "-",
+      senioridade: senioridade || "-",
+      motivo_base_nps: motivoBaseNps || "-",
+      motivo_contato: motivoContato || "-",
+      abertura_motivo_contato: submotivoContato || "-",
+      kpi_analisado: "NPS",
+      data_resposta_nps: dataRespostaNps || "-",
+      nota_nps: notaNps || "-",
+      sag_pesquisa: sagPesquisa || "-",
+      categoria_cliente: categoriaCliente || "-",
+      motivo_insatisfacao: motivoInsatisfacao || "-",
+      verbatim_1: verbatim1 || "-",
+      verbatim_2: verbatim2 || "-",
+      qtd_atendimentos_jornada: qtdAtendimentosJornada || "-",
+      agente_considerou_bot: mostrarCampoBot && agenteConsiderouBot ? agenteConsiderouBot : "-",
+      pilar_nps: pilarImpacto,
+      sub_motivo_1: subMotivo1,
+      sub_motivo_2: subMotivo2 || "-",
+      agente_fomentou_nps: agenteFomentouNps || "-",
+      oportunidades_processo: reportData.oportunidade.trim() || "-",
+      possibilidade_rechamada: possibilidadeRechamada || "-",
     });
 
-    setSaving(false);
-
     if (error) {
+      setSaving(false);
       console.error("Erro ao registrar análise:", error);
       toast.error("Erro ao salvar análise no Supabase.");
       return;
     }
 
-    toast.success("Análise salva com data/hora automática e assinatura do analista!");
+    // Enfileira o report de desvio na tabela report_envios
+    const tituloReport =
+      reportData.modelo === "red"
+        ? "Report de Desvio Inadmissível"
+        : "Report de Desvio de Conhecimento";
+
+    await supabase.from("report_envios").insert({
+      tratativa_row_key: rowKey,
+      modelo: reportData.modelo,
+      titulo_report: tituloReport,
+      agente: reportData.agente || nomeOperador || "-",
+      rk_bp: reportData.rkBp || cleanBp || "-",
+      celula: reportData.celula || sagSkill || "PV2 LUA",
+      supervisor: cleanSup || "-",
+      supervisor_email: supervisorEmailAtual,
+      data_contato: reportData.data || dataContato || "-",
+      duracao: reportData.duracao || "00:00:00",
+      hora: reportData.hora || "",
+      id_chamada: cleanId || "-",
+      nota_nps: reportData.notaNps || notaNps || "-",
+      resumo: reportData.resumo.trim() || resumo.trim() || "-",
+      oportunidade: reportData.oportunidade.trim() || "-",
+      acao: reportData.acao || "Feedback individual",
+      retorno: reportData.retorno || "24 horas",
+      responsavel: reportData.responsavel || cleanSup || "-",
+      avaliador: analystSignature,
+      status: supervisorEmailAtual ? "PENDENTE" : "SEM_EMAIL",
+    });
+
+    setSaving(false);
+
+    toast.success("Análise e Report de Desvio salvos com sucesso!");
     setIdChamada("");
     setNpsInfo(null);
     setBaseNpsBloqueada(false);
@@ -449,6 +569,8 @@ function AnalisesPage() {
     setTurno("");
     setSenioridade("");
     setMotivoBaseNps("");
+    setDataRespostaNps("");
+    setSagPesquisa("");
     setNotaNps("");
     setCategoriaCliente("");
     setMotivoInsatisfacao("");
@@ -465,6 +587,7 @@ function AnalisesPage() {
     setSubMotivo2("");
     setInadmissivel("");
     setResumo("");
+    setReportData(createInitialReportData());
   };
 
   const registrosFiltrados = useMemo(() => {
@@ -479,6 +602,7 @@ function AnalisesPage() {
       (item) =>
         item.id_chamada.toLowerCase().includes(q) ||
         item.bp_agente.toLowerCase().includes(q) ||
+        item.nome_operador.toLowerCase().includes(q) ||
         item.supervisor.toLowerCase().includes(q) ||
         item.pilar_impacto.toLowerCase().includes(q) ||
         (item.analista_responsavel ?? "").toLowerCase().includes(q) ||
@@ -491,6 +615,7 @@ function AnalisesPage() {
     if (!q) return detratores;
     return detratores.filter(
       (d) =>
+        d.id_chamada.toLowerCase().includes(q) ||
         d.row_key.toLowerCase().includes(q) ||
         d.agente.toLowerCase().includes(q) ||
         d.bp_agente.toLowerCase().includes(q) ||
@@ -508,11 +633,27 @@ function AnalisesPage() {
     const rows = registrosFiltrados.map((r) => ({
       AVALIADOR: r.analista_responsavel,
       "DATA DA ANÁLISE": r.data_registro,
+      "NÚMERO DA PNR": r.numero_pnr,
       "ID (BASE NPS)": r.id_chamada,
+      "DATA DO CONTATO": r.data_contato,
       "BP (BASE NPS)": r.bp_agente,
-      "SUPERVISÃO DO OPERADOR (BASE NPS)": r.supervisor,
-      "PILAR / SUBMOTIVOS": r.pilar_impacto,
+      "RK (BASE NPS)": r.rk,
+      "NOME DO OPERADOR": r.nome_operador,
+      "SUPERVISÃO DO OPERADOR": r.supervisor,
+      COORDENADOR: r.coordenador,
+      SAG: r.sag_agente,
+      CANAL: r.canal,
+      "NOTA NPS": r.nota_nps,
+      "CATEGORIA CLIENTE": r.categoria_cliente,
+      "MOTIVO INSATISFAÇÃO": r.motivo_insatisfacao,
+      "MOTIVO CONTATO": r.motivo_contato,
+      "ABERTURA MOTIVO": r.abertura_motivo_contato,
+      "PILAR NPS": r.pilar_nps,
+      "SUBMOTIVO 1": r.sub_motivo_1,
+      "SUBMOTIVO 2": r.sub_motivo_2,
       INADMISSÍVEL: r.inadmissivel,
+      "FOMENTOU NPS": r.agente_fomentou_nps,
+      "POSSIBILIDADE RECHAMADA": r.possibilidade_rechamada,
       "RESUMO DO ATENDIMENTO": r.resumo,
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -593,424 +734,447 @@ function AnalisesPage() {
           </div>
         </header>
 
-        {/* VISÃO 1: INCLUIR ANÁLISE */}
+        {/* VISÃO 1: INCLUIR ANÁLISE + REPORT DE DESVIO */}
         {effectiveView === "incluir" && (
-          <form onSubmit={(e) => void handleSalvar(e)} className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {/* COLUNA 1: Dados da BASE NPS + Verbatins para leitura do monitor */}
-            <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
-              <div className="border-b border-border pb-2.5">
-                <span className="eyebrow">Etapa 1 · Consulta Automática</span>
-                <h2 className="mt-0.5 text-sm font-bold text-foreground">
-                  Dados do Contato (BASE NPS)
-                </h2>
-              </div>
+          <form onSubmit={(e) => void handleSalvar(e)} className="flex flex-col gap-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {/* COLUNA 1: Dados da BASE NPS + Verbatins */}
+              <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
+                <div className="border-b border-border pb-2.5">
+                  <span className="eyebrow">Etapa 1 · Consulta Automática</span>
+                  <h2 className="mt-0.5 text-sm font-bold text-foreground">
+                    Dados do Contato (BASE NPS)
+                  </h2>
+                </div>
 
-              <div>
-                <label htmlFor="id_chamada" className="field-label">
-                  ID (BASE NPS) *
-                </label>
-                <div className="flex gap-2">
+                <div>
+                  <label htmlFor="id_chamada" className="field-label">
+                    ID (BASE NPS) *
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="id_chamada"
+                      type="text"
+                      required
+                      value={idChamada}
+                      onChange={(e) => setIdChamada(e.target.value)}
+                      onBlur={() => void buscarDadosBaseNps(idChamada)}
+                      placeholder="Cole o ID de contato detrator..."
+                      className="field-input font-mono"
+                    />
+                    <button
+                      type="button"
+                      disabled={buscandoId || !idChamada.trim()}
+                      onClick={() => void buscarDadosBaseNps(idChamada)}
+                      className="btn-ghost-glass shrink-0 px-3"
+                      title="Buscar informações na BASE NPS"
+                    >
+                      <Search className={cn("h-4 w-4", buscandoId && "animate-spin")} />
+                    </button>
+                  </div>
+                </div>
+
+                {npsInfo && (
+                  <div className="rounded-xl border border-primary/35 bg-primary/10 p-2.5 text-[11px] flex items-center gap-1.5 font-bold text-primary-soft">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                    <span>Base NPS vinculada — campos da base bloqueados para edição.</span>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="field-label">NÚMERO DA PNR</label>
+                    <input
+                      type="text"
+                      value={numeroPnr}
+                      onChange={(e) => setNumeroPnr(e.target.value.toUpperCase())}
+                      placeholder="Ex: OAAHSHB"
+                      className="field-input font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label flex items-center gap-1">
+                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <span>DATA DO CONTATO (BASE NPS)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly={baseNpsBloqueada}
+                      value={dataContato}
+                      onChange={(e) => setDataContato(e.target.value)}
+                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="field-label flex items-center gap-1">
+                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <span>BP (BASE NPS) *</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      readOnly={baseNpsBloqueada}
+                      value={bpAgente}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setBpAgente(v);
+                        if (!baseNpsBloqueada) {
+                          setRkAgente(formatRkFromBp(v));
+                        }
+                      }}
+                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label flex items-center gap-1">
+                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <span>RK (BASE NPS)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly={baseNpsBloqueada}
+                      value={rkAgente}
+                      onChange={(e) => setRkAgente(e.target.value)}
+                      placeholder="Preenchido automaticamente..."
+                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="field-label flex items-center gap-1">
+                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                    <span>NOME DO OPERADOR (BASE NPS) *</span>
+                  </label>
                   <input
-                    id="id_chamada"
                     type="text"
                     required
-                    value={idChamada}
-                    onChange={(e) => setIdChamada(e.target.value)}
-                    onBlur={() => void buscarDadosBaseNps(idChamada)}
-                    placeholder="Cole o ID de contato detrator..."
-                    className="field-input font-mono"
-                  />
-                  <button
-                    type="button"
-                    disabled={buscandoId || !idChamada.trim()}
-                    onClick={() => void buscarDadosBaseNps(idChamada)}
-                    className="btn-ghost-glass shrink-0 px-3"
-                    title="Buscar informações na BASE NPS"
-                  >
-                    <Search className={cn("h-4 w-4", buscandoId && "animate-spin")} />
-                  </button>
-                </div>
-              </div>
-
-              {npsInfo && (
-                <div className="rounded-xl border border-primary/35 bg-primary/10 p-2.5 text-[11px] flex items-center gap-1.5 font-bold text-primary-soft">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                  <span>Base NPS vinculada — campos da base bloqueados para edição.</span>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="field-label">NÚMERO DA PNR</label>
-                  <input
-                    type="text"
-                    value={numeroPnr}
-                    onChange={(e) => setNumeroPnr(e.target.value.toUpperCase())}
-                    placeholder="Ex: OAAHSHB"
-                    className="field-input font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>DATA DO CONTATO (BASE NPS)</span>
-                  </label>
-                  <input
-                    type="text"
                     readOnly={baseNpsBloqueada}
-                    value={dataContato}
-                    onChange={(e) => setDataContato(e.target.value)}
-                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                    value={nomeOperador}
+                    onChange={(e) => setNomeOperador(e.target.value)}
+                    className={baseNpsBloqueada ? lockedInputCls : "field-input"}
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="field-label flex items-center gap-1">
                     {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>BP (BASE NPS) *</span>
+                    <span>SUPERVISÃO DO OPERADOR (BASE NPS) *</span>
                   </label>
                   <input
                     type="text"
                     required
                     readOnly={baseNpsBloqueada}
-                    value={bpAgente}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setBpAgente(v);
-                      if (!baseNpsBloqueada) {
-                        setRkAgente(formatRkFromBp(v));
-                      }
-                    }}
-                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
-                  />
-                </div>
-                <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>RK (BASE NPS)</span>
-                  </label>
-                  <input
-                    type="text"
-                    readOnly={baseNpsBloqueada}
-                    value={rkAgente}
-                    onChange={(e) => setRkAgente(e.target.value)}
-                    placeholder="Preenchido automaticamente..."
-                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="field-label flex items-center gap-1">
-                  {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                  <span>NOME DO OPERADOR (BASE NPS) *</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  readOnly={baseNpsBloqueada}
-                  value={nomeOperador}
-                  onChange={(e) => setNomeOperador(e.target.value)}
-                  className={baseNpsBloqueada ? lockedInputCls : "field-input"}
-                />
-              </div>
-
-              <div>
-                <label className="field-label flex items-center gap-1">
-                  {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                  <span>SUPERVISÃO DO OPERADOR (BASE NPS) *</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  readOnly={baseNpsBloqueada}
-                  value={supervisor}
-                  onChange={(e) => setSupervisor(e.target.value)}
-                  className={baseNpsBloqueada ? lockedInputCls : "field-input"}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>CANAL (BASE NPS)</span>
-                  </label>
-                  <input
-                    type="text"
-                    readOnly={baseNpsBloqueada}
-                    value={canal}
-                    onChange={(e) => setCanal(e.target.value)}
-                    placeholder="Ex: VOZ ou CHAT"
+                    value={supervisor}
+                    onChange={(e) => setSupervisor(e.target.value)}
                     className={baseNpsBloqueada ? lockedInputCls : "field-input"}
                   />
                 </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="field-label flex items-center gap-1">
+                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <span>CANAL (BASE NPS)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly={baseNpsBloqueada}
+                      value={canal}
+                      onChange={(e) => setCanal(e.target.value)}
+                      placeholder="Ex: VOZ ou CHAT"
+                      className={baseNpsBloqueada ? lockedInputCls : "field-input"}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label flex items-center gap-1">
+                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <span>NOTA NPS (BASE NPS)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly={baseNpsBloqueada}
+                      value={notaNps}
+                      onChange={(e) => setNotaNps(e.target.value)}
+                      placeholder="Ex: 0 a 10"
+                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="field-label flex items-center gap-1">
+                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <span>CATEGORIA DO CLIENTE (BASE NPS)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly={baseNpsBloqueada}
+                      value={categoriaCliente}
+                      onChange={(e) => setCategoriaCliente(e.target.value)}
+                      className={baseNpsBloqueada ? lockedInputCls : "field-input"}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label flex items-center gap-1">
+                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                      <span>MOTIVO DA INSATISFAÇÃO (BASE NPS)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly={baseNpsBloqueada}
+                      value={motivoInsatisfacao}
+                      onChange={(e) => setMotivoInsatisfacao(e.target.value)}
+                      className={baseNpsBloqueada ? lockedInputCls : "field-input"}
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>NOTA NPS (BASE NPS)</span>
-                  </label>
+                  <label className="field-label">COORDENADOR DO OPERADOR</label>
                   <input
                     type="text"
-                    readOnly={baseNpsBloqueada}
-                    value={notaNps}
-                    onChange={(e) => setNotaNps(e.target.value)}
-                    placeholder="Ex: 0 a 10"
-                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                    value={coordenador}
+                    onChange={(e) => setCoordenador(e.target.value)}
+                    className="field-input"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>CATEGORIA DO CLIENTE (BASE NPS)</span>
-                  </label>
-                  <input
-                    type="text"
-                    readOnly={baseNpsBloqueada}
-                    value={categoriaCliente}
-                    onChange={(e) => setCategoriaCliente(e.target.value)}
-                    className={baseNpsBloqueada ? lockedInputCls : "field-input"}
-                  />
+                {/* Verbatins para leitura do monitor */}
+                <div className="rounded-xl border border-border bg-surface-deep/75 p-3 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+                    <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
+                    <span>Verbatins do Cliente — Leitura do Monitor (BASE NPS)</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">
+                      Verbatim 1 (BASE NPS)
+                    </span>
+                    <textarea
+                      rows={2}
+                      readOnly={baseNpsBloqueada}
+                      value={verbatim1}
+                      onChange={(e) => setVerbatim1(e.target.value)}
+                      placeholder="Sem verbatim 1 na base..."
+                      className={cn(
+                        "mt-1 w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px] text-foreground/90",
+                        baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
+                      )}
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">
+                      Verbatim 2 (BASE NPS)
+                    </span>
+                    <textarea
+                      rows={2}
+                      readOnly={baseNpsBloqueada}
+                      value={verbatim2}
+                      onChange={(e) => setVerbatim2(e.target.value)}
+                      placeholder="Sem verbatim 2 na base..."
+                      className={cn(
+                        "mt-1 w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px] text-foreground/90",
+                        baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
+                      )}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>MOTIVO DA INSATISFAÇÃO (BASE NPS)</span>
-                  </label>
-                  <input
-                    type="text"
-                    readOnly={baseNpsBloqueada}
-                    value={motivoInsatisfacao}
-                    onChange={(e) => setMotivoInsatisfacao(e.target.value)}
-                    className={baseNpsBloqueada ? lockedInputCls : "field-input"}
-                  />
+              </section>
+
+              {/* COLUNA 2: Motivo/Submotivo do Contato + Glossário + Avaliações */}
+              <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
+                <div className="border-b border-border pb-2.5">
+                  <span className="eyebrow">Etapa 2 · Preenchimento da Análise</span>
+                  <h2 className="mt-0.5 text-sm font-bold text-foreground">
+                    Motivo, Glossário e Avaliação
+                  </h2>
                 </div>
-              </div>
 
-              <div>
-                <label className="field-label">COORDENADOR DO OPERADOR</label>
-                <input
-                  type="text"
-                  value={coordenador}
-                  onChange={(e) => setCoordenador(e.target.value)}
-                  className="field-input"
-                />
-              </div>
-
-              {/* Verbatins para leitura do monitor */}
-              <div className="rounded-xl border border-border bg-surface-deep/75 p-3 space-y-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
-                  <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
-                  <span>Verbatins do Cliente — Leitura do Monitor (BASE NPS)</span>
-                </div>
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-muted-foreground">
-                    Verbatim 1 (BASE NPS)
-                  </span>
-                  <textarea
-                    rows={2}
-                    readOnly={baseNpsBloqueada}
-                    value={verbatim1}
-                    onChange={(e) => setVerbatim1(e.target.value)}
-                    placeholder="Sem verbatim 1 na base..."
-                    className={cn(
-                      "mt-1 w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px] text-foreground/90",
-                      baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
-                    )}
-                  />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase text-muted-foreground">
-                    Verbatim 2 (BASE NPS)
-                  </span>
-                  <textarea
-                    rows={2}
-                    readOnly={baseNpsBloqueada}
-                    value={verbatim2}
-                    onChange={(e) => setVerbatim2(e.target.value)}
-                    placeholder="Sem verbatim 2 na base..."
-                    className={cn(
-                      "mt-1 w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px] text-foreground/90",
-                      baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
-                    )}
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* COLUNA 2: Motivo/Submotivo do Contato + Glossário + Avaliações do Agente */}
-            <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
-              <div className="border-b border-border pb-2.5">
-                <span className="eyebrow">Etapa 2 · Preenchimento da Análise</span>
-                <h2 className="mt-0.5 text-sm font-bold text-foreground">
-                  Motivo, Glossário e Avaliação
-                </h2>
-              </div>
-
-              <div>
-                <label htmlFor="motivo_contato" className="field-label">
-                  Motivo do contato *
-                </label>
-                <select
-                  id="motivo_contato"
-                  required
-                  value={motivoContato}
-                  onChange={(e) => setMotivoContato(e.target.value)}
-                  className="field-input"
-                >
-                  <option value="" disabled>
-                    Selecione o motivo do contato...
-                  </option>
-                  {MOTIVOS_CONTATO_OPCOES.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="submotivo_contato" className="field-label">
-                  Submotivo do contato *
-                </label>
-                <input
-                  id="submotivo_contato"
-                  type="text"
-                  required
-                  value={submotivoContato}
-                  onChange={(e) => setSubmotivoContato(e.target.value)}
-                  placeholder="Detalhe / abertura do motivo do contato..."
-                  className="field-input"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="pilar_impacto" className="field-label">
-                  Pilar de Impacto NPS (Glossário) *
-                </label>
-                <select
-                  id="pilar_impacto"
-                  required
-                  value={pilarImpacto}
-                  onChange={(e) => {
-                    setPilarImpacto(e.target.value);
-                    setSubMotivo1("");
-                    setSubMotivo2("");
-                  }}
-                  className="field-input"
-                >
-                  <option value="" disabled>
-                    Selecione o pilar...
-                  </option>
-                  {pilaresDisponiveis.map((pilar) => (
-                    <option key={pilar} value={pilar}>
-                      {pilar}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="submotivo_1" className="field-label">
-                  Submotivo 1 (Vinculado ao Pilar) *
-                </label>
-                <select
-                  id="submotivo_1"
-                  required
-                  disabled={!pilarImpacto}
-                  value={subMotivo1}
-                  onChange={(e) => {
-                    const novoSub1 = e.target.value;
-                    setSubMotivo1(novoSub1);
-                    const opcoesSub2 = getSubmotivos2ByPilarAndSub1(
-                      glossario,
-                      pilarImpacto,
-                      novoSub1,
-                    );
-                    setSubMotivo2(opcoesSub2[0]?.submotivo2 ?? "");
-                  }}
-                  className="field-input disabled:opacity-50"
-                >
-                  <option value="" disabled>
-                    {pilarImpacto ? "Selecione o submotivo 1..." : "Escolha o Pilar primeiro"}
-                  </option>
-                  {submotivos1Disponiveis.map((sub) => (
-                    <option key={sub} value={sub}>
-                      {sub}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {submotivos2Disponiveis.some((item) => item.submotivo2) && (
-                <div>
-                  <label htmlFor="submotivo_2" className="field-label">
-                    Submotivo 2 (Glossário) *
+                  <label htmlFor="motivo_contato" className="field-label">
+                    Motivo do contato *
                   </label>
                   <select
-                    id="submotivo_2"
+                    id="motivo_contato"
                     required
-                    value={subMotivo2}
-                    onChange={(e) => setSubMotivo2(e.target.value)}
+                    value={motivoContato}
+                    onChange={(e) => setMotivoContato(e.target.value)}
                     className="field-input"
                   >
-                    {submotivos2Disponiveis.map((item, idx) => (
-                      <option key={idx} value={item.submotivo2}>
-                        {item.submotivo2}
+                    <option value="" disabled>
+                      Selecione o motivo do contato...
+                    </option>
+                    {MOTIVOS_CONTATO_OPCOES.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
                       </option>
                     ))}
                   </select>
                 </div>
-              )}
 
-              {exemploGlossarioAtual && (
-                <div className="rounded-xl border border-border/80 bg-surface-deep/70 p-2.5 text-[11px] text-muted-foreground">
-                  <span className="font-semibold text-foreground">
-                    Exemplo de cenário (Glossário):
-                  </span>{" "}
-                  <em>&ldquo;{exemploGlossarioAtual}&rdquo;</em>
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="qtd_jornada" className="field-label">
-                  Quantidade de atendimentos na jornada do passageiro *
-                </label>
-                <select
-                  id="qtd_jornada"
-                  required
-                  value={qtdAtendimentosJornada}
-                  onChange={(e) => setQtdAtendimentosJornada(e.target.value)}
-                  className="field-input"
-                >
-                  <option value="" disabled>
-                    Selecione a quantidade...
-                  </option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                  <option value="5+">5 ou mais</option>
-                </select>
-              </div>
-
-              {mostrarCampoBot && (
                 <div>
-                  <span className="field-label">Agente considerou o Bot? (No Voz) *</span>
+                  <label htmlFor="submotivo_contato" className="field-label">
+                    Submotivo do contato *
+                  </label>
+                  <input
+                    id="submotivo_contato"
+                    type="text"
+                    required
+                    value={submotivoContato}
+                    onChange={(e) => setSubmotivoContato(e.target.value)}
+                    placeholder="Detalhe / abertura do motivo do contato..."
+                    className="field-input"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="pilar_impacto" className="field-label">
+                    Pilar de Impacto NPS (Glossário) *
+                  </label>
+                  <select
+                    id="pilar_impacto"
+                    required
+                    value={pilarImpacto}
+                    onChange={(e) => {
+                      setPilarImpacto(e.target.value);
+                      setSubMotivo1("");
+                      setSubMotivo2("");
+                    }}
+                    className="field-input"
+                  >
+                    <option value="" disabled>
+                      Selecione o pilar...
+                    </option>
+                    {pilaresDisponiveis.map((pilar) => (
+                      <option key={pilar} value={pilar}>
+                        {pilar}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="submotivo_1" className="field-label">
+                    Submotivo 1 (Vinculado ao Pilar) *
+                  </label>
+                  <select
+                    id="submotivo_1"
+                    required
+                    disabled={!pilarImpacto}
+                    value={subMotivo1}
+                    onChange={(e) => {
+                      const novoSub1 = e.target.value;
+                      setSubMotivo1(novoSub1);
+                      const opcoesSub2 = getSubmotivos2ByPilarAndSub1(
+                        glossario,
+                        pilarImpacto,
+                        novoSub1,
+                      );
+                      setSubMotivo2(opcoesSub2[0]?.submotivo2 ?? "");
+                    }}
+                    className="field-input disabled:opacity-50"
+                  >
+                    <option value="" disabled>
+                      {pilarImpacto ? "Selecione o submotivo 1..." : "Escolha o Pilar primeiro"}
+                    </option>
+                    {submotivos1Disponiveis.map((sub) => (
+                      <option key={sub} value={sub}>
+                        {sub}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {submotivos2Disponiveis.some((item) => item.submotivo2) && (
+                  <div>
+                    <label htmlFor="submotivo_2" className="field-label">
+                      Submotivo 2 (Glossário) *
+                    </label>
+                    <select
+                      id="submotivo_2"
+                      required
+                      value={subMotivo2}
+                      onChange={(e) => setSubMotivo2(e.target.value)}
+                      className="field-input"
+                    >
+                      {submotivos2Disponiveis.map((item, idx) => (
+                        <option key={idx} value={item.submotivo2}>
+                          {item.submotivo2}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {exemploGlossarioAtual && (
+                  <div className="rounded-xl border border-border/80 bg-surface-deep/70 p-2.5 text-[11px] text-muted-foreground">
+                    <span className="font-semibold text-foreground">
+                      Exemplo de cenário (Glossário):
+                    </span>{" "}
+                    <em>&ldquo;{exemploGlossarioAtual}&rdquo;</em>
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="qtd_jornada" className="field-label">
+                    Quantidade de atendimentos na jornada do passageiro *
+                  </label>
+                  <select
+                    id="qtd_jornada"
+                    required
+                    value={qtdAtendimentosJornada}
+                    onChange={(e) => setQtdAtendimentosJornada(e.target.value)}
+                    className="field-input"
+                  >
+                    <option value="" disabled>
+                      Selecione a quantidade...
+                    </option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5+">5 ou mais</option>
+                  </select>
+                </div>
+
+                {mostrarCampoBot && (
+                  <div>
+                    <span className="field-label">Agente considerou o Bot? (No Voz) *</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["Sim", "Não"] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setAgenteConsiderouBot(opt)}
+                          className={cn(
+                            "rounded-lg border p-2 text-xs font-bold transition-all",
+                            agenteConsiderouBot === opt
+                              ? "border-primary bg-primary/20 text-primary-soft"
+                              : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <span className="field-label">AGENTE FOMENTOU A PESQUISA DE NPS? *</span>
                   <div className="grid grid-cols-2 gap-2">
                     {(["Sim", "Não"] as const).map((opt) => (
                       <button
                         key={opt}
                         type="button"
-                        onClick={() => setAgenteConsiderouBot(opt)}
+                        onClick={() => setAgenteFomentouNps(opt)}
                         className={cn(
                           "rounded-lg border p-2 text-xs font-bold transition-all",
-                          agenteConsiderouBot === opt
+                          agenteFomentouNps === opt
                             ? "border-primary bg-primary/20 text-primary-soft"
                             : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                         )}
@@ -1020,144 +1184,130 @@ function AnalisesPage() {
                     ))}
                   </div>
                 </div>
-              )}
 
-              <div>
-                <span className="field-label">AGENTE FOMENTOU A PESQUISA DE NPS? *</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {(["Sim", "Não"] as const).map((opt) => (
+                <div>
+                  <span className="field-label">
+                    TEM POSSIBILIDADE DE RECHAMADA NESSE CONTATO? *
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["Sim", "Não"] as const).map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setPossibilidadeRechamada(opt)}
+                        className={cn(
+                          "rounded-lg border p-2 text-xs font-bold transition-all",
+                          possibilidadeRechamada === opt
+                            ? "border-primary bg-primary/20 text-primary-soft"
+                            : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="field-label">É Inadmissível? *</span>
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
-                      key={opt}
                       type="button"
-                      onClick={() => setAgenteFomentouNps(opt)}
+                      onClick={() => handleSelectInadmissivel("SIM")}
                       className={cn(
-                        "rounded-lg border p-2 text-xs font-bold transition-all",
-                        agenteFomentouNps === opt
-                          ? "border-primary bg-primary/20 text-primary-soft"
+                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold transition-all",
+                        inadmissivel === "SIM"
+                          ? "border-destructive bg-destructive/20 text-destructive"
                           : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {opt}
+                      <ShieldAlert className="h-3.5 w-3.5" /> SIM
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <span className="field-label">
-                  TEM POSSIBILIDADE DE RECHAMADA NESSE CONTATO? *
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  {(["Sim", "Não"] as const).map((opt) => (
                     <button
-                      key={opt}
                       type="button"
-                      onClick={() => setPossibilidadeRechamada(opt)}
+                      onClick={() => handleSelectInadmissivel("NÃO")}
                       className={cn(
-                        "rounded-lg border p-2 text-xs font-bold transition-all",
-                        possibilidadeRechamada === opt
-                          ? "border-primary bg-primary/20 text-primary-soft"
+                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold transition-all",
+                        inadmissivel === "NÃO"
+                          ? "border-success bg-success/20 text-success"
                           : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {opt}
+                      <CheckCircle2 className="h-3.5 w-3.5" /> NÃO
                     </button>
-                  ))}
+                  </div>
                 </div>
-              </div>
+              </section>
 
-              <div>
-                <span className="field-label">É Inadmissível? *</span>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectInadmissivel("SIM")}
-                    className={cn(
-                      "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold transition-all",
-                      inadmissivel === "SIM"
-                        ? "border-destructive bg-destructive/20 text-destructive"
-                        : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <ShieldAlert className="h-3.5 w-3.5" /> SIM
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectInadmissivel("NÃO")}
-                    className={cn(
-                      "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold transition-all",
-                      inadmissivel === "NÃO"
-                        ? "border-success bg-success/20 text-success"
-                        : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> NÃO
-                  </button>
-                </div>
-              </div>
-            </section>
+              {/* COLUNA 3: Analista Logado, Data/Hora Automática e Parecer */}
+              <section className="glass-panel flex flex-col justify-between gap-3.5 p-5 text-xs">
+                <div className="flex flex-col gap-3.5">
+                  <div className="border-b border-border pb-2.5">
+                    <span className="eyebrow">Etapa 3 · Auditoria e Parecer</span>
+                    <h2 className="mt-0.5 text-sm font-bold text-foreground">
+                      Conclusão da Análise
+                    </h2>
+                  </div>
 
-            {/* COLUNA 3: Analista Logado, Data/Hora Automática e Parecer */}
-            <section className="glass-panel flex flex-col justify-between gap-3.5 p-5 text-xs">
-              <div className="flex flex-col gap-3.5">
-                <div className="border-b border-border pb-2.5">
-                  <span className="eyebrow">Etapa 3 · Auditoria e Parecer</span>
-                  <h2 className="mt-0.5 text-sm font-bold text-foreground">
-                    Conclusão da Análise
-                  </h2>
-                </div>
+                  <div>
+                    <label className="field-label flex items-center gap-1.5">
+                      <UserCheck className="h-3.5 w-3.5 text-primary" />
+                      <span>Analista Responsável (Logado)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={analystSignature}
+                      className={lockedInputCls}
+                    />
+                  </div>
 
-                <div>
-                  <label className="field-label flex items-center gap-1.5">
-                    <UserCheck className="h-3.5 w-3.5 text-primary" />
-                    <span>Analista Responsável (Logado)</span>
-                  </label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={analystSignature}
-                    className={lockedInputCls}
-                  />
+                  <div>
+                    <label className="field-label flex items-center gap-1.5">
+                      <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span>Data da Análise (Automática)</span>
+                    </label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={agoraPreview}
+                      className={cn(lockedInputCls, "font-mono")}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="resumo" className="field-label">
+                      Resumo do Atendimento *
+                    </label>
+                    <textarea
+                      id="resumo"
+                      rows={8}
+                      required
+                      value={resumo}
+                      onChange={(e) => setResumo(e.target.value)}
+                      placeholder="Estrutura: Solicitação do passageiro + o que foi realizado pelo operador + o que deveria ter feito em casos de oportunidades."
+                      className="field-input resize-none"
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="field-label flex items-center gap-1.5">
-                    <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Data da Análise (Automática)</span>
-                  </label>
-                  <input
-                    type="text"
-                    readOnly
-                    value={agoraPreview}
-                    className={cn(lockedInputCls, "font-mono")}
-                  />
-                </div>
+                <button
+                  type="submit"
+                  disabled={saving || !inadmissivel || !pilarImpacto || !subMotivo1}
+                  className="btn-brand w-full py-2.5 text-xs disabled:opacity-50"
+                >
+                  <CloudUpload className="h-4 w-4" />
+                  <span>{saving ? "Salvando..." : "Salvar Análise e Enfileirar Report"}</span>
+                </button>
+              </section>
+            </div>
 
-                <div>
-                  <label htmlFor="resumo" className="field-label">
-                    Resumo do Atendimento *
-                  </label>
-                  <textarea
-                    id="resumo"
-                    rows={8}
-                    required
-                    value={resumo}
-                    onChange={(e) => setResumo(e.target.value)}
-                    placeholder="Estrutura: Solicitação do passageiro + o que foi realizado pelo operador + o que deveria ter feito em casos de oportunidades."
-                    className="field-input resize-none"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={saving || !inadmissivel || !pilarImpacto || !subMotivo1}
-                className="btn-brand w-full py-2.5 text-xs disabled:opacity-50"
-              >
-                <CloudUpload className="h-4 w-4" />
-                <span>{saving ? "Salvando..." : "Salvar Análise"}</span>
-              </button>
-            </section>
+            {/* GERADOR AUTOMÁTICO DE REPORT DE DESVIO */}
+            <ReportDesvioCard
+              data={reportData}
+              onChange={(patch) => setReportData((prev) => ({ ...prev, ...patch }))}
+              supervisorEmail={supervisorEmailAtual}
+            />
           </form>
         )}
 
@@ -1209,31 +1359,39 @@ function AnalisesPage() {
                       </td>
                     </tr>
                   ) : (
-                    detratoresFiltrados.map((d) => (
-                      <tr key={d.row_key}>
-                        <td className="font-mono font-bold">{d.row_key}</td>
-                        <td className="font-mono text-xs">{d.data}</td>
-                        <td className="font-mono">{d.bp_agente}</td>
-                        <td className="font-mono">{formatRkFromBp(d.bp_agente, d.row_key) || "-"}</td>
-                        <td>{d.agente}</td>
-                        <td>{d.supervisor}</td>
-                        <td>{d.sag}</td>
-                        <td className="max-w-xs truncate">{d.motivo}</td>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIdChamada(d.row_key);
-                              void buscarDadosBaseNps(d.row_key);
-                              void navigate({ to: "/analises", search: { view: "incluir" } });
-                            }}
-                            className="text-xs font-bold text-primary-soft hover:underline"
-                          >
-                            Analisar ID
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    detratoresFiltrados.map((d) => {
+                      const idAlvo =
+                        d.id_chamada && d.id_chamada !== "-" ? d.id_chamada : d.row_key;
+                      return (
+                        <tr key={d.row_key}>
+                          <td className="font-mono font-bold">{idAlvo}</td>
+                          <td className="font-mono text-xs">{d.data}</td>
+                          <td className="font-mono">{d.bp_agente}</td>
+                          <td className="font-mono">
+                            {d.rk && d.rk !== "-"
+                              ? d.rk
+                              : formatRkFromBp(d.bp_agente, d.row_key) || "-"}
+                          </td>
+                          <td>{d.agente}</td>
+                          <td>{d.supervisor}</td>
+                          <td>{d.sag}</td>
+                          <td className="max-w-xs truncate">{d.motivo}</td>
+                          <td>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIdChamada(idAlvo);
+                                void buscarDadosBaseNps(idAlvo);
+                                void navigate({ to: "/analises", search: { view: "incluir" } });
+                              }}
+                              className="text-xs font-bold text-primary-soft hover:underline"
+                            >
+                              Analisar ID
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>

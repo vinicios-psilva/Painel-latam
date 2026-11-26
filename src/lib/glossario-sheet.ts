@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 export type GlossarioItem = {
   submotivo1: string;
@@ -10,13 +11,6 @@ export type GlossarioMap = Record<string, GlossarioItem[]>;
 
 const STORAGE_KEY = "latam-painel-glossario-v2";
 
-/**
- * Lê diretamente a aba "Glossário" de um arquivo Excel (.xlsx) enviado pelo usuário,
- * seguindo o layout da planilha Base_Monitorias_e_Qualidade_LATAM:
- * - Linha acima dos cabeçalhos: Nome do Pilar (ex: FALHA OPERACIONAL, PASSAGEIRO, etc.)
- * - Linha de cabeçalhos: "Descrição" (apenas exemplo) | "SUB MOTIVO 1" | "SUBMOTIVO 2"
- * - Linhas seguintes: Itens vinculados ao Pilar
- */
 export async function parseGlossarioFromExcelFile(file: File): Promise<GlossarioMap> {
   const XLSX = await import("xlsx");
   const buffer = await file.arrayBuffer();
@@ -47,7 +41,6 @@ export async function parseGlossarioFromExcelFile(file: File): Promise<Glossario
     throw new Error("A aba Glossário não possui linhas suficientes.");
   }
 
-  // Localiza a linha de cabeçalho procurando "SUB MOTIVO 1" ou "Descrição"
   let headerRowIdx = 2;
   for (let r = 0; r < Math.min(rows.length, 6); r++) {
     const row = rows[r] ?? [];
@@ -77,14 +70,12 @@ export async function parseGlossarioFromExcelFile(file: File): Promise<Glossario
     const rawPilar = String(pilarRow[col] ?? "").trim();
     if (!rawPilar) continue;
 
-    // Identifica as colunas relativas do bloco do Pilar (Descrição [exemplo], SUB MOTIVO 1, SUBMOTIVO 2)
     let descCol = col;
     let sub1Col = col + 1;
     let sub2Col = col + 2;
 
     const h0 = String(headerRow[col] ?? "").trim().toLowerCase();
     if (h0 === "sub motivo 1" || h0 === "submotivo 1") {
-      // Caso o usuário crie um bloco sem a coluna de exemplo antes
       descCol = -1;
       sub1Col = col;
       sub2Col = col + 1;
@@ -133,7 +124,7 @@ export function loadSavedGlossario(): GlossarioMap {
         }
       }
     } catch {
-      // ignora erro de parse e usa padrão extraído da planilha teste
+      // fallback para o glossário padrão
     }
   }
   return DEFAULT_GLOSSARIO_PLANILHA;
@@ -145,27 +136,30 @@ export async function saveGlossarioEverywhere(glossario: GlossarioMap): Promise<
   }
 
   try {
-    await supabase.from("painel_filter_options").upsert({
-      id: 2,
-      options: glossario as unknown as Record<string, never>,
-      options_hash: `GLOSSARIO_${Date.now()}`,
-      updated_at: new Date().toISOString(),
-    });
+    await supabase.from("painel_glossario").upsert(
+      {
+        id: 1,
+        glossario: glossario as unknown as Json,
+        glossario_hash: `GLOSSARIO_${Date.now()}`,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" },
+    );
   } catch {
-    // Mantém salvo localmente caso RLS bloqueie escrita em painel_filter_options
+    // Mantém salvo localmente caso RLS bloqueie escrita
   }
 }
 
 export async function fetchRemoteGlossario(): Promise<GlossarioMap | null> {
   try {
     const { data, error } = await supabase
-      .from("painel_filter_options")
-      .select("options")
-      .eq("id", 2)
+      .from("painel_glossario")
+      .select("glossario")
+      .eq("id", 1)
       .maybeSingle();
 
-    if (!error && data?.options && typeof data.options === "object") {
-      const remote = data.options as unknown as GlossarioMap;
+    if (!error && data?.glossario && typeof data.glossario === "object" && !Array.isArray(data.glossario)) {
+      const remote = data.glossario as unknown as GlossarioMap;
       if (Object.keys(remote).length > 0) {
         if (typeof window !== "undefined") {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
@@ -197,7 +191,6 @@ export function getSubmotivos2ByPilarAndSub1(
   return items.filter((i) => i.submotivo1 === submotivo1);
 }
 
-// Espelho exato da aba "Glossário" da planilha Base_Monitorias_e_Qualidade_LATAM Teste.xlsx
 export const DEFAULT_GLOSSARIO_PLANILHA: GlossarioMap = {
   "FALHA OPERACIONAL": [
     {

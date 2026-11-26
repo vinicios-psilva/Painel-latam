@@ -153,14 +153,13 @@ async function fetchPageWithRetry(
       .from(table)
       .select(columns)
       .order("row_key", { ascending: true })
-      .range(from, to)
-      .returns<Record<string, unknown>[]>();
+      .range(from, to);
 
     if (sinceIso) {
       q = q.gte("updated_at", sinceIso);
     }
 
-    const { data, error } = await q;
+    const { data, error } = await q.returns<Record<string, unknown>[]>();
     if (!error) {
       return data ?? [];
     }
@@ -294,7 +293,6 @@ export async function loadPainelData() {
 
       const syncStartedAt = new Date(Date.now() - 5000).toISOString();
 
-      // Carrega sequencialmente por dataset para não saturar conexões nem estourar timeout
       const optionsRes = await supabase
         .from("painel_filter_options")
         .select("options")
