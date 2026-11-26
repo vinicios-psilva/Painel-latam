@@ -651,6 +651,7 @@ let lockedChartWeek = null;
         }
 
         function clearAllFilters() {
+            function clearAllFilters() {
             activePreFilter = null;
             Object.keys(selectedFilters).forEach(k => selectedFilters[k] = []);
             const dStart = document.getElementById('date-start');
@@ -658,9 +659,13 @@ let lockedChartWeek = null;
             if(dStart) dStart.value = '';
             if(dEnd) dEnd.value = '';
             selectedSemanas = [];
+            lockedChartWeek = null;
+            const tip = document.getElementById('weekly-chart-tooltip');
+            if (tip) tip.classList.add('hidden');
             expandedAgentBp = null;
             renderFilterDropdowns();
             renderTable();
+        }
         }
 
         function changeTab(page) {
