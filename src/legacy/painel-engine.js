@@ -540,34 +540,28 @@ const quartisData = window.__PAINEL_DATA__.quartisData;
             renderTable();
         }
 
+let lockedChartWeek = null;
+
         function toggleSemanaGrafico(weekNum) {
             const strW = String(weekNum);
             const idx = selectedSemanas.indexOf(strW);
             if (idx > -1) {
                 selectedSemanas.splice(idx, 1);
+                if (lockedChartWeek === strW) lockedChartWeek = null;
             } else {
-                selectedSemanas.push(strW);
+                selectedSemanas = [strW];
+                lockedChartWeek = strW;
             }
             renderTable();
         }
         
         function limparSemanaGrafico() {
             selectedSemanas = [];
+            lockedChartWeek = null;
+            const tip = document.getElementById('weekly-chart-tooltip');
+            if (tip) tip.classList.add('hidden');
             renderTable();
         }
-
-        function renderFilterDropdowns() {
-            const container = document.getElementById('filters-container');
-            container.innerHTML = Object.keys(filterLabels).map(key => {
-                if (key === 'mes' && subPeriodoVal !== 'TODOS') {
-                    return '';
-                }
-
-                const label = filterLabels[key];
-                const opts = filterOptions[key] || [];
-                const count = selectedFilters[key].length;
-                const badgeText = count === 0 ? 'Todos' : `${count} sel.`;
-
                 return `
                     <div class="relative flex flex-col gap-1 dropdown-wrapper" onclick="event.stopPropagation()">
                         <label class="font-bold text-gray-400 uppercase tracking-wider text-[10px]">${label}</label>
