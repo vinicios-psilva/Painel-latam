@@ -1,537 +1,400 @@
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | { [key: string]: Json | undefined }
-  | Json[]
+import { supabase } from "@/integrations/supabase/client";
+import { isAllowedEmail } from "@/lib/access";
+import { getPainelDataset } from "@/lib/painel-data.functions";
 
-export type Database = {
-  __InternalSupabase: {
-    PostgrestVersion: "14.18"
+const PAGE_SIZE = 1000;
+const MAX_CONCURRENT_REQUESTS = 3;
+
+type DatasetTable = "nps_records" | "fcr_records" | "quartis_records";
+
+const TABLE_SELECT_COLUMNS: Record<DatasetTable, string> = {
+  nps_records: [
+    "row_key",
+    "mes",
+    "tipo",
+    "estado",
+    "site",
+    "modelo",
+    "canal",
+    "canal_contato",
+    "turno",
+    "sag",
+    "safra",
+    "estado_chamada",
+    "supervisor",
+    "agente",
+    "bp_agente",
+    "agente_formatado",
+    "semana",
+    "data",
+    "motivo",
+    "d",
+    "n",
+    "p",
+    "q_nps_m",
+  ].join(","),
+  fcr_records: [
+    "row_key",
+    "mes",
+    "tipo",
+    "estado",
+    "site",
+    "modelo",
+    "canal",
+    "canal_contato",
+    "turno",
+    "sag",
+    "safra",
+    "estado_chamada",
+    "supervisor",
+    "agente",
+    "bp_agente",
+    "agente_formatado",
+    "semana",
+    "data",
+    "sim",
+    "nao",
+    "dur_voz_sum",
+    "dur_voz_n",
+    "dur_novoz_sum",
+    "dur_novoz_n",
+  ].join(","),
+  quartis_records: [
+    "row_key",
+    "mes",
+    "tipo",
+    "bp_agente",
+    "agente",
+    "agente_formatado",
+    "sag",
+    "supervisor",
+    "estado",
+    "site",
+    "modelo",
+    "canal",
+    "safra",
+    "estado_chamada",
+    "semana",
+    "data",
+    "corte_qtd",
+    "rechamada_qtd",
+    "transf_qtd",
+    "total_chamadas",
+    "q_corte_m",
+    "q_rechamada_m",
+    "q_transf_m",
+    "q_nps_m",
+  ].join(","),
+};
+
+type CachedStore = {
+  filterOptions: Record<string, unknown>;
+  npsMap: Map<string, Record<string, unknown>>;
+  fcrMap: Map<string, Record<string, unknown>>;
+  quartisMap: Map<string, Record<string, unknown>>;
+  lastSyncAt: string;
+  usingLegacyFallback: boolean;
+};
+
+let store: CachedStore | null = null;
+let inFlightLoad: Promise<{
+  filterOptions: Record<string, unknown>;
+  npsData: Record<string, unknown>[];
+  fcrData: Record<string, unknown>[];
+  quartisData: Record<string, unknown>[];
+}> | null = null;
+
+function mapRowFields(table: DatasetTable, r: Record<string, unknown>): Record<string, unknown> {
+  if (table === "quartis_records") {
+    return {
+      ...r,
+      estadoChamada: r["estado_chamada"] ?? "N/A",
+    };
   }
-  public: {
-    Tables: {
-      profiles: {
-        Row: {
-          id: string
-          email: string
-          full_name: string | null
-          role: Database["public"]["Enums"]["app_role"]
-          manager_id: string | null
-          created_at: string
-        }
-        Insert: {
-          id: string
-          email: string
-          full_name?: string | null
-          role?: Database["public"]["Enums"]["app_role"]
-          manager_id?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          email?: string
-          full_name?: string | null
-          role?: Database["public"]["Enums"]["app_role"]
-          manager_id?: string | null
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "profiles_manager_id_fkey"
-            columns: ["manager_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
-      nps_records: {
-        Row: {
-          row_key: string
-          row_hash: string
-          mes: string
-          tipo: string
-          estado: string
-          site: string
-          modelo: string
-          canal: string
-          canal_contato: string
-          turno: string
-          sag: string
-          safra: string
-          estado_chamada: string
-          supervisor: string
-          agente: string
-          bp_agente: string
-          agente_formatado: string
-          semana: number
-          data: string
-          motivo: string
-          d: number
-          n: number
-          p: number
-          q_nps_m: string
-          updated_at: string
-        }
-        Insert: {
-          row_key: string
-          row_hash: string
-          mes: string
-          tipo: string
-          estado: string
-          site: string
-          modelo: string
-          canal: string
-          canal_contato: string
-          turno: string
-          sag: string
-          safra: string
-          estado_chamada: string
-          supervisor: string
-          agente: string
-          bp_agente: string
-          agente_formatado: string
-          semana: number
-          data?: string
-          motivo?: string
-          d?: number
-          n?: number
-          p?: number
-          q_nps_m?: string
-          updated_at?: string
-        }
-        Update: {
-          row_key?: string
-          row_hash?: string
-          mes?: string
-          tipo?: string
-          estado?: string
-          site?: string
-          modelo?: string
-          canal?: string
-          canal_contato?: string
-          turno?: string
-          sag?: string
-          safra?: string
-          estado_chamada?: string
-          supervisor?: string
-          agente?: string
-          bp_agente?: string
-          agente_formatado?: string
-          semana?: number
-          data?: string
-          motivo?: string
-          d?: number
-          n?: number
-          p?: number
-          q_nps_m?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      fcr_records: {
-        Row: {
-          row_key: string
-          row_hash: string
-          mes: string
-          tipo: string
-          estado: string
-          site: string
-          modelo: string
-          canal: string
-          canal_contato: string
-          turno: string
-          sag: string
-          safra: string
-          estado_chamada: string
-          supervisor: string
-          agente: string
-          bp_agente: string
-          agente_formatado: string
-          semana: number
-          data: string
-          sim: number
-          nao: number
-          dur_voz_sum: number
-          dur_voz_n: number
-          dur_novoz_sum: number
-          dur_novoz_n: number
-          updated_at: string
-        }
-        Insert: {
-          row_key: string
-          row_hash: string
-          mes: string
-          tipo: string
-          estado: string
-          site: string
-          modelo: string
-          canal: string
-          canal_contato: string
-          turno: string
-          sag: string
-          safra: string
-          estado_chamada: string
-          supervisor: string
-          agente: string
-          bp_agente: string
-          agente_formatado: string
-          semana: number
-          data?: string
-          sim?: number
-          nao?: number
-          dur_voz_sum?: number
-          dur_voz_n?: number
-          dur_novoz_sum?: number
-          dur_novoz_n?: number
-          updated_at?: string
-        }
-        Update: {
-          row_key?: string
-          row_hash?: string
-          mes?: string
-          tipo?: string
-          estado?: string
-          site?: string
-          modelo?: string
-          canal?: string
-          canal_contato?: string
-          turno?: string
-          sag?: string
-          safra?: string
-          estado_chamada?: string
-          supervisor?: string
-          agente?: string
-          bp_agente?: string
-          agente_formatado?: string
-          semana?: number
-          data?: string
-          sim?: number
-          nao?: number
-          dur_voz_sum?: number
-          dur_voz_n?: number
-          dur_novoz_sum?: number
-          dur_novoz_n?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      quartis_records: {
-        Row: {
-          row_key: string
-          row_hash: string
-          mes: string
-          tipo: string
-          bp_agente: string
-          agente: string
-          agente_formatado: string
-          sag: string
-          supervisor: string
-          estado: string
-          site: string
-          modelo: string
-          canal: string
-          safra: string
-          estado_chamada: string
-          semana: number
-          data: string
-          corte_qtd: number
-          rechamada_qtd: number
-          transf_qtd: number
-          total_chamadas: number
-          q_corte_m: string
-          q_rechamada_m: string
-          q_transf_m: string
-          q_nps_m: string
-          updated_at: string
-        }
-        Insert: {
-          row_key: string
-          row_hash: string
-          mes: string
-          tipo: string
-          bp_agente: string
-          agente: string
-          agente_formatado: string
-          sag: string
-          supervisor: string
-          estado: string
-          site: string
-          modelo: string
-          canal: string
-          safra: string
-          estado_chamada: string
-          semana?: number
-          data?: string
-          corte_qtd?: number
-          rechamada_qtd?: number
-          transf_qtd?: number
-          total_chamadas?: number
-          q_corte_m?: string
-          q_rechamada_m?: string
-          q_transf_m?: string
-          q_nps_m?: string
-          updated_at?: string
-        }
-        Update: {
-          row_key?: string
-          row_hash?: string
-          mes?: string
-          tipo?: string
-          bp_agente?: string
-          agente?: string
-          agente_formatado?: string
-          sag?: string
-          supervisor?: string
-          estado?: string
-          site?: string
-          modelo?: string
-          canal?: string
-          safra?: string
-          estado_chamada?: string
-          semana?: number
-          data?: string
-          corte_qtd?: number
-          rechamada_qtd?: number
-          transf_qtd?: number
-          total_chamadas?: number
-          q_corte_m?: string
-          q_rechamada_m?: string
-          q_transf_m?: string
-          q_nps_m?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      painel_filter_options: {
-        Row: {
-          id: number
-          options: Json
-          options_hash: string
-          updated_at: string
-        }
-        Insert: {
-          id?: number
-          options?: Json
-          options_hash?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: number
-          options?: Json
-          options_hash?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      painel_sync_meta: {
-        Row: {
-          dataset: string
-          version: number
-          row_count: number
-          inserted_count: number
-          updated_count: number
-          deleted_count: number
-          updated_at: string
-        }
-        Insert: {
-          dataset: string
-          version?: number
-          row_count?: number
-          inserted_count?: number
-          updated_count?: number
-          deleted_count?: number
-          updated_at?: string
-        }
-        Update: {
-          dataset?: string
-          version?: number
-          row_count?: number
-          inserted_count?: number
-          updated_count?: number
-          deleted_count?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      tratativas: {
-        Row: {
-          id: string
-          row_key: string
-          row_hash: string
-          data_registro: string
-          id_chamada: string
-          bp_agente: string
-          supervisor: string
-          pilar_impacto: string
-          inadmissivel: "SIM" | "NÃO"
-          resumo: string
-          analista_responsavel: string
-          origem: string
-          created_by: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          row_key: string
-          row_hash: string
-          data_registro: string
-          id_chamada: string
-          bp_agente: string
-          supervisor: string
-          pilar_impacto: string
-          inadmissivel: "SIM" | "NÃO"
-          resumo: string
-          analista_responsavel?: string
-          origem?: string
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          row_key?: string
-          row_hash?: string
-          data_registro?: string
-          id_chamada?: string
-          bp_agente?: string
-          supervisor?: string
-          pilar_impacto?: string
-          inadmissivel?: "SIM" | "NÃO"
-          resumo?: string
-          analista_responsavel?: string
-          origem?: string
-          created_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
+  return {
+    ...r,
+    canalContato: r["canal_contato"] ?? "N/A",
+    estadoChamada: r["estado_chamada"] ?? "N/A",
+  };
+}
+
+async function runWithConcurrencyLimit<T>(
+  tasks: Array<() => Promise<T>>,
+  limit: number,
+): Promise<T[]> {
+  const results = new Array<T>(tasks.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < tasks.length) {
+      const current = nextIndex++;
+      const task = tasks[current];
+      if (task) {
+        results[current] = await task();
       }
     }
-    Views: {
-      [_ in never]: never
+  }
+
+  const workers = Array.from({ length: Math.min(limit, tasks.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
+async function fetchPageWithRetry(
+  table: DatasetTable,
+  columns: string,
+  from: number,
+  to: number,
+  sinceIso?: string,
+  retries = 2,
+): Promise<Record<string, unknown>[]> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    let q = supabase
+      .from(table)
+      .select(columns)
+      .order("row_key", { ascending: true })
+      .range(from, to)
+      .returns<Record<string, unknown>[]>();
+
+    if (sinceIso) {
+      q = q.gte("updated_at", sinceIso);
     }
-    Functions: {
-      get_my_role: {
-        Args: Record<PropertyKey, never>
-        Returns: Database["public"]["Enums"]["app_role"]
+
+    const { data, error } = await q;
+    if (!error) {
+      return data ?? [];
+    }
+
+    if (attempt === retries) {
+      throw error;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+  }
+
+  return [];
+}
+
+async function fetchPaginated(
+  table: DatasetTable,
+  sinceIso?: string,
+): Promise<Record<string, unknown>[]> {
+  let countQuery = supabase.from(table).select("row_key", { count: "exact", head: true });
+  if (sinceIso) countQuery = countQuery.gte("updated_at", sinceIso);
+
+  const { count, error: countErr } = await countQuery;
+  if (countErr) throw countErr;
+  if (!count || count === 0) return [];
+
+  const columns = TABLE_SELECT_COLUMNS[table];
+  const totalPages = Math.ceil(count / PAGE_SIZE);
+
+  const tasks = Array.from({ length: totalPages }, (_, pageIdx) => {
+    const from = pageIdx * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    return () => fetchPageWithRetry(table, columns, from, to, sinceIso);
+  });
+
+  const pages = await runWithConcurrencyLimit(tasks, MAX_CONCURRENT_REQUESTS);
+  const rows: Record<string, unknown>[] = [];
+  for (const pageRows of pages) {
+    rows.push(...pageRows);
+  }
+  return rows;
+}
+
+async function pruneDeletedKeys(
+  table: DatasetTable,
+  targetMap: Map<string, Record<string, unknown>>,
+) {
+  const { count, error } = await supabase
+    .from(table)
+    .select("row_key", { count: "exact", head: true });
+
+  if (error) throw error;
+  if (!count) {
+    targetMap.clear();
+    return;
+  }
+
+  const totalPages = Math.ceil(count / PAGE_SIZE);
+  const tasks = Array.from({ length: totalPages }, (_, idx) => {
+    const from = idx * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    return () => fetchPageWithRetry(table, "row_key", from, to);
+  });
+
+  const pages = await runWithConcurrencyLimit(tasks, MAX_CONCURRENT_REQUESTS);
+  const activeKeys = new Set<string>();
+  for (const pageRows of pages) {
+    for (const item of pageRows) {
+      if (typeof item["row_key"] === "string") {
+        activeKeys.add(item["row_key"]);
       }
     }
-    Enums: {
-      app_role: "admin" | "gestor" | "analista"
-    }
-    CompositeTypes: {
-      [_ in never]: never
+  }
+
+  for (const existingKey of targetMap.keys()) {
+    if (!activeKeys.has(existingKey)) {
+      targetMap.delete(existingKey);
     }
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+async function loadFromLegacyJsonFallback() {
+  const [optRes, npsRes, fcrRes, quartisRes] = await Promise.all([
+    getPainelDataset({ data: { name: "filterOptions" } }),
+    getPainelDataset({ data: { name: "npsData" } }),
+    getPainelDataset({ data: { name: "fcrData" } }),
+    getPainelDataset({ data: { name: "quartisData" } }),
+  ]);
 
-export type Tables<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+  const filterOptions = JSON.parse(optRes.json) as Record<string, unknown>;
+  const npsData = JSON.parse(npsRes.json) as Record<string, unknown>[];
+  const fcrData = JSON.parse(fcrRes.json) as Record<string, unknown>[];
+  const quartisData = JSON.parse(quartisRes.json) as Record<string, unknown>[];
+
+  store = {
+    filterOptions,
+    npsMap: new Map(npsData.map((r, i) => [String(i), r])),
+    fcrMap: new Map(fcrData.map((r, i) => [String(i), r])),
+    quartisMap: new Map(quartisData.map((r, i) => [String(i), r])),
+    lastSyncAt: new Date().toISOString(),
+    usingLegacyFallback: true,
+  };
+
+  return { filterOptions, npsData, fcrData, quartisData };
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
-    }
-    ? R
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
+
+function buildPayloadFromStore(currentStore: CachedStore) {
+  return {
+    filterOptions: currentStore.filterOptions,
+    npsData: Array.from(currentStore.npsMap.values()),
+    fcrData: Array.from(currentStore.fcrMap.values()),
+    quartisData: Array.from(currentStore.quartisMap.values()),
+  };
+}
+
+export async function loadPainelData() {
+  if (store && !store.usingLegacyFallback && store.npsMap.size > 0) {
+    return buildPayloadFromStore(store);
+  }
+
+  if (inFlightLoad) {
+    return inFlightLoad;
+  }
+
+  inFlightLoad = (async () => {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const email = userData.user?.email;
+      if (!isAllowedEmail(email)) {
+        throw new Error("FORBIDDEN_EMAIL_DOMAIN");
       }
-      ? R
-      : never
-    : never
 
-export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
+      const syncStartedAt = new Date(Date.now() - 5000).toISOString();
+
+      // Carrega sequencialmente por dataset para não saturar conexões nem estourar timeout
+      const optionsRes = await supabase
+        .from("painel_filter_options")
+        .select("options")
+        .eq("id", 1)
+        .maybeSingle();
+
+      const rawNps = await fetchPaginated("nps_records");
+      const rawFcr = await fetchPaginated("fcr_records");
+      const rawQuartis = await fetchPaginated("quartis_records");
+
+      if (rawNps.length === 0 && rawFcr.length === 0 && rawQuartis.length === 0) {
+        return await loadFromLegacyJsonFallback();
       }
-      ? I
-      : never
-    : never
 
-export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
-    }
-    ? U
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
+      const npsMap = new Map<string, Record<string, unknown>>();
+      for (const r of rawNps) {
+        npsMap.set(String(r["row_key"]), mapRowFields("nps_records", r));
       }
-      ? U
-      : never
-    : never
 
-export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
+      const fcrMap = new Map<string, Record<string, unknown>>();
+      for (const r of rawFcr) {
+        fcrMap.set(String(r["row_key"]), mapRowFields("fcr_records", r));
+      }
+
+      const quartisMap = new Map<string, Record<string, unknown>>();
+      for (const r of rawQuartis) {
+        quartisMap.set(String(r["row_key"]), mapRowFields("quartis_records", r));
+      }
+
+      store = {
+        filterOptions: (optionsRes.data?.options as Record<string, unknown>) ?? {},
+        npsMap,
+        fcrMap,
+        quartisMap,
+        lastSyncAt: syncStartedAt,
+        usingLegacyFallback: false,
+      };
+
+      return buildPayloadFromStore(store);
+    } finally {
+      inFlightLoad = null;
+    }
+  })();
+
+  return inFlightLoad;
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
 
-export const Constants = {
-  public: {
-    Enums: {
-      app_role: ["admin", "gestor", "analista"] as const,
-    },
-  },
-} as const
+export async function syncPainelDataIncremental(meta?: {
+  dataset?: string;
+  deleted_count?: number;
+}) {
+  if (inFlightLoad) {
+    return inFlightLoad;
+  }
+
+  if (!store || store.usingLegacyFallback) {
+    store = null;
+    return loadPainelData();
+  }
+
+  const sinceIso = store.lastSyncAt;
+  const nextSyncAt = new Date(Date.now() - 3000).toISOString();
+  const ds = meta?.dataset;
+  const hasDeletes = (meta?.deleted_count ?? 0) > 0;
+
+  if (!ds || ds === "filterOptions") {
+    const { data } = await supabase
+      .from("painel_filter_options")
+      .select("options")
+      .eq("id", 1)
+      .maybeSingle();
+    if (data?.options) {
+      store.filterOptions = data.options as Record<string, unknown>;
+    }
+  }
+
+  if (!ds || ds === "npsData") {
+    const delta = await fetchPaginated("nps_records", sinceIso);
+    for (const r of delta) {
+      store.npsMap.set(String(r["row_key"]), mapRowFields("nps_records", r));
+    }
+    if (hasDeletes) await pruneDeletedKeys("nps_records", store.npsMap);
+  }
+
+  if (!ds || ds === "fcrData") {
+    const delta = await fetchPaginated("fcr_records", sinceIso);
+    for (const r of delta) {
+      store.fcrMap.set(String(r["row_key"]), mapRowFields("fcr_records", r));
+    }
+    if (hasDeletes) await pruneDeletedKeys("fcr_records", store.fcrMap);
+  }
+
+  if (!ds || ds === "quartisData") {
+    const delta = await fetchPaginated("quartis_records", sinceIso);
+    for (const r of delta) {
+      store.quartisMap.set(String(r["row_key"]), mapRowFields("quartis_records", r));
+    }
+    if (hasDeletes) await pruneDeletedKeys("quartis_records", store.quartisMap);
+  }
+
+  store.lastSyncAt = nextSyncAt;
+  return buildPayloadFromStore(store);
+}

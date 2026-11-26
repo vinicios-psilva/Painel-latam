@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 
@@ -162,6 +162,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
 
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
+  const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     setUserRole(profile?.role ?? null);
@@ -218,8 +219,10 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     };
   }, [user?.id]);
 
-  // 2. Sincronização incremental (Delta Fetch) quando o Python atualizar o Supabase
+  // 2. Sincronização incremental (Delta Fetch) apenas após a carga inicial estar pronta
   useEffect(() => {
+    if (status !== "ready") return;
+
     const syncChannel = supabase
       .channel("painel-data-realtime-sync")
       .on(
@@ -229,18 +232,20 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           schema: "public",
           table: "painel_sync_meta",
         },
-        async (payload) => {
-          try {
-            const meta = payload.new as { dataset?: string; deleted_count?: number } | undefined;
-            const updatedData = await syncPainelDataIncremental(meta);
-            const w = window as LegacyWindow;
-            w.__PAINEL_DATA__ = updatedData;
-            w.init?.();
-            attachDebouncedSearch();
-            applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
-          } catch (err) {
-            console.error("[Painel Realtime] Falha ao sincronizar delta:", err);
-          }
+        (payload) => {
+          const meta = payload.new as { dataset?: string; deleted_count?: number } | undefined;
+          syncQueueRef.current = syncQueueRef.current.then(async () => {
+            try {
+              const updatedData = await syncPainelDataIncremental(meta);
+              const w = window as LegacyWindow;
+              w.__PAINEL_DATA__ = updatedData;
+              w.init?.();
+              attachDebouncedSearch();
+              applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
+            } catch (err) {
+              console.error("[Painel Realtime] Falha ao sincronizar delta:", err);
+            }
+          });
         },
       )
       .subscribe();
@@ -248,7 +253,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     return () => {
       void supabase.removeChannel(syncChannel);
     };
-  }, []);
+  }, [status]);
 
   useEffect(() => {
     const onTab = (e: Event) => {

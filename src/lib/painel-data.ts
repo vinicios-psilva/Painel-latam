@@ -3,8 +3,89 @@ import { isAllowedEmail } from "@/lib/access";
 import { getPainelDataset } from "@/lib/painel-data.functions";
 
 const PAGE_SIZE = 1000;
+const MAX_CONCURRENT_REQUESTS = 3;
 
 type DatasetTable = "nps_records" | "fcr_records" | "quartis_records";
+
+const TABLE_SELECT_COLUMNS: Record<DatasetTable, string> = {
+  nps_records: [
+    "row_key",
+    "mes",
+    "tipo",
+    "estado",
+    "site",
+    "modelo",
+    "canal",
+    "canal_contato",
+    "turno",
+    "sag",
+    "safra",
+    "estado_chamada",
+    "supervisor",
+    "agente",
+    "bp_agente",
+    "agente_formatado",
+    "semana",
+    "data",
+    "motivo",
+    "d",
+    "n",
+    "p",
+    "q_nps_m",
+  ].join(","),
+  fcr_records: [
+    "row_key",
+    "mes",
+    "tipo",
+    "estado",
+    "site",
+    "modelo",
+    "canal",
+    "canal_contato",
+    "turno",
+    "sag",
+    "safra",
+    "estado_chamada",
+    "supervisor",
+    "agente",
+    "bp_agente",
+    "agente_formatado",
+    "semana",
+    "data",
+    "sim",
+    "nao",
+    "dur_voz_sum",
+    "dur_voz_n",
+    "dur_novoz_sum",
+    "dur_novoz_n",
+  ].join(","),
+  quartis_records: [
+    "row_key",
+    "mes",
+    "tipo",
+    "bp_agente",
+    "agente",
+    "agente_formatado",
+    "sag",
+    "supervisor",
+    "estado",
+    "site",
+    "modelo",
+    "canal",
+    "safra",
+    "estado_chamada",
+    "semana",
+    "data",
+    "corte_qtd",
+    "rechamada_qtd",
+    "transf_qtd",
+    "total_chamadas",
+    "q_corte_m",
+    "q_rechamada_m",
+    "q_transf_m",
+    "q_nps_m",
+  ].join(","),
+};
 
 type CachedStore = {
   filterOptions: Record<string, unknown>;
@@ -16,6 +97,12 @@ type CachedStore = {
 };
 
 let store: CachedStore | null = null;
+let inFlightLoad: Promise<{
+  filterOptions: Record<string, unknown>;
+  npsData: Record<string, unknown>[];
+  fcrData: Record<string, unknown>[];
+  quartisData: Record<string, unknown>[];
+}> | null = null;
 
 function mapRowFields(table: DatasetTable, r: Record<string, unknown>): Record<string, unknown> {
   if (table === "quartis_records") {
@@ -31,30 +118,87 @@ function mapRowFields(table: DatasetTable, r: Record<string, unknown>): Record<s
   };
 }
 
+async function runWithConcurrencyLimit<T>(
+  tasks: Array<() => Promise<T>>,
+  limit: number,
+): Promise<T[]> {
+  const results = new Array<T>(tasks.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < tasks.length) {
+      const current = nextIndex++;
+      const task = tasks[current];
+      if (task) {
+        results[current] = await task();
+      }
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, tasks.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
+async function fetchPageWithRetry(
+  table: DatasetTable,
+  columns: string,
+  from: number,
+  to: number,
+  sinceIso?: string,
+  retries = 2,
+): Promise<Record<string, unknown>[]> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    let q = supabase
+      .from(table)
+      .select(columns)
+      .order("row_key", { ascending: true })
+      .range(from, to)
+      .returns<Record<string, unknown>[]>();
+
+    if (sinceIso) {
+      q = q.gte("updated_at", sinceIso);
+    }
+
+    const { data, error } = await q;
+    if (!error) {
+      return data ?? [];
+    }
+
+    if (attempt === retries) {
+      throw error;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+  }
+
+  return [];
+}
+
 async function fetchPaginated(
   table: DatasetTable,
   sinceIso?: string,
 ): Promise<Record<string, unknown>[]> {
-  let countQuery = supabase.from(table).select("*", { count: "exact", head: true });
+  let countQuery = supabase.from(table).select("row_key", { count: "exact", head: true });
   if (sinceIso) countQuery = countQuery.gte("updated_at", sinceIso);
 
   const { count, error: countErr } = await countQuery;
-  if (countErr || !count || count === 0) return [];
+  if (countErr) throw countErr;
+  if (!count || count === 0) return [];
 
+  const columns = TABLE_SELECT_COLUMNS[table];
   const totalPages = Math.ceil(count / PAGE_SIZE);
-  const pagePromises = Array.from({ length: totalPages }, (_, pageIdx) => {
+
+  const tasks = Array.from({ length: totalPages }, (_, pageIdx) => {
     const from = pageIdx * PAGE_SIZE;
     const to = from + PAGE_SIZE - 1;
-    let q = supabase.from(table).select("*").range(from, to);
-    if (sinceIso) q = q.gte("updated_at", sinceIso);
-    return q;
+    return () => fetchPageWithRetry(table, columns, from, to, sinceIso);
   });
 
-  const results = await Promise.all(pagePromises);
+  const pages = await runWithConcurrencyLimit(tasks, MAX_CONCURRENT_REQUESTS);
   const rows: Record<string, unknown>[] = [];
-  for (const res of results) {
-    if (res.error) throw res.error;
-    if (res.data) rows.push(...(res.data as Record<string, unknown>[]));
+  for (const pageRows of pages) {
+    rows.push(...pageRows);
   }
   return rows;
 }
@@ -63,27 +207,29 @@ async function pruneDeletedKeys(
   table: DatasetTable,
   targetMap: Map<string, Record<string, unknown>>,
 ) {
-  const { count } = await supabase.from(table).select("row_key", { count: "exact", head: true });
+  const { count, error } = await supabase
+    .from(table)
+    .select("row_key", { count: "exact", head: true });
+
+  if (error) throw error;
   if (!count) {
     targetMap.clear();
     return;
   }
 
   const totalPages = Math.ceil(count / PAGE_SIZE);
-  const pages = await Promise.all(
-    Array.from({ length: totalPages }, (_, idx) =>
-      supabase
-        .from(table)
-        .select("row_key")
-        .range(idx * PAGE_SIZE, (idx + 1) * PAGE_SIZE - 1),
-    ),
-  );
+  const tasks = Array.from({ length: totalPages }, (_, idx) => {
+    const from = idx * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    return () => fetchPageWithRetry(table, "row_key", from, to);
+  });
 
+  const pages = await runWithConcurrencyLimit(tasks, MAX_CONCURRENT_REQUESTS);
   const activeKeys = new Set<string>();
-  for (const p of pages) {
-    if (p.data) {
-      for (const item of p.data) {
-        if (typeof item.row_key === "string") activeKeys.add(item.row_key);
+  for (const pageRows of pages) {
+    for (const item of pageRows) {
+      if (typeof item["row_key"] === "string") {
+        activeKeys.add(item["row_key"]);
       }
     }
   }
@@ -134,55 +280,76 @@ export async function loadPainelData() {
     return buildPayloadFromStore(store);
   }
 
-  const { data: userData } = await supabase.auth.getUser();
-  const email = userData.user?.email;
-  if (!isAllowedEmail(email)) {
-    throw new Error("FORBIDDEN_EMAIL_DOMAIN");
+  if (inFlightLoad) {
+    return inFlightLoad;
   }
 
-  const syncStartedAt = new Date(Date.now() - 5000).toISOString();
-  const [optionsRes, rawNps, rawFcr, rawQuartis] = await Promise.all([
-    supabase.from("painel_filter_options").select("options").eq("id", 1).maybeSingle(),
-    fetchPaginated("nps_records"),
-    fetchPaginated("fcr_records"),
-    fetchPaginated("quartis_records"),
-  ]);
+  inFlightLoad = (async () => {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const email = userData.user?.email;
+      if (!isAllowedEmail(email)) {
+        throw new Error("FORBIDDEN_EMAIL_DOMAIN");
+      }
 
-  if (rawNps.length === 0 && rawFcr.length === 0 && rawQuartis.length === 0) {
-    return loadFromLegacyJsonFallback();
-  }
+      const syncStartedAt = new Date(Date.now() - 5000).toISOString();
 
-  const npsMap = new Map<string, Record<string, unknown>>();
-  for (const r of rawNps) {
-    npsMap.set(String(r["row_key"]), mapRowFields("nps_records", r));
-  }
+      // Carrega sequencialmente por dataset para não saturar conexões nem estourar timeout
+      const optionsRes = await supabase
+        .from("painel_filter_options")
+        .select("options")
+        .eq("id", 1)
+        .maybeSingle();
 
-  const fcrMap = new Map<string, Record<string, unknown>>();
-  for (const r of rawFcr) {
-    fcrMap.set(String(r["row_key"]), mapRowFields("fcr_records", r));
-  }
+      const rawNps = await fetchPaginated("nps_records");
+      const rawFcr = await fetchPaginated("fcr_records");
+      const rawQuartis = await fetchPaginated("quartis_records");
 
-  const quartisMap = new Map<string, Record<string, unknown>>();
-  for (const r of rawQuartis) {
-    quartisMap.set(String(r["row_key"]), mapRowFields("quartis_records", r));
-  }
+      if (rawNps.length === 0 && rawFcr.length === 0 && rawQuartis.length === 0) {
+        return await loadFromLegacyJsonFallback();
+      }
 
-  store = {
-    filterOptions: (optionsRes.data?.options as Record<string, unknown>) ?? {},
-    npsMap,
-    fcrMap,
-    quartisMap,
-    lastSyncAt: syncStartedAt,
-    usingLegacyFallback: false,
-  };
+      const npsMap = new Map<string, Record<string, unknown>>();
+      for (const r of rawNps) {
+        npsMap.set(String(r["row_key"]), mapRowFields("nps_records", r));
+      }
 
-  return buildPayloadFromStore(store);
+      const fcrMap = new Map<string, Record<string, unknown>>();
+      for (const r of rawFcr) {
+        fcrMap.set(String(r["row_key"]), mapRowFields("fcr_records", r));
+      }
+
+      const quartisMap = new Map<string, Record<string, unknown>>();
+      for (const r of rawQuartis) {
+        quartisMap.set(String(r["row_key"]), mapRowFields("quartis_records", r));
+      }
+
+      store = {
+        filterOptions: (optionsRes.data?.options as Record<string, unknown>) ?? {},
+        npsMap,
+        fcrMap,
+        quartisMap,
+        lastSyncAt: syncStartedAt,
+        usingLegacyFallback: false,
+      };
+
+      return buildPayloadFromStore(store);
+    } finally {
+      inFlightLoad = null;
+    }
+  })();
+
+  return inFlightLoad;
 }
 
 export async function syncPainelDataIncremental(meta?: {
   dataset?: string;
   deleted_count?: number;
 }) {
+  if (inFlightLoad) {
+    return inFlightLoad;
+  }
+
   if (!store || store.usingLegacyFallback) {
     store = null;
     return loadPainelData();
