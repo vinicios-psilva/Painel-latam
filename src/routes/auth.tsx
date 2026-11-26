@@ -54,7 +54,6 @@ function AuthPage() {
       : null,
   );
 
-  // Alterna silenciosamente as imagens da frota LATAM a cada 6 segundos
   useEffect(() => {
     const interval = window.setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % LATAM_FLEET_SLIDES.length);
@@ -120,7 +119,6 @@ function AuthPage() {
           );
         })}
 
-        {/* Degradê reduzido para dar destaque às aeronaves da LATAM e ao cartão central */}
         <div
           className="absolute inset-0"
           style={{
@@ -130,8 +128,8 @@ function AuthPage() {
         />
       </div>
 
-      {/* Cabeçalho Superior: Logo posicionado no canto superior esquerdo */}
-      <header className="relative z-10 flex w-full items-center justify-between gap-4">
+      {/* Cabeçalho Superior com queda suave */}
+      <header className="animate-cascade-1 relative z-10 flex w-full items-center justify-between gap-4">
         <Link
           to="/"
           className="rounded-2xl bg-slate-950/25 px-3.5 py-2 backdrop-blur-md transition-transform hover:scale-[1.02] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]"
@@ -148,28 +146,27 @@ function AuthPage() {
         </Link>
       </header>
 
-      {/* Cartão Centralizado Transparente (Glassmorfismo Translúcido) */}
+      {/* Cartão Centralizado Transparente SEM borda */}
       <main className="relative z-10 my-auto flex w-full flex-1 items-center justify-center py-6">
-        <div className="w-full max-w-[430px] rounded-3xl border border-white/25 bg-slate-950/30 p-8 text-center shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-xl sm:p-10">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.75)]">
+        <div className="animate-cascade-2 w-full max-w-[430px] rounded-3xl bg-slate-950/32 p-8 text-center shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-10">
+          <h1 className="animate-cascade-2 font-display text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.75)]">
             Login
           </h1>
 
-          <p className="mt-2.5 text-xs font-medium leading-relaxed text-white/95 sm:text-sm [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">
+          <p className="animate-cascade-3 mt-2.5 text-xs font-medium leading-relaxed text-white/95 sm:text-sm [text-shadow:0_1px_8px_rgba(0,0,0,0.8)]">
             Entre com sua conta Google corporativa para acompanhar os indicadores de qualidade.
           </p>
 
           {authError && (
             <div
               role="alert"
-              className="mt-5 rounded-xl border border-destructive/50 bg-destructive/30 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md [text-shadow:0_1px_4px_rgba(0,0,0,0.7)]"
+              className="mt-5 rounded-xl bg-destructive/35 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur-md [text-shadow:0_1px_4px_rgba(0,0,0,0.7)]"
             >
               {authError}
             </div>
           )}
 
-          {/* Único botão de autenticação: Google */}
-          <div className="mt-8">
+          <div className="animate-cascade-4 mt-8">
             <button
               type="button"
               onClick={() => void handleGoogleSignIn()}
@@ -181,7 +178,7 @@ function AuthPage() {
             </button>
           </div>
 
-          <div className="mt-6 flex items-center justify-center gap-2 border-t border-white/20 pt-4 text-[11px] font-semibold text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
+          <div className="animate-cascade-5 mt-6 flex items-center justify-center gap-2 border-t border-white/15 pt-4 text-[11px] font-semibold text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-primary-soft" />
             <span>Acesso exclusivo para colaboradores @konecta.com</span>
           </div>
