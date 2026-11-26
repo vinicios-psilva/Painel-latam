@@ -130,8 +130,8 @@ function AuthPage() {
         />
       </div>
 
-      {/* Cabeçalho Superior: Marca em Destaque com Sombra para Legibilidade sobre Fundo Claro/Escuro */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
+      {/* Cabeçalho Superior: Logo posicionado no canto superior esquerdo */}
+      <header className="relative z-10 flex w-full items-center justify-between gap-4">
         <Link
           to="/"
           className="rounded-2xl bg-slate-950/25 px-3.5 py-2 backdrop-blur-md transition-transform hover:scale-[1.02] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]"
