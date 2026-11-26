@@ -4,12 +4,14 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { BrandMark } from "@/components/brand/BrandMark";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import heroWingTwilight from "@/assets/hero-wing-twilight.jpg";
@@ -78,6 +80,7 @@ const THEME_INIT_SCRIPT = `
   try {
     var t = localStorage.getItem('latam-painel-theme');
     var theme = (t === 'light') ? 'light' : 'dark';
+    document.documentElement.classList.remove('dark', 'light');
     document.documentElement.classList.add(theme);
     document.documentElement.setAttribute('data-theme', theme);
   } catch (e) {}
@@ -126,7 +129,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {/* Camada global de fundo com o avião da LATAM + blur sutil */}
         <div className="app-wallpaper" aria-hidden="true">
           <img
             src={heroWingTwilight}
@@ -146,6 +148,15 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const { pathname, isLoading } = useRouterState({
+    select: (s) => ({
+      pathname: s.location.pathname,
+      isLoading: s.isLoading || s.status === "pending",
+    }),
+  });
+
+  const isEnteringApp =
+    isLoading && (pathname.startsWith("/painel") || pathname.startsWith("/analises") || pathname.startsWith("/conta"));
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -158,7 +169,24 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      {isEnteringApp && (
+        <div
+          className="glass-strong fixed inset-0 z-[95] flex flex-col items-center justify-center gap-5 animate-page-enter"
+          role="status"
+          aria-live="polite"
+        >
+          <BrandMark size="lg" />
+          <div className="painel-spinner" />
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
+            Autenticando e preparando seu ambiente…
+          </p>
+        </div>
+      )}
+
+      <div key={pathname} className="animate-page-enter">
+        <Outlet />
+      </div>
+
       <Toaster position="top-right" />
     </QueryClientProvider>
   );
