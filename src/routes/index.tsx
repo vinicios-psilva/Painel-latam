@@ -56,8 +56,7 @@ function Landing() {
         />
         <div className="hero-fade absolute inset-0" />
 
-        {/* Cabeçalho com logo posicionado no canto superior esquerdo na mesma proporção da tela de login */}
-        <nav className="relative z-10 flex w-full items-center justify-between gap-4 px-4 py-6 sm:px-8">
+        <nav className="animate-cascade-1 relative z-10 flex w-full items-center justify-between gap-4 px-4 py-6 sm:px-8">
           <Link
             to="/"
             className="rounded-2xl bg-slate-950/25 px-3.5 py-2 backdrop-blur-md transition-transform hover:scale-[1.02] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]"
@@ -71,15 +70,15 @@ function Landing() {
         </nav>
 
         <div className="relative z-10 mx-auto max-w-6xl px-5">
-          <div className="max-w-2xl pb-24 pt-10 md:pb-32 md:pt-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <span className="eyebrow">Konecta · Operação LATAM</span>
-            <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
+          <div className="max-w-2xl pb-24 pt-10 md:pb-32 md:pt-16">
+            <span className="eyebrow animate-cascade-1 inline-block">Konecta · Operação LATAM</span>
+            <h1 className="animate-cascade-2 mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
               A qualidade de cada atendimento, <span className="text-gradient-brand">em pleno voo.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
+            <p className="animate-cascade-3 mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
               Um painel único para acompanhar os indicadores da operação LATAM — do resultado geral até cada agente.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="animate-cascade-4 mt-8 flex flex-wrap gap-3">
               <Link to="/auth" className="btn-brand h-12 px-6 text-sm">
                 Entrar <ArrowRight className="h-4 w-4" />
               </Link>
@@ -88,7 +87,7 @@ function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto -mt-12 max-w-6xl px-5 relative z-20">
+      <section className="animate-cascade-4 relative z-20 mx-auto -mt-12 max-w-6xl px-5">
         <div className="glass-panel grid grid-cols-2 gap-px overflow-hidden !p-0 sm:grid-cols-3 lg:grid-cols-6">
           {PAINEL_TABS.map((tab) => (
             <Link
@@ -106,7 +105,7 @@ function Landing() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pt-20">
+      <section className="animate-cascade-5 mx-auto max-w-6xl px-5 pt-20">
         <div className="max-w-xl">
           <span className="eyebrow">Recursos</span>
           <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">
