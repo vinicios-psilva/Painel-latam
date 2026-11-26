@@ -3,6 +3,12 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 import heroWingTwilight from "@/assets/hero-wing-twilight.jpg";
+import slide1SunsetBoeing from "@/assets/login-slides/photo-1775172935424-37dd3901e435.avif";
+import slide2LatamAirbusBlue from "@/assets/login-slides/latam-capa-2025-2.jpg";
+import slide3LatamPass from "@/assets/login-slides/latam-pass-capa-mc-2.jpeg";
+import slide4LatamClouds from "@/assets/login-slides/images-4.jpg";
+import slide5LatamA320Frontal from "@/assets/login-slides/M3-INT-LTM_A320_Op02_Frontal.jpg";
+import slide6LatamE195Ground from "@/assets/login-slides/e195-e2_latam_ground_10.jpg";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { supabase } from "@/integrations/supabase/client";
 import { isAllowedEmail } from "@/lib/access";
@@ -13,14 +19,13 @@ type AuthSearch = {
   error?: string | undefined;
 };
 
-// Fotografias reais de aeronaves da frota LATAM Airlines (Wikimedia Commons + fallback local)
 const LATAM_FLEET_SLIDES: string[] = [
-  heroWingTwilight,
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/LATAM_Airlines_Boeing_787-9_CC-BGG_at_Frankfurt_Airport.jpg/1920px-LATAM_Airlines_Boeing_787-9_CC-BGG_at_Frankfurt_Airport.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/LATAM_Airlines_Boeing_787-9_Dreamliner_CC-BGJ_%2827564702813%29.jpg/1920px-LATAM_Airlines_Boeing_787-9_Dreamliner_CC-BGJ_%2827564702813%29.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/LATAM_Airlines_Brasil_Airbus_A350-941_PR-XTD_%2849623640156%29.jpg/1920px-LATAM_Airlines_Brasil_Airbus_A350-941_PR-XTD_%2849623640156%29.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/LATAM_Airlines_Boeing_777-32W%28ER%29_PT-MUD_%2848889485191%29.jpg/1920px-LATAM_Airlines_Boeing_777-32W%28ER%29_PT-MUD_%2848889485191%29.jpg",
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/LATAM_Airlines_Airbus_A320-214_CC-BAZ_%2849059753827%29.jpg/1920px-LATAM_Airlines_Airbus_A320-214_CC-BAZ_%2849059753827%29.jpg",
+  slide1SunsetBoeing,
+  slide2LatamAirbusBlue,
+  slide3LatamPass,
+  slide4LatamClouds,
+  slide5LatamA320Frontal,
+  slide6LatamE195Ground,
 ];
 
 export const Route = createFileRoute("/auth")({
@@ -146,11 +151,7 @@ function AuthPage() {
       {/* Cartão Centralizado Transparente (Glassmorfismo Translúcido) */}
       <main className="relative z-10 my-auto flex w-full flex-1 items-center justify-center py-6">
         <div className="w-full max-w-[430px] rounded-3xl border border-white/25 bg-slate-950/30 p-8 text-center shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-xl sm:p-10">
-          <span className="eyebrow inline-block [text-shadow:0_1px_6px_rgba(0,0,0,0.8)]">
-            Acesso Corporativo
-          </span>
-
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.75)]">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.75)]">
             Login
           </h1>
 
