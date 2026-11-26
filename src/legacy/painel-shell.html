@@ -3,36 +3,48 @@
     <div id="nav-tabs" class="hidden" aria-hidden="true"></div>
 
     <main class="flex flex-col gap-5 w-full min-w-0">
-        <header class="glass-panel p-5 md:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
-            <div class="min-w-0">
-                <span class="eyebrow">Indicador ativo</span>
-                <h1 class="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-                    Painel Qualidade · <span id="active-tab-label" class="text-gradient-brand">NPS</span>
-                </h1>
-                <p class="text-xs text-muted-foreground mt-1.5">Visão consolidada por SAG, supervisor e agente</p>
+        <header class="glass-panel p-5 md:p-6 flex flex-col gap-5">
+            <!-- Linha Superior: Título à esquerda + Cards Mês Recorde, NPS Geral e Insights à direita -->
+            <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <span class="eyebrow">Indicador ativo</span>
+                    <h1 class="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+                        Painel Qualidade · <span id="active-tab-label" class="text-gradient-brand">NPS</span>
+                    </h1>
+                    <p class="text-xs text-muted-foreground mt-1">Visão consolidada por SAG, supervisor e agente</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="stat-chip min-w-[175px]">
+                        <span class="grid place-items-center w-10 h-10 rounded-xl bg-amber-400/15 text-amber-300 shrink-0">
+                            <i class="fa-solid fa-trophy text-sm"></i>
+                        </span>
+                        <div>
+                            <div class="field-label !mb-0.5">Mês recorde (meta)</div>
+                            <div id="kpi-best-month" class="text-sm font-black text-amber-200">—</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-chip min-w-[175px]">
+                        <span class="grid place-items-center w-10 h-10 rounded-xl bg-primary/15 text-primary-soft shrink-0">
+                            <i class="fa-solid fa-chart-simple text-sm"></i>
+                        </span>
+                        <div>
+                            <div class="field-label !mb-0.5" id="kpi-label">NPS GERAL (FILTRADO)</div>
+                            <div id="kpi-total-score" class="text-xl font-black text-success leading-tight">0 pts</div>
+                        </div>
+                    </div>
+
+                    <button id="btn-toggle-insights" onclick="toggleInsightsAccordion()" class="btn-brand text-xs px-4 py-3">
+                        <i class="fa-solid fa-lightbulb"></i>
+                        <span>Insights</span>
+                        <i id="icon-accordion-arrow" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-300"></i>
+                    </button>
+                </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3">
-                <div class="stat-chip">
-                    <span class="grid place-items-center w-9 h-9 rounded-xl bg-amber-400/15 text-amber-300"><i class="fa-solid fa-trophy"></i></span>
-                    <div>
-                        <div class="field-label !mb-0">Mês recorde (meta)</div>
-                        <div id="kpi-best-month" class="text-xs font-black text-amber-200">—</div>
-                    </div>
-                </div>
-                <div class="stat-chip">
-                    <span class="grid place-items-center w-9 h-9 rounded-xl bg-primary/15 text-primary-soft"><i class="fa-solid fa-chart-simple"></i></span>
-                    <div>
-                        <div class="field-label !mb-0" id="kpi-label">NPS GERAL (FILTRADO)</div>
-                        <div id="kpi-total-score" class="text-lg font-black text-success">0 pts</div>
-                    </div>
-                </div>
-                <button id="btn-toggle-insights" onclick="toggleInsightsAccordion()" class="btn-brand text-xs px-4 py-2.5">
-                    <i class="fa-solid fa-lightbulb"></i>
-                    <span>Insights</span>
-                    <i id="icon-accordion-arrow" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-300"></i>
-                </button>
-            </div>
+            <!-- Linha Inferior da Box Painel Qualidade: Zonas de Eficiência — NPS Consolidado -->
+            <div id="header-efficiency-zones" class="pt-4 border-t border-border flex flex-col gap-3"></div>
         </header>
 
         <div id="insights-cascade-container" class="glass-panel transition-max-h max-h-0 opacity-0 overflow-hidden !p-0 flex flex-col gap-4">
