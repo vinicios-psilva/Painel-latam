@@ -2330,7 +2330,7 @@ function values(key,rows){return [...new Set(rows.map(x=>String(x[key]??'').trim
 function chips(key,opts,disabled=false){return opts.map(v=>`<button class="enhanced-chip ${(selectedFilters[key]||[]).includes(v)?'active':''}" ${disabled?'disabled':''} onclick="window.__enhancedToggle('${key}',decodeURIComponent('${encodeURIComponent(v)}'))">${esc(v)}</button>`).join('')||'<span class="enhanced-muted">Sem opções para o recorte atual.</span>'}
 window.__enhancedToggle=selected;
 function addExport(){
- const header=document.querySelector('main header .flex.flex-wrap.items-center.gap-3');
+ const header=document.getElementById('top-header-actions')||document.querySelector('main header .flex.flex-wrap.items-center.gap-3');
  if(!header||$('enhanced-export-button'))return;
  const wrap=document.createElement('div');wrap.className='relative';
  wrap.innerHTML=`<button id="enhanced-export-button" class="enhanced-btn" type="button">↓ Exportar dados ▾</button><div id="enhanced-export-menu" class="hidden"><button onclick="window.__enhancedExport('view')">Exportar tabela/visão atual (CSV)</button><button onclick="window.__enhancedExport('view-xlsx')">Exportar tabela/visão atual (Excel)</button><button onclick="window.__enhancedExport('base')">Extração da base consolidada (CSV)</button><button onclick="window.__enhancedExport('base-xlsx')">Base consolidada (Excel)</button><button onclick="window.__enhancedExport('pdf')">Gerar relatório executivo (PDF)</button></div>`;
