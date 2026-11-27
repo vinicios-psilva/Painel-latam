@@ -131,7 +131,7 @@ export function AppShell({
           isExpanded ? "w-[264px]" : "w-[84px]",
         )}
       >
-        <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border shadow-[var(--shadow-glass)]">
+        <div>
           <button
             type="button"
             onClick={toggleSidebar}
