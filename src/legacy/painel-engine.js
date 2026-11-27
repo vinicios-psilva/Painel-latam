@@ -1573,19 +1573,22 @@ function renderHeaderEfficiencyZones() {
             const weeklyChartSection = `
                 ${preFiltersSection}
                 ${activeTab === 'NPS' ? `
-                <div class="bg-background p-4 rounded-xl border border-border flex flex-col gap-2 relative">
+                <div class="p-2 flex flex-col gap-3 relative">
                     <div class="flex items-center justify-between">
-                        <div>
-                            <h4 class="text-xs font-bold text-primary uppercase flex items-center gap-2">
-                                <i class="fa-solid fa-chart-line"></i> Evolução por Semana do Ano (NPS)
+                        <div class="flex items-center gap-2.5">
+                            <span class="inline-block w-3 h-0.5 rounded-full bg-[#ff6f59]"></span>
+                            <h4 class="text-xs font-extrabold text-foreground tracking-wide">
+                                Evolução por Semana do Ano (NPS)
                             </h4>
-                            <p class="text-[10px] text-gray-500 mt-0.5">Passe o mouse para comparar dia, semana e mês anterior. Clique no ponto para travar e filtrar.</p>
+                            <span class="hidden sm:inline text-[11px] text-muted-foreground">
+                                · Passe o mouse para comparar ou clique para filtrar
+                            </span>
                         </div>
                         ${btnLimparSemana}
                     </div>
-                    <div class="relative h-52 w-full">
+                    <div class="relative h-64 w-full">
                         <canvas id="weeklyChartCanvas"></canvas>
-                        <div id="weekly-chart-tooltip" class="hidden pointer-events-none absolute z-50 min-w-[235px] rounded-xl border border-border bg-popover p-3 text-[11px] shadow-xl backdrop-blur-xl transition-all duration-150"></div>
+                        <div id="weekly-chart-tooltip" class="hidden pointer-events-none absolute z-50 min-w-[235px] rounded-xl bg-popover p-3 text-[11px] shadow-xl backdrop-blur-xl transition-all duration-150"></div>
                     </div>
                 </div>
                 ` : ''}
@@ -1599,19 +1602,16 @@ function renderHeaderEfficiencyZones() {
             ` : '';
 
             mainArea.innerHTML = `
-                <div class="flex flex-col gap-4 overflow-hidden">
+                <div class="flex flex-col gap-5 overflow-hidden">
                     ${weeklyChartSection}
 
-                    <div class="overflow-x-auto w-full border border-border rounded-xl bg-background">
+                    <div class="overflow-x-auto w-full rounded-xl bg-background/60">
                         <table class="w-full text-left text-sm whitespace-nowrap min-w-full">
-                            <thead class="bg-card text-gray-400 uppercase text-xs tracking-wider border-b border-border" id="table-head"></thead>
-                            <tbody id="table-body" class="divide-y divide-border/50"></tbody>
-                            <tfoot id="table-foot" class="bg-card border-t-2 border-primary/50 font-bold"></tfoot>
+                            <thead class="bg-card/80 text-gray-400 uppercase text-xs tracking-wider" id="table-head"></thead>
+                            <tbody id="table-body" class="divide-y divide-border/30"></tbody>
+                            <tfoot id="table-foot" class="bg-card/80 font-bold"></tfoot>
                         </table>
                     </div>
-                    
-                    ${bottomGridSection}
-                </div>
             `;
 
             const thead = document.getElementById('table-head');
