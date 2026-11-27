@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 import heroWingTwilight from "@/assets/hero-wing-twilight.jpg";
@@ -28,6 +28,19 @@ const LATAM_FLEET_SLIDES: string[] = [
   slide6LatamE195Ground,
 ];
 
+function getSafeRedirectTarget(raw?: string): string {
+  if (!raw) return "/painel";
+  if (raw.startsWith("http://") || raw.startsWith("https://")) {
+    try {
+      const parsed = new URL(raw);
+      return parsed.pathname + parsed.search || "/painel";
+    } catch {
+      return "/painel";
+    }
+  }
+  return raw.startsWith("/") ? raw : "/painel";
+}
+
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: typeof search["redirect"] === "string" ? search["redirect"] : undefined,
@@ -35,9 +48,10 @@ export const Route = createFileRoute("/auth")({
   }),
   beforeLoad: async ({ search }) => {
     if (typeof window === "undefined") return;
-    const { data } = await supabase.auth.getUser();
-    if (data.user && isAllowedEmail(data.user.email)) {
-      throw redirect({ to: search.redirect || "/painel" });
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (user && isAllowedEmail(user.email)) {
+      throw redirect({ to: getSafeRedirectTarget(search.redirect) });
     }
   },
   component: AuthPage,
@@ -45,14 +59,18 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const { redirect: redirectTo, error: queryError } = Route.useSearch();
+  const navigate = useNavigate();
   const [activeSlide, setActiveSlide] = useState(0);
   const [failedSlides, setFailedSlides] = useState<Record<number, boolean>>({});
   const [loadingGoogle, setLoadingGoogle] = useState(false);
+  const [redirectingAfterAuth, setRedirectingAfterAuth] = useState(false);
   const [authError, setAuthError] = useState<string | null>(
     queryError === "domain"
       ? "Acesso restrito: utilize seu e-mail corporativo @konecta.com."
       : null,
   );
+
+  const targetPath = getSafeRedirectTarget(redirectTo);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -61,12 +79,44 @@ function AuthPage() {
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    const handleAuthenticatedUser = (email?: string | null) => {
+      if (!active) return;
+      if (!isAllowedEmail(email)) {
+        setRedirectingAfterAuth(false);
+        setLoadingGoogle(false);
+        setAuthError("Acesso restrito: utilize seu e-mail corporativo @konecta.com.");
+        return;
+      }
+      setRedirectingAfterAuth(true);
+      void navigate({ to: targetPath, replace: true });
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        handleAuthenticatedUser(data.session.user.email);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user) {
+        handleAuthenticatedUser(session.user.email);
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [navigate, targetPath]);
+
   const handleGoogleSignIn = async () => {
     setAuthError(null);
     setLoadingGoogle(true);
 
-    const targetPath = redirectTo && redirectTo.startsWith("/") ? redirectTo : "/painel";
-    const callbackUrl = `${window.location.origin}${targetPath}`;
+    const callbackUrl = `${window.location.origin}/auth?redirect=${encodeURIComponent(targetPath)}`;
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -85,9 +135,24 @@ function AuthPage() {
     }
   };
 
+  if (redirectingAfterAuth) {
+    return (
+      <div
+        className="glass-strong fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 animate-page-enter"
+        role="status"
+        aria-live="polite"
+      >
+        <BrandMark size="lg" />
+        <div className="painel-spinner" />
+        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
+          Login confirmado · Carregando painel…
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="relative flex min-h-screen w-full flex-col overflow-hidden px-4 py-6 sm:px-8">
-      {/* Carrossel Exclusivo LATAM Airlines ao Fundo */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
         {LATAM_FLEET_SLIDES.map((src, index) => {
           const isCurrent = index === activeSlide;
@@ -128,7 +193,6 @@ function AuthPage() {
         />
       </div>
 
-      {/* Cabeçalho Superior com queda suave */}
       <header className="animate-cascade-1 relative z-10 flex w-full items-center justify-between gap-4">
         <Link
           to="/"
@@ -146,7 +210,6 @@ function AuthPage() {
         </Link>
       </header>
 
-      {/* Cartão Centralizado Transparente SEM borda */}
       <main className="relative z-10 my-auto flex w-full flex-1 items-center justify-center py-6">
         <div className="animate-cascade-2 w-full max-w-[430px] rounded-3xl bg-slate-950/32 p-8 text-center shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-10">
           <h1 className="animate-cascade-2 font-display text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.75)]">
