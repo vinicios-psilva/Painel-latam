@@ -1002,30 +1002,46 @@ const quartisData = window.__PAINEL_DATA__.quartisData;
             elBest.innerText = bestMonth;
         }
 
-        function renderHeaderEfficiencyZones() {
-            const container = document.getElementById('header-efficiency-zones');
-            if (!container) return;
+function renderHeaderEfficiencyZones() {
+            const badge = document.getElementById('header-zones-badge');
+            const zoneIds = ['exc', 'qual', 'aperf', 'crit'];
 
             if (activeTab !== 'NPS') {
-                container.classList.add('hidden');
-                container.innerHTML = '';
+                if (badge) { badge.classList.add('hidden'); badge.innerText = ''; }
+                zoneIds.forEach(id => {
+                    const card = document.getElementById(`zone-card-${id}`);
+                    if (card) card.classList.add('opacity-50');
+                    const mainEl = document.getElementById(`zone-${id}-main`);
+                    const subEl = document.getElementById(`zone-${id}-sub`);
+                    if (mainEl) mainEl.innerText = '—';
+                    if (subEl) subEl.innerText = 'Disponível na aba NPS';
+                });
                 return;
             }
 
             let filteredNpsCurrent = filterList(npsData);
             if (filteredNpsCurrent.length === 0) {
-                container.classList.add('hidden');
-                container.innerHTML = '';
+                if (badge) { badge.classList.add('hidden'); badge.innerText = ''; }
+                zoneIds.forEach(id => {
+                    const mainEl = document.getElementById(`zone-${id}-main`);
+                    const subEl = document.getElementById(`zone-${id}-sub`);
+                    if (mainEl) mainEl.innerText = '0 (0%)';
+                    if (subEl) subEl.innerText = 'Sem dados no recorte';
+                });
                 return;
             }
 
-            container.classList.remove('hidden');
             const { m1, m2 } = getComparisonMonths(filteredNpsCurrent);
             const m1Data = filterList(npsData, m1);
             const m2Data = filterList(npsData, m2);
 
             const m1Str = m1.substring(0, 3).toUpperCase();
             const m2Str = m2.substring(0, 3).toUpperCase();
+
+            if (badge) {
+                badge.classList.remove('hidden');
+                badge.innerText = `${m1Str} VS ${m2Str}`;
+            }
 
             const getZoneCounts = (dataList) => {
                 let exc = 0, qual = 0, aperf = 0, crit = 0;
@@ -1064,34 +1080,14 @@ const quartisData = window.__PAINEL_DATA__.quartisData;
             const z1 = getZoneCounts(m1Data);
             const z2 = getZoneCounts(m2Data);
 
-            container.innerHTML = `
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold text-primary uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-gauge-high"></i> Zonas de Eficiência — NPS Consolidado
-                    </span>
-                    <span class="text-muted-foreground text-[10px] bg-surface-deep px-2.5 py-1 rounded-lg border border-border font-black">
-                        ${m1Str} VS ${m2Str}
-                    </span>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-center">
-                    <div class="bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-xl">
-                        <div class="text-[10px] font-black text-emerald-400 uppercase">Excelência (76–100)</div>
-                        <div class="text-xs font-extrabold text-white mt-1">${m1Str}: ${z1.exc} | ${m2Str}: ${z2.exc}</div>
-                    </div>
-                    <div class="bg-blue-500/10 border border-blue-500/30 p-3 rounded-xl">
-                        <div class="text-[10px] font-black text-blue-400 uppercase">Qualidade (51–75)</div>
-                        <div class="text-xs font-extrabold text-white mt-1">${m1Str}: ${z1.qual} | ${m2Str}: ${z2.qual}</div>
-                    </div>
-                    <div class="bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl">
-                        <div class="text-[10px] font-black text-amber-400 uppercase">Aperfeiçoamento (1–50)</div>
-                        <div class="text-xs font-extrabold text-white mt-1">${m1Str}: ${z1.aperf} | ${m2Str}: ${z2.aperf}</div>
-                    </div>
-                    <div class="bg-rose-500/10 border border-rose-500/30 p-3 rounded-xl">
-                        <div class="text-[10px] font-black text-rose-400 uppercase">Crítica (-100 a 0)</div>
-                        <div class="text-xs font-extrabold text-white mt-1">${m1Str}: ${z1.crit} | ${m2Str}: ${z2.crit}</div>
-                    </div>
-                </div>
-            `;
+            zoneIds.forEach(id => {
+                const card = document.getElementById(`zone-card-${id}`);
+                if (card) card.classList.remove('opacity-50');
+                const mainEl = document.getElementById(`zone-${id}-main`);
+                const subEl = document.getElementById(`zone-${id}-sub`);
+                if (mainEl) mainEl.innerText = `${m2Str}: ${z2[id]}`;
+                if (subEl) subEl.innerText = `${m1Str}: ${z1[id]}`;
+            });
         }
 
         function renderAgentQuartileCascadeHTML(agentBp, agentName, site) {
