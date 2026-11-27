@@ -2196,7 +2196,7 @@ function renderHeaderEfficiencyZones() {
                         borderColor: '#ff4f7b',
                         backgroundColor: 'rgba(255, 79, 123, 0.14)',
                         fill: true,
-                        tension: 0.45,
+                        tension: 0.48,
                         cubicInterpolationMode: 'monotone',
                         pointBackgroundColor: pointColors,
                         pointBorderColor: '#ffffff',
