@@ -175,7 +175,7 @@ export function AppShell({
 
       {/* Barra Superior Mobile */}
       <div className="lg:hidden sticky top-0 z-40 w-full px-3 pt-3">
-        <div className="glass-panel flex items-center justify-between rounded-2xl px-3 py-2.5">
+        <div>
           <BrandMark />
           <div className="flex items-center gap-2">
             <button
