@@ -120,9 +120,8 @@ function attachDebouncedSearch() {
 
 async function bootEngine(): Promise<"fresh" | "reused"> {
   const w = window as LegacyWindow;
-  if (w.__PAINEL_ENGINE_LOADED__) return "reused";
+  if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__) return "reused";
 
-  // Carrega dados + Chart.js primeiro sem bloquear na biblioteca XLSX (~1MB)
   const [data, chartMod, labelsMod] = await Promise.all([
     loadPainelData(),
     import("chart.js/auto"),
@@ -133,15 +132,16 @@ async function bootEngine(): Promise<"fresh" | "reused"> {
   w.Chart = chartMod.default;
   w.ChartDataLabels = labelsMod.default;
 
-  // Pré-carrega XLSX silenciosamente em segundo plano para exportações
   void import("xlsx").then((xlsxMod) => {
     w.XLSX = xlsxMod;
   });
 
-  const script = document.createElement("script");
-  script.id = "painel-engine";
-  script.text = engineCode;
-  document.body.appendChild(script);
+  if (!document.getElementById("painel-engine")) {
+    const script = document.createElement("script");
+    script.id = "painel-engine";
+    script.text = engineCode;
+    document.body.appendChild(script);
+  }
   w.__PAINEL_ENGINE_LOADED__ = true;
   return "fresh";
 }
@@ -168,21 +168,8 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     setUserRole(profile?.role ?? null);
   }, [profile?.role]);
 
-  // 1. Sincronização em tempo real do cargo na tabela public.profiles
   useEffect(() => {
     if (!user?.id) return;
-
-    const syncLatestRole = async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", user.id)
-        .single();
-
-      if (data?.role) {
-        setUserRole(data.role);
-      }
-    };
 
     const channel = supabase
       .channel(`profile-role-sync-${user.id}`)
@@ -198,28 +185,16 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           const nextRole = (payload.new as { role?: AppRole } | null)?.role;
           if (nextRole) {
             setUserRole(nextRole);
-          } else {
-            void syncLatestRole();
           }
         },
       )
       .subscribe();
 
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        void syncLatestRole();
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisibilityChange);
-
     return () => {
-      document.removeEventListener("visibilitychange", onVisibilityChange);
       void supabase.removeChannel(channel);
     };
   }, [user?.id]);
 
-  // 2. Sincronização incremental (Delta Fetch) apenas após a carga inicial estar pronta
   useEffect(() => {
     if (status !== "ready") return;
 
@@ -233,13 +208,15 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           table: "painel_sync_meta",
         },
         (payload) => {
-          const meta = payload.new as { dataset?: string; deleted_count?: number } | undefined;
+          const meta = payload.new as
+            | { dataset?: string; deleted_count?: number; version?: number }
+            | undefined;
           syncQueueRef.current = syncQueueRef.current.then(async () => {
             try {
               const updatedData = await syncPainelDataIncremental(meta);
               const w = window as LegacyWindow;
               w.__PAINEL_DATA__ = updatedData;
-              w.init?.();
+              w.renderTable?.();
               attachDebouncedSearch();
               applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
             } catch (err) {
