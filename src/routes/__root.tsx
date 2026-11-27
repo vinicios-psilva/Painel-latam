@@ -9,7 +9,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { BrandMark } from "@/components/brand/BrandMark";
 import { Toaster } from "@/components/ui/sonner";
@@ -148,6 +148,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const lastAuthUserIdRef = useRef<string | null>(null);
+
   const { pathname, isLoading } = useRouterState({
     select: (s) => ({
       pathname: s.location.pathname,
@@ -156,14 +158,34 @@ function RootComponent() {
   });
 
   const isEnteringApp =
-    isLoading && (pathname.startsWith("/painel") || pathname.startsWith("/analises") || pathname.startsWith("/conta"));
+    isLoading &&
+    (pathname.startsWith("/painel") ||
+      pathname.startsWith("/analises") ||
+      pathname.startsWith("/conta") ||
+      pathname === "/auth");
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      void router.invalidate();
-      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+
+      if (event === "SIGNED_OUT") {
+        lastAuthUserIdRef.current = null;
+        queryClient.clear();
+        void router.invalidate();
+        return;
+      }
+
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        // Evita invalidar repetidamente para o mesmo usuário já autenticado
+        if (event === "SIGNED_IN" && lastAuthUserIdRef.current === nextUserId && nextUserId) {
+          return;
+        }
+        lastAuthUserIdRef.current = nextUserId;
+        void queryClient.invalidateQueries();
+        void router.invalidate();
+      }
     });
+
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
 
@@ -178,7 +200,7 @@ function RootComponent() {
           <BrandMark size="lg" />
           <div className="painel-spinner" />
           <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
-            Autenticando e preparando seu ambiente…
+            Preparando seu ambiente…
           </p>
         </div>
       )}
