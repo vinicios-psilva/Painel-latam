@@ -2186,29 +2186,38 @@ function renderHeaderEfficiencyZones() {
             };
 
             const ctx = canvas.getContext('2d');
+            const chartHeight = canvas.parentElement?.clientHeight || 260;
+            const areaGradient = ctx.createLinearGradient(0, 12, 0, chartHeight);
+            areaGradient.addColorStop(0, isLight ? 'rgba(244, 106, 85, 0.42)' : 'rgba(255, 92, 114, 0.48)');
+            areaGradient.addColorStop(0.55, isLight ? 'rgba(244, 106, 85, 0.14)' : 'rgba(255, 92, 114, 0.16)');
+            areaGradient.addColorStop(1, 'rgba(255, 92, 114, 0.0)');
+
+            const lineStrokeColor = isLight ? '#eb6a56' : '#ff6b81';
+
             weeklyChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels: semanas.map(s => `W${s}`),
                     datasets: [{
-                        label: `Evolução NPS`,
+                        label: 'Evolução NPS',
                         data: scores,
-                        borderColor: '#ff4f7b',
-                        backgroundColor: 'rgba(255, 79, 123, 0.14)',
-                        fill: true,
+                        borderColor: lineStrokeColor,
+                        borderWidth: 2,
+                        backgroundColor: areaGradient,
+                        fill: 'start',
                         tension: 0.48,
                         cubicInterpolationMode: 'monotone',
-                        pointBackgroundColor: pointColors,
-                        pointBorderColor: '#ffffff',
+                        pointBackgroundColor: semanas.map(s => selectedSemanas.includes(String(s)) ? '#f59e0b' : lineStrokeColor),
+                        pointBorderColor: isLight ? '#ffffff' : '#1b163a',
                         pointBorderWidth: 1.5,
-                        pointRadius: pointRadius,
-                        pointHoverRadius: 9
+                        pointRadius: semanas.map(s => selectedSemanas.includes(String(s)) ? 6.5 : 3.5),
+                        pointHoverRadius: 6.5
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { top: 28, bottom: 10, left: 10, right: 10 } },
+                    layout: { padding: { top: 26, bottom: 4, left: 6, right: 12 } },
                     onClick: (event, elements) => {
                         if (elements.length > 0) {
                             const idx = elements[0].index;
@@ -2234,28 +2243,27 @@ function renderHeaderEfficiencyZones() {
                             display: true,
                             color: labelColor,
                             align: 'top',
-                            offset: 6,
-                            font: { weight: 'bold', size: 10 },
+                            offset: 5,
+                            font: { weight: '700', size: 10 },
                             formatter: (val) => `${val}`
                         }
                     },
                     scales: {
-                        x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
-                        y: { suggestedMin: minVal - 3, suggestedMax: maxVal + 5, ticks: { color: tickColor }, grid: { display: false } }
+                        x: {
+                            border: { display: false },
+                            ticks: { color: tickColor, font: { size: 10 }, padding: 6 },
+                            grid: { display: false }
+                        },
+                        y: {
+                            border: { display: false },
+                            suggestedMin: minVal - 3,
+                            suggestedMax: maxVal + 5,
+                            ticks: { color: tickColor, font: { size: 10 }, padding: 8 },
+                            grid: { display: false }
+                        }
                     }
                 }
             });
-
-            if (lockedChartWeek !== null) {
-                const lockedIdx = semanas.findIndex(s => String(s) === String(lockedChartWeek));
-                if (lockedIdx > -1) {
-                    setTimeout(() => updateCustomTooltip(lockedIdx, true), 20);
-                } else {
-                    lockedChartWeek = null;
-                }
-            }
-        }
-
         function getInteractiveTableHTMLForMonth(monthVal) {
             let dataScope = filterList(activeTab === 'NPS' ? npsData : quartisData, monthVal);
             
