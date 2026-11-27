@@ -5,7 +5,7 @@ import { getPainelDataset } from "@/lib/painel-data.functions";
 const PAGE_SIZE = 1500;
 const MAX_CONCURRENT_REQUESTS = 4;
 const LOCAL_CACHE_KEY = "latam-painel-cache-v1";
-const LOCAL_CACHE_MAX_AGE_MS = 1000 * 60 * 60 * 12; // 12h
+const LOCAL_CACHE_MAX_AGE_MS = 1000 * 60 * 60 * 12;
 
 type DatasetTable = "nps_records" | "fcr_records" | "quartis_records";
 
@@ -141,24 +141,11 @@ function buildPayloadFromStore(currentStore: CachedStore) {
 }
 
 function hydrateStoreFromPersisted(raw: PersistedCachePayload): CachedStore {
-  const npsMap = new Map<string, Record<string, unknown>>();
-  for (const r of raw.npsRows) {
-    npsMap.set(String(r["row_key"]), r);
-  }
-  const fcrMap = new Map<string, Record<string, unknown>>();
-  for (const r of raw.fcrRows) {
-    fcrMap.set(String(r["row_key"]), r);
-  }
-  const quartisMap = new Map<string, Record<string, unknown>>();
-  for (const r of raw.quartisRows) {
-    quartisMap.set(String(r["row_key"]), r);
-  }
-
   return {
     filterOptions: raw.filterOptions ?? {},
-    npsMap,
-    fcrMap,
-    quartisMap,
+    npsMap: new Map(raw.npsRows.map((r) => [String(r["row_key"]), r])),
+    fcrMap: new Map(raw.fcrRows.map((r) => [String(r["row_key"]), r])),
+    quartisMap: new Map(raw.quartisRows.map((r) => [String(r["row_key"]), r])),
     versions: raw.versions ?? {},
     lastSyncAt: raw.lastSyncAt,
     usingLegacyFallback: false,
@@ -168,9 +155,9 @@ function hydrateStoreFromPersisted(raw: PersistedCachePayload): CachedStore {
 function readLocalCache(): CachedStore | null {
   if (typeof window === "undefined") return null;
   try {
-    const text = window.localStorage.getItem(LOCAL_CACHE_KEY);
-    if (!text) return null;
-    const parsed = JSON.parse(text) as PersistedCachePayload;
+    const rawText = window.localStorage.getItem(LOCAL_CACHE_KEY);
+    if (!rawText) return null;
+    const parsed = JSON.parse(rawText) as PersistedCachePayload;
     if (!parsed || Date.now() - parsed.savedAt > LOCAL_CACHE_MAX_AGE_MS) {
       return null;
     }
@@ -197,7 +184,7 @@ function writeLocalCache(currentStore: CachedStore): void {
     };
     window.localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(payload));
   } catch {
-    // Se exceder cota do localStorage em algum navegador, mantém em memória sem falhar
+    // Se exceder a cota do localStorage, mantém apenas em memória sem falhar
   }
 }
 
@@ -279,14 +266,12 @@ async function fetchAllRowsFast(
   const columns = TABLE_SELECT_COLUMNS[table];
   const allRows: Record<string, unknown>[] = [];
 
-  // Primeira página define se há mais dados sem exigir COUNT(*) pesado
   const firstPage = await fetchPageWithRetry(table, columns, 0, PAGE_SIZE - 1, sinceIso);
   allRows.push(...firstPage);
   if (firstPage.length < PAGE_SIZE) {
     return allRows;
   }
 
-  // Busca em ondas controladas até receber uma página menor que PAGE_SIZE
   let pageIdx = 1;
   while (true) {
     const batchIndexes = Array.from({ length: MAX_CONCURRENT_REQUESTS }, (_, i) => pageIdx + i);
@@ -399,30 +384,27 @@ export async function loadPainelData() {
         throw new Error("FORBIDDEN_EMAIL_DOMAIN");
       }
 
-      // 1. Tenta hidratar do cache local antes de baixar tudo novamente
+      const remoteVersions = await fetchRemoteVersions();
       const cached = readLocalCache();
       if (cached) {
-        const remoteVersions = await fetchRemoteVersions();
-        const hasVersionMeta = Object.keys(remoteVersions).length > 0;
+        const keys = ["npsData", "fcrData", "quartisData", "filterOptions"] as const;
         const isUpToDate =
-          !hasVersionMeta ||
-          (["npsData", "fcrData", "quartisData", "filterOptions"] as const).every(
-            (ds) => !remoteVersions[ds] || remoteVersions[ds] === cached.versions[ds],
-          );
+          Object.keys(remoteVersions).length === 0 ||
+          keys.every((k) => !remoteVersions[k] || remoteVersions[k] === cached.versions[k]);
 
         if (isUpToDate) {
-          store = cached;
+          store = { ...cached, versions: remoteVersions };
           return buildPayloadFromStore(store);
         }
       }
 
       const syncStartedAt = new Date(Date.now() - 5000).toISOString();
-      const [remoteVersions, optionsRes] = await Promise.all([
-        fetchRemoteVersions(),
-        supabase.from("painel_filter_options").select("options").eq("id", 1).maybeSingle(),
-      ]);
+      const optionsRes = await supabase
+        .from("painel_filter_options")
+        .select("options")
+        .eq("id", 1)
+        .maybeSingle();
 
-      // Carrega tabelas em sequência curta com concorrência interna controlada (evita saturar Free Tier)
       const rawNps = await fetchAllRowsFast("nps_records");
       const rawFcr = await fetchAllRowsFast("fcr_records");
       const rawQuartis = await fetchAllRowsFast("quartis_records");
@@ -528,4 +510,3 @@ export async function syncPainelDataIncremental(meta?: {
   writeLocalCache(store);
   return buildPayloadFromStore(store);
 }
-
