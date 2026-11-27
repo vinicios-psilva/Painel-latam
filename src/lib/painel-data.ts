@@ -1,9 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import { readCachedDataset, writeCachedDataset } from "@/lib/painel-cache";
-import fcrFallback from "@/server/painel-data/fcrData.json";
-import filterOptionsFallback from "@/server/painel-data/filterOptions.json";
-import npsFallback from "@/server/painel-data/npsData.json";
-import quartisFallback from "@/server/painel-data/quartisData.json";
 
 export type NpsRow = {
   mes: string;
@@ -105,6 +101,23 @@ export type PainelDataPayload = {
   quartisData: QuartisRow[];
   filterOptions: FilterOptions;
   versions?: Record<string, string>;
+};
+
+const EMPTY_FILTER_OPTIONS: FilterOptions = {
+  mes: [],
+  semana: [],
+  supervisor: [],
+  agente_filtro: [],
+  sag: [],
+  tipo: [],
+  estado: [],
+  site: [],
+  modelo: [],
+  canal: [],
+  turno: [],
+  canalContato: [],
+  safra: [],
+  estadoChamada: [],
 };
 
 const PAGE_SIZE = 1000;
@@ -284,9 +297,7 @@ export async function loadPainelData(): Promise<PainelDataPayload> {
         .eq("id", 1)
         .maybeSingle();
 
-      filterOptions =
-        (optRow?.options as FilterOptions | undefined) ??
-        (filterOptionsFallback as unknown as FilterOptions);
+      filterOptions = (optRow?.options as FilterOptions | undefined) ?? EMPTY_FILTER_OPTIONS;
 
       if (optRow?.options) {
         await writeCachedDataset("filterOptions", optVer, filterOptions);
@@ -329,28 +340,19 @@ export async function loadPainelData(): Promise<PainelDataPayload> {
     ]);
 
     return {
-      npsData:
-        npsRaw.length > 0
-          ? mapNpsRows(npsRaw)
-          : (npsFallback as unknown as NpsRow[]),
-      fcrData:
-        fcrRaw.length > 0
-          ? mapFcrRows(fcrRaw)
-          : (fcrFallback as unknown as FcrRow[]),
-      quartisData:
-        quartisRaw.length > 0
-          ? mapQuartisRows(quartisRaw)
-          : (quartisFallback as unknown as QuartisRow[]),
+      npsData: mapNpsRows(npsRaw),
+      fcrData: mapFcrRows(fcrRaw),
+      quartisData: mapQuartisRows(quartisRaw),
       filterOptions,
       versions,
     };
   } catch (err) {
-    console.warn("[painel-data] Usando fallback local:", err);
+    console.warn("[painel-data] Erro ao carregar dados do Supabase:", err);
     return {
-      npsData: npsFallback as unknown as NpsRow[],
-      fcrData: fcrFallback as unknown as FcrRow[],
-      quartisData: quartisFallback as unknown as QuartisRow[],
-      filterOptions: filterOptionsFallback as unknown as FilterOptions,
+      npsData: [],
+      fcrData: [],
+      quartisData: [],
+      filterOptions: EMPTY_FILTER_OPTIONS,
     };
   }
 }
