@@ -64,16 +64,16 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* ==================== TEMA DARK (LATAM Night Indigo + Coral — Infinito Sem Bordas) ==================== */
+/* ==================== TEMA DARK (LATAM Night Indigo + Coral) ==================== */
 :root,
 :root.dark {
   --radius: 0.75rem;
   --app-base: oklch(0.13 0.07 278);
-  --background: oklch(0.15 0.08 278 / 0.35);
+  --background: oklch(0.15 0.08 278 / 0.56);
   --foreground: oklch(0.97 0.01 285);
-  --card: oklch(0.19 0.085 278 / 0.42);
+  --card: oklch(0.19 0.085 278 / 0.58);
   --card-foreground: oklch(0.97 0.01 285);
-  --popover: oklch(0.16 0.08 278 / 0.88);
+  --popover: oklch(0.16 0.08 278 / 0.90);
   --popover-foreground: oklch(0.97 0.01 285);
   --primary: oklch(0.606 0.235 15.8);
   --primary-strong: oklch(0.54 0.22 16);
@@ -81,20 +81,20 @@
   --primary-foreground: oklch(0.99 0 0);
   --brand-indigo: oklch(0.295 0.189 272.7);
   --brand-violet: oklch(0.586 0.232 280.9);
-  --secondary: oklch(1 0 0 / 0.06);
+  --secondary: oklch(1 0 0 / 0.08);
   --secondary-foreground: oklch(0.97 0.01 285);
-  --surface-hover: oklch(1 0 0 / 0.11);
-  --surface-deep: oklch(0.14 0.06 278 / 0.45);
+  --surface-hover: oklch(1 0 0 / 0.13);
+  --surface-deep: oklch(0.12 0.06 278 / 0.65);
   --success: oklch(0.8 0.15 160);
   --highlight: oklch(0.87 0.07 300);
-  --muted: oklch(1 0 0 / 0.05);
+  --muted: oklch(1 0 0 / 0.06);
   --muted-foreground: oklch(0.82 0.03 285);
-  --accent: oklch(1 0 0 / 0.08);
+  --accent: oklch(1 0 0 / 0.1);
   --accent-foreground: oklch(0.97 0.01 285);
   --destructive: oklch(0.68 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(1 0 0 / 0.06);
-  --input: oklch(1 0 0 / 0.10);
+  --border: oklch(1 0 0 / 0.15);
+  --input: oklch(1 0 0 / 0.19);
   --ring: oklch(0.606 0.235 15.8);
   --print-background: oklch(1 0 0);
   --print-foreground: oklch(0.2 0 0);
@@ -104,36 +104,36 @@
   --chart-3: oklch(0.8 0.15 160);
   --chart-4: oklch(0.8 0.15 80);
   --chart-5: oklch(0.87 0.07 300);
-  --sidebar: oklch(0.17 0.085 278 / 0.52);
+  --sidebar: oklch(0.17 0.085 278 / 0.72);
   --sidebar-foreground: oklch(0.97 0.01 285);
   --sidebar-primary: oklch(0.606 0.235 15.8);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(1 0 0 / 0.08);
   --sidebar-accent-foreground: oklch(0.97 0.01 285);
-  --sidebar-border: transparent;
+  --sidebar-border: oklch(1 0 0 / 0.15);
   --sidebar-ring: oklch(0.606 0.235 15.8);
 
   --wallpaper-overlay:
-    radial-gradient(1000px 600px at 90% -5%, oklch(0.606 0.235 15.8 / 0.18), transparent 60%),
-    radial-gradient(900px 620px at -10% 20%, oklch(0.383 0.221 273.6 / 0.36), transparent 65%),
+    radial-gradient(1000px 600px at 90% -5%, oklch(0.606 0.235 15.8 / 0.22), transparent 60%),
+    radial-gradient(900px 620px at -10% 20%, oklch(0.383 0.221 273.6 / 0.42), transparent 65%),
     linear-gradient(180deg, oklch(0.14 0.08 278 / 0.62), oklch(0.11 0.06 280 / 0.72));
   --gradient-brand: linear-gradient(135deg, oklch(0.606 0.235 15.8), oklch(0.684 0.212 10));
   --gradient-text: linear-gradient(90deg, oklch(0.84 0.11 10), oklch(0.8 0.13 300));
   --gradient-hero-fade: linear-gradient(90deg, oklch(0.12 0.07 278 / 0.88) 0%, oklch(0.12 0.07 278 / 0.58) 45%, oklch(0.12 0.07 278 / 0.12) 100%);
-  --shadow-glass: 0 12px 32px -18px oklch(0.04 0.05 278 / 0.55);
-  --shadow-brand: 0 10px 26px -10px oklch(0.606 0.235 15.8 / 0.55);
+  --shadow-glass: 0 18px 44px -20px oklch(0.04 0.05 278 / 0.85), inset 0 1px 0 oklch(1 0 0 / 0.14);
+  --shadow-brand: 0 10px 26px -10px oklch(0.606 0.235 15.8 / 0.65);
   --ease-smooth: cubic-bezier(0.22, 0.7, 0.2, 1);
 }
 
-/* ==================== TEMA LIGHT (LATAM Daylight Frost — Infinito Sem Bordas) ==================== */
+/* ==================== TEMA LIGHT (LATAM Daylight Frost + Indigo + Coral) ==================== */
 :root.light {
   --radius: 0.75rem;
-  --app-base: oklch(0.95 0.012 275);
-  --background: oklch(0.97 0.008 275 / 0.55);
+  --app-base: oklch(0.94 0.015 275);
+  --background: oklch(0.97 0.008 275 / 0.76);
   --foreground: oklch(0.18 0.065 275);
-  --card: oklch(0.99 0.005 275 / 0.68);
+  --card: oklch(0.99 0.005 275 / 0.84);
   --card-foreground: oklch(0.18 0.065 275);
-  --popover: oklch(0.995 0.004 275 / 0.94);
+  --popover: oklch(0.995 0.004 275 / 0.96);
   --popover-foreground: oklch(0.18 0.065 275);
   --primary: oklch(0.55 0.235 15.8);
   --primary-strong: oklch(0.48 0.22 16);
@@ -141,39 +141,39 @@
   --primary-foreground: oklch(0.99 0 0);
   --brand-indigo: oklch(0.28 0.19 273);
   --brand-violet: oklch(0.46 0.21 280.9);
-  --secondary: oklch(0.24 0.08 275 / 0.06);
+  --secondary: oklch(0.24 0.08 275 / 0.08);
   --secondary-foreground: oklch(0.20 0.06 275);
-  --surface-hover: oklch(0.24 0.08 275 / 0.11);
-  --surface-deep: oklch(0.985 0.006 275 / 0.72);
+  --surface-hover: oklch(0.24 0.08 275 / 0.14);
+  --surface-deep: oklch(0.985 0.006 275 / 0.88);
   --success: oklch(0.44 0.16 158);
   --highlight: oklch(0.44 0.18 295);
-  --muted: oklch(0.24 0.08 275 / 0.05);
+  --muted: oklch(0.24 0.08 275 / 0.07);
   --muted-foreground: oklch(0.36 0.05 275);
-  --accent: oklch(0.24 0.08 275 / 0.08);
+  --accent: oklch(0.24 0.08 275 / 0.10);
   --accent-foreground: oklch(0.18 0.065 275);
   --destructive: oklch(0.52 0.22 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.25 0.07 275 / 0.08);
-  --input: oklch(0.25 0.07 275 / 0.12);
+  --border: oklch(0.25 0.07 275 / 0.18);
+  --input: oklch(0.25 0.07 275 / 0.22);
   --ring: oklch(0.55 0.235 15.8);
-  --sidebar: oklch(0.99 0.005 275 / 0.72);
+  --sidebar: oklch(0.99 0.005 275 / 0.88);
   --sidebar-foreground: oklch(0.18 0.065 275);
   --sidebar-primary: oklch(0.55 0.235 15.8);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.24 0.08 275 / 0.08);
   --sidebar-accent-foreground: oklch(0.18 0.065 275);
-  --sidebar-border: transparent;
+  --sidebar-border: oklch(0.25 0.07 275 / 0.18);
   --sidebar-ring: oklch(0.55 0.235 15.8);
 
   --wallpaper-overlay:
-    radial-gradient(1000px 600px at 90% -5%, oklch(0.606 0.235 15.8 / 0.08), transparent 60%),
-    radial-gradient(900px 620px at -10% 20%, oklch(0.383 0.221 273.6 / 0.11), transparent 65%),
-    linear-gradient(180deg, oklch(0.96 0.010 275 / 0.72), oklch(0.94 0.014 278 / 0.80));
+    radial-gradient(1000px 600px at 90% -5%, oklch(0.606 0.235 15.8 / 0.10), transparent 60%),
+    radial-gradient(900px 620px at -10% 20%, oklch(0.383 0.221 273.6 / 0.14), transparent 65%),
+    linear-gradient(180deg, oklch(0.95 0.012 275 / 0.72), oklch(0.92 0.016 278 / 0.80));
   --gradient-brand: linear-gradient(135deg, oklch(0.55 0.235 15.8), oklch(0.62 0.212 10));
   --gradient-text: linear-gradient(90deg, oklch(0.53 0.23 15.8), oklch(0.40 0.20 278));
   --gradient-hero-fade: linear-gradient(90deg, oklch(0.96 0.01 278 / 0.90) 0%, oklch(0.96 0.01 278 / 0.62) 45%, oklch(0.96 0.01 278 / 0.16) 100%);
-  --shadow-glass: 0 10px 28px -16px oklch(0.22 0.08 275 / 0.12);
-  --shadow-brand: 0 10px 24px -10px oklch(0.55 0.235 15.8 / 0.40);
+  --shadow-glass: 0 14px 36px -16px oklch(0.22 0.08 275 / 0.18), inset 0 1px 0 oklch(1 0 0 / 0.9);
+  --shadow-brand: 0 10px 24px -10px oklch(0.55 0.235 15.8 / 0.45);
 }
 
 @layer base {
@@ -194,366 +194,4 @@
   }
 
   h1, h2, h3 {
-    font-family: var(--font-display);
-  }
-
-  button, a, input, select, textarea, label, tr, td, [role="button"] {
-    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
-    transition-duration: 200ms;
-    transition-timing-function: var(--ease-smooth);
-  }
-
-  select option {
-    background-color: var(--app-base);
-    color: var(--foreground);
-  }
-}
-
-/* ---------- Camada Global de Wallpaper (Avião LATAM + Blur Sutil) ---------- */
-.app-wallpaper {
-  position: fixed;
-  inset: 0;
-  z-index: -20;
-  pointer-events: none;
-  overflow: hidden;
-  transform: translateZ(0);
-}
-
-.app-wallpaper-tint {
-  position: absolute;
-  inset: 0;
-  background: var(--wallpaper-overlay);
-}
-
-/* ---------- Animação de Onda Líquida do Menu ---------- */
-@keyframes wave-stretch-out {
-  0% { transform: scaleX(0.2) translateX(-4px); opacity: 0.4; }
-  45% { transform: scaleX(1.35) translateX(4px); opacity: 0.95; }
-  100% { transform: scaleX(0.1) translateX(0); opacity: 0; }
-}
-
-@keyframes wave-stretch-in {
-  0% { transform: scaleX(0.2) translateX(4px); opacity: 0.4; }
-  45% { transform: scaleX(1.35) translateX(-4px); opacity: 0.95; }
-  100% { transform: scaleX(0.1) translateX(0); opacity: 0; }
-}
-
-@keyframes sidebar-reveal {
-  from { opacity: 0; transform: translateX(-6px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes sidebar-flyout {
-  from { opacity: 0; transform: translateX(-6px) scale(0.97); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
-}
-
-.animate-wave-out {
-  transform-origin: left center;
-  animation: wave-stretch-out 440ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
-}
-
-.animate-wave-in {
-  transform-origin: right center;
-  animation: wave-stretch-in 440ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
-}
-
-.sidebar-content-reveal {
-  animation: sidebar-reveal 260ms var(--ease-smooth) both;
-}
-
-.sidebar-flyout-enter {
-  animation: sidebar-flyout 180ms var(--ease-smooth) both;
-}
-
-/* ---------- Blocos Glassmorphism Infinitos (Sem Bordas) ---------- */
-@utility glass-panel {
-  background: var(--card);
-  border: none;
-  border-radius: 1.125rem;
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-}
-
-@utility glass-strong {
-  background: var(--popover);
-  border: none;
-  border-radius: 1.125rem;
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
-}
-
-@utility btn-brand {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.625rem;
-  background: var(--gradient-brand);
-  color: var(--primary-foreground);
-  font-weight: 800;
-  box-shadow: var(--shadow-brand);
-  &:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.07);
-  }
-  &:active {
-    transform: translateY(0);
-  }
-}
-
-@utility btn-ghost-glass {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.625rem;
-  border: none;
-  background: var(--secondary);
-  color: var(--foreground);
-  font-weight: 700;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  &:hover {
-    background: var(--surface-hover);
-  }
-}
-
-@utility text-gradient-brand {
-  background: var(--gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-@utility eyebrow {
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--primary-soft);
-}
-
-@utility stat-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 0.9rem;
-  border-radius: 0.875rem;
-  border: none;
-  background: var(--surface-deep);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-@utility field-label {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-@utility field-input {
-  width: 100%;
-  border-radius: 0.625rem;
-  border: none;
-  background: var(--surface-deep);
-  color: var(--foreground);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.75rem;
-  outline: none;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  &:focus {
-    box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 35%, transparent);
-  }
-  &::placeholder {
-    color: var(--muted-foreground);
-  }
-}
-
-@utility hero-fade {
-  background: var(--gradient-hero-fade);
-}
-
-/* ---------- Dashboard engine & Z-Index ---------- */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: color-mix(in oklch, var(--primary) 65%, transparent); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: var(--primary); }
-
-.transition-max-h {
-  transition: max-height 0.4s var(--ease-smooth), opacity 0.3s var(--ease-smooth), margin 0.25s var(--ease-smooth);
-}
-
-#painel-root main > header {
-  position: relative;
-  z-index: 30;
-}
-
-#filters-panel {
-  position: relative;
-  z-index: 40;
-}
-
-#filters-panel ~ section {
-  position: relative;
-  z-index: 10;
-}
-
-[id^="dropdown-"], #comp-month-dropdown, #enhanced-export-menu {
-  background: var(--popover) !important;
-  backdrop-filter: blur(22px) saturate(155%);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
-  border-radius: 0.75rem !important;
-  animation: painel-pop 160ms var(--ease-smooth);
-  z-index: 90 !important;
-}
-
-#main-content-area > *, #insights-content-wrapper > *, #breadcrumb-container {
-  animation: painel-enter 320ms var(--ease-smooth) both;
-}
-
-.collapsible {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 0.35s var(--ease-smooth), opacity 0.25s var(--ease-smooth);
-}
-.collapsible > div { min-height: 0; overflow: visible; }
-.collapsible.is-collapsed { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
-.collapsible.is-collapsed > div { overflow: hidden; }
-
-/* Adaptação de contraste para elementos internos do motor legado no Modo Light */
-:root.light #painel-root .text-white {
-  color: var(--foreground) !important;
-}
-:root.light #painel-root .text-amber-200 {
-  color: oklch(0.48 0.16 65) !important;
-}
-:root.light #painel-root .text-red-300 {
-  color: oklch(0.50 0.20 25) !important;
-}
-
-@keyframes painel-enter {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes painel-pop {
-  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes painel-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
-  }
-}
-
-.painel-spinner {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 9999px;
-  border: 3px solid var(--border);
-  border-top-color: var(--primary);
-  animation: painel-spin 0.8s linear infinite;
-}
-
-.enhanced-muted { font-size: 10px; color: var(--muted-foreground); line-height: 1.45; }
-.enhanced-card {
-  background: var(--surface-deep);
-  border: none;
-  border-radius: 1rem;
-  padding: 14px;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-.enhanced-card h3 { font-size: 12px; font-weight: 800; color: var(--foreground); margin-bottom: 8px; }
-.enhanced-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-.enhanced-table th, .enhanced-table td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
-.enhanced-table th { color: var(--muted-foreground); text-transform: uppercase; font-size: 9px; }
-.enhanced-toolbar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
-.enhanced-chip { border: none; border-radius: 0.5rem; padding: 4px 10px; font-size: 10px; font-weight: 700; color: var(--muted-foreground); background: var(--secondary); }
-.enhanced-chip.active { background: var(--primary); color: var(--primary-foreground); }
-.enhanced-btn {
-  border: none;
-  border-radius: 0.625rem;
-  padding: 0.55rem 0.85rem;
-  background: var(--secondary);
-  color: var(--foreground);
-  font-size: 0.7rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-.enhanced-btn:hover { background: var(--surface-hover); }
-#enhanced-export-menu {
-  position: absolute; right: 0; top: 44px; z-index: 80;
-  border: none; border-radius: 0.75rem;
-  padding: 8px; min-width: 240px;
-  box-shadow: var(--shadow-glass);
-}
-#enhanced-export-menu button { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 0.5rem; color: var(--foreground); font-size: 11px; }
-#enhanced-export-menu button:hover { background: color-mix(in oklch, var(--primary) 18%, transparent); }
-
-@media print {
-  @page { size: A4 landscape; margin: 12mm; }
-  body { background: var(--print-background) !important; color: var(--print-foreground) !important; }
-  .app-wallpaper, nav, aside, #enhanced-export-root, #enhanced-export-button, #btn-toggle-insights, .enhanced-btn, #filters-panel { display: none !important; }
-  main { width: 100% !important; padding-left: 0 !important; }
-  #main-content-area { overflow: visible !important; }
-  .glass-panel, .enhanced-card { break-inside: avoid; background: var(--print-background) !important; color: var(--print-foreground) !important; border: 1px solid var(--print-border) !important; box-shadow: none !important; backdrop-filter: none !important; }
-  .enhanced-card h3, .enhanced-table td, .enhanced-table th { color: var(--print-foreground) !important; }
-}
-
-#painel-root .hidden { display: none !important; }
-
-:root {
-  --google-bg: #131314;
-  --google-border: #8e918f;
-  --google-text: #e3e3e3;
-}
-
-@utility btn-google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 12px;
-  height: 44px;
-  border-radius: 0.625rem;
-  background: var(--google-bg);
-  border: 1px solid var(--google-border);
-  color: var(--google-text);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  &:hover {
-    filter: brightness(1.15);
-  }
-}
-
-/* ---------- Responsividade Fluida com Menu Retrátil ---------- */
-#painel-root,
-#painel-root main,
-#filters-panel,
-#main-content-area {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-#main-content-area canvas {
-  max-width: 100% !important;
-}
-
-#insights-cascade-container.max-h-0 { margin-bottom: -1.25rem; border-width: 0; }
+    font-family: var(--

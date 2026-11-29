@@ -670,7 +670,12 @@ function AnalisesPage() {
       <div className="flex flex-col gap-5 min-w-0">
         <header className="glass-panel flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-row xl:items-center">
           <div>
-            <span className="eyebrow">Qualidade LATAM · Monitoria</span>
+            <span className="eyebrow">
+              Qualidade <span className="text-latam-gradient">LATAM</span> ·{" "}
+              <span className="font-normal normal-case tracking-normal text-muted-foreground">
+                konecta · feel the pulse
+              </span>
+            </span>
             <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-foreground">
               <ClipboardCheck className="h-6 w-6 text-primary" />
               <span>

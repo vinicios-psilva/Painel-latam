@@ -454,7 +454,7 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
               </div>
 
               <div className="mt-2.5 text-right text-[11px] text-[#777777]">
-                Qualidade · Uso interno
+                Qualidade LATAM · konecta · feel the pulse · Uso interno
               </div>
             </div>
           </div>

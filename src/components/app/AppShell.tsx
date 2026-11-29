@@ -131,7 +131,7 @@ export function AppShell({
           isExpanded ? "w-[264px]" : "w-[84px]",
         )}
       >
-        <div>
+        <div className="glass-strong relative flex h-full w-full flex-col rounded-2xl border border-border shadow-[var(--shadow-glass)]">
           <button
             type="button"
             onClick={toggleSidebar}
@@ -175,7 +175,7 @@ export function AppShell({
 
       {/* Barra Superior Mobile */}
       <div className="lg:hidden sticky top-0 z-40 w-full px-3 pt-3">
-        <div>
+        <div className="glass-panel flex items-center justify-between rounded-2xl px-3 py-2.5">
           <BrandMark />
           <div className="flex items-center gap-2">
             <button
@@ -700,7 +700,13 @@ function SidebarNavigation({
         </Link>
       </nav>
 
-      {/* Rodapé: Alternador de Tema */}
+      {/* Rodapé: Assinatura Konecta feel the pulse + Alternador de Tema */}
+        {isExpanded && (
+          <div className="mb-2 px-5 text-[10px] text-muted-foreground">
+            <span className="font-display font-bold text-foreground/85">konecta</span>{" "}
+            <span>· feel the pulse</span>
+          </div>
+        )}
       <div className="mt-4 border-t border-border/80 pt-3">
         <button
           type="button"
