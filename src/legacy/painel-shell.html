@@ -120,7 +120,7 @@
                     <i class="fa-solid fa-brain text-primary-soft"></i>
                     <span>Hub de Inteligência Operacional — <span id="insight-tab-indicator" class="text-gradient-brand">NPS</span></span>
                 </div>
-                <button onclick="toggleInsightsAccordion()" class="btn-ghost-glass text-xs px-3 py-1.5">
+                <button type="button" onclick="toggleInsightsAccordion()" class="btn-ghost-glass text-xs px-3 py-1.5">
                     <i class="fa-solid fa-angle-up"></i> Recolher
                 </button>
             </div>
@@ -139,10 +139,15 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="clearAllFilters()" class="btn-ghost-glass text-[11px] px-3.5 py-1.5 hover:border-primary/40">
+                    <button type="button" onclick="clearAllFilters()" class="btn-ghost-glass text-[11px] px-3.5 py-1.5 hover:border-primary/40">
                         <i class="fa-solid fa-rotate-left text-[10px] text-primary"></i> Limpar
                     </button>
-                    <button onclick="var b=document.getElementById('filters-body');b.classList.toggle('is-collapsed');this.querySelector('i').classList.toggle('rotate-180')" class="btn-ghost-glass text-[11px] px-3 py-1.5" aria-label="Mostrar ou ocultar filtros">
+                    <button
+                        type="button"
+                        onclick="(function(btn){ var b = document.getElementById('filters-body'); if (!b) return; var collapsed = b.classList.toggle('is-collapsed'); var ic = btn.querySelector('i'); if (ic) { if (collapsed) ic.classList.add('rotate-180'); else ic.classList.remove('rotate-180'); } })(this)"
+                        class="btn-ghost-glass text-[11px] px-3 py-1.5"
+                        aria-label="Mostrar ou ocultar filtros"
+                    >
                         <i class="fa-solid fa-chevron-up text-[10px] transition-transform duration-300"></i>
                     </button>
                 </div>
@@ -192,13 +197,13 @@
             </div>
         </section>
 
-        <section class="glass-panel p-4 md:p-6 flex-1 flex flex-col gap-4 min-w-0">
+        <section class="glass-panel p-4 md:p-6 flex-1 flex flex-col gap-4 min-w-0 relative z-10">
             <div class="flex flex-wrap items-center gap-2 pb-3">
-                <button id="btn-back-panel" onclick="goBackPanel()" class="hidden btn-ghost-glass text-xs px-3.5 py-2">
+                <button id="btn-back-panel" type="button" onclick="goBackPanel()" class="hidden btn-ghost-glass text-xs px-3.5 py-2">
                     <i class="fa-solid fa-arrow-left text-[10px]"></i> Voltar
                 </button>
                 <div id="breadcrumb-container" class="flex items-center gap-2 text-xs font-bold bg-surface-deep px-3.5 py-2 rounded-xl"></div>
-                <button id="btn-clear-sort" onclick="clearSortRules()" class="hidden bg-red-500/10 hover:bg-red-500/20 text-red-300 text-xs px-3 py-2 rounded-xl font-bold inline-flex items-center gap-1">
+                <button id="btn-clear-sort" type="button" onclick="clearSortRules()" class="hidden bg-red-500/10 hover:bg-red-500/20 text-red-300 text-xs px-3 py-2 rounded-xl font-bold inline-flex items-center gap-1">
                     <i class="fa-solid fa-arrow-down-short-wide text-[10px]"></i> Limpar classificação
                 </button>
             </div>
@@ -214,24 +219,24 @@
                 <h3 class="text-base font-bold text-foreground flex items-center gap-2">
                     <i class="fa-solid fa-layer-group text-primary-soft"></i> SAG: <span id="modal-sag-title" class="text-gradient-brand"></span>
                 </h3>
-                <button onclick="closeSagModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" onclick="closeSagModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="flex flex-col gap-2">
-                <button onclick="actionOpenSupervisors()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                <button type="button" onclick="actionOpenSupervisors()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
                     <div>
                         <div class="text-foreground">Ver supervisores da SAG</div>
                         <div class="text-[10px] text-muted-foreground font-normal">Lista os supervisores vinculados a esta SAG</div>
                     </div>
                     <i class="fa-solid fa-chevron-right text-muted-foreground group-hover:text-primary-soft"></i>
                 </button>
-                <button onclick="actionOpenAgentesGeral()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                <button type="button" onclick="actionOpenAgentesGeral()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
                     <div>
                         <div class="text-foreground">Ver agentes geral</div>
                         <div class="text-[10px] text-muted-foreground font-normal">Abre todos os agentes diretos desta SAG</div>
                     </div>
                     <i class="fa-solid fa-chevron-right text-muted-foreground group-hover:text-primary-soft"></i>
                 </button>
-                <button onclick="actionOpenComparativo()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                <button type="button" onclick="actionOpenComparativo()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
                     <div>
                         <div class="text-foreground">Abrir comparativo lado a lado</div>
                         <div class="text-[10px] text-muted-foreground font-normal">Compara a performance entre períodos da SAG</div>
@@ -248,17 +253,17 @@
                 <h3 class="text-base font-bold text-foreground flex items-center gap-2">
                     <i class="fa-solid fa-user-tie text-primary-soft"></i> Supervisor: <span id="modal-sup-title" class="text-gradient-brand"></span>
                 </h3>
-                <button onclick="closeSupervisorModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" onclick="closeSupervisorModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="flex flex-col gap-2">
-                <button onclick="actionOpenAgentesSupervisor()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                <button type="button" onclick="actionOpenAgentesSupervisor()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
                     <div>
                         <div class="text-foreground">Ver agentes da equipe</div>
                         <div class="text-[10px] text-muted-foreground font-normal">Lista todos os agentes sob gestão deste supervisor</div>
                     </div>
                     <i class="fa-solid fa-chevron-right text-muted-foreground group-hover:text-primary-soft"></i>
                 </button>
-                <button onclick="actionOpenComparativoEquipe()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                <button type="button" onclick="actionOpenComparativoEquipe()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
                     <div>
                         <div class="text-foreground">Comparativo da equipe (agentes)</div>
                         <div class="text-[10px] text-muted-foreground font-normal">Compara a performance dos agentes desta equipe entre períodos</div>
@@ -275,17 +280,17 @@
                 <h3 class="text-base font-bold text-foreground flex items-center gap-2">
                     <i class="fa-solid fa-user-gear text-primary-soft"></i> Agente: <span id="modal-agent-title" class="text-gradient-brand"></span>
                 </h3>
-                <button onclick="closeAgentModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" onclick="closeAgentModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="flex flex-col gap-2">
-                <button onclick="actionToggleExpandAgent()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                <button type="button" onclick="actionToggleExpandAgent()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
                     <div>
                         <div class="text-foreground">Ver quartis por KPI (em cascata)</div>
                         <div class="text-[10px] text-muted-foreground font-normal">Abre detalhamento de Corte, Rechamada, Transf. e NPS</div>
                     </div>
                     <i class="fa-solid fa-layer-group text-muted-foreground group-hover:text-primary-soft"></i>
                 </button>
-                <button onclick="actionOpenComparativoAgente()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                <button type="button" onclick="actionOpenComparativoAgente()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
                     <div>
                         <div class="text-foreground">Comparativo temporal do agente</div>
                         <div class="text-[10px] text-muted-foreground font-normal">Compara a evolução do próprio agente mês a mês</div>
