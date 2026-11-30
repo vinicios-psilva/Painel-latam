@@ -48,6 +48,19 @@ const filterLabels = {
     modelo: 'Modelo de Trabalho', canal: 'Canal', turno: 'Turno', canalContato: 'Canal de contato', sag: 'SAG', tipo: 'Tipo', safra: 'Safra', estadoChamada: 'Estado da Última Chamada'
 };
 
+function toggleFiltersBody(btn) {
+    const body = document.getElementById('filters-body');
+    if (!body) return;
+    const isNowCollapsed = body.classList.toggle('is-collapsed');
+    if (btn) {
+        btn.setAttribute('aria-expanded', String(!isNowCollapsed));
+        const icon = btn.querySelector('i');
+        if (icon) {
+            icon.classList.toggle('rotate-180', isNowCollapsed);
+        }
+    }
+}
+
 function applyPreFilter(presetKey) {
     if (activePreFilter === presetKey) {
         activePreFilter = null;
@@ -956,7 +969,7 @@ function renderBreadcrumb() {
         } else if (currentView === 'SUPERVISORES') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISORES: ${targetSag}</span>`;
         } else if (currentView === 'AGENTES_GERAL') {
-            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`);
+            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`;
         } else if (currentView === 'AGENTE_SINGLE') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISOR: ${selectedSup}</span>`;
         }
