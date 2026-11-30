@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 
 import shellHtml from "@/legacy/painel-shell.html?raw";
 import engineCode from "@/legacy/painel-engine.js?raw";
 import { PainelSkeletonScreen } from "@/components/ui/skeleton";
-import { loadPainelData, syncPainelDataIncremental } from "@/lib/painel-data";
+import {
+  loadPainelData,
+  syncPainelDataIncremental,
+  type PainelDataPayload,
+} from "@/lib/painel-data";
 import { isPainelTab, type PainelTab } from "@/lib/painel-tabs";
 import { canUseFilters, type AppRole } from "@/lib/access";
 import { supabase } from "@/integrations/supabase/client";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 
 type LegacyWindow = Window & {
-  __PAINEL_DATA__?: unknown;
+  __PAINEL_DATA__?: PainelDataPayload;
   __PAINEL_ENGINE_LOADED__?: boolean;
   __USER_ROLE__?: AppRole | null;
   __CAN_USE_FILTERS__?: boolean;
@@ -31,6 +35,7 @@ type LegacyWindow = Window & {
 };
 
 let bootPromise: Promise<"fresh" | "reused"> | null = null;
+let lastAppliedTab: PainelTab | null = null;
 
 const SHELL_MARKUP = { __html: shellHtml };
 
@@ -121,7 +126,9 @@ function attachDebouncedSearch() {
 
 async function bootEngine(): Promise<"fresh" | "reused"> {
   const w = window as LegacyWindow;
-  if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__) return "reused";
+  if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__ && document.getElementById("painel-engine")) {
+    return "reused";
+  }
 
   const [data, chartMod, labelsMod] = await Promise.all([
     loadPainelData(),
@@ -148,6 +155,8 @@ async function bootEngine(): Promise<"fresh" | "reused"> {
 }
 
 export function selectPainelTab(tab: PainelTab) {
+  if (lastAppliedTab === tab) return;
+  lastAppliedTab = tab;
   (window as LegacyWindow).changeTab?.(tab);
 }
 
@@ -164,6 +173,29 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  const runEngineInit = useCallback(
+    (mode: "fresh" | "reused") => {
+      const w = window as LegacyWindow;
+      w.__USER_ROLE__ = userRole;
+      w.__CAN_USE_FILTERS__ = allowFilters;
+
+      if (mode === "reused" || !document.getElementById("enhanced-export-button")) {
+        w.__enhancedInit?.();
+      }
+      w.init?.();
+      attachDebouncedSearch();
+      applyAllFiltersAccess(allowFilters);
+
+      const targetTab: PainelTab = initialTab ?? "NPS";
+      lastAppliedTab = targetTab;
+      if (targetTab !== "NPS") {
+        w.changeTab?.(targetTab);
+        applyAllFiltersAccess(allowFilters);
+      }
+    },
+    [allowFilters, initialTab, userRole],
+  );
 
   useEffect(() => {
     setUserRole(profile?.role ?? null);
@@ -208,14 +240,12 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           schema: "public",
           table: "painel_sync_meta",
         },
-        (payload) => {
-          const meta = payload.new as
-            | { dataset?: string; deleted_count?: number; version?: number }
-            | undefined;
+        () => {
           syncQueueRef.current = syncQueueRef.current.then(async () => {
             try {
-              const updatedData = await syncPainelDataIncremental(meta);
               const w = window as LegacyWindow;
+              const currentPayload = w.__PAINEL_DATA__ ?? (await loadPainelData());
+              const updatedData = await syncPainelDataIncremental(currentPayload);
               w.__PAINEL_DATA__ = updatedData;
               w.renderTable?.();
               attachDebouncedSearch();
@@ -236,7 +266,10 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   useEffect(() => {
     const onTab = (e: Event) => {
       const tab = (e as CustomEvent<unknown>).detail;
-      if (isPainelTab(tab)) onTabChange?.(tab);
+      if (isPainelTab(tab)) {
+        lastAppliedTab = tab;
+        onTabChange?.(tab);
+      }
     };
     window.addEventListener("painel:tab", onTab);
     return () => window.removeEventListener("painel:tab", onTab);
@@ -260,25 +293,16 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    bootPromise ??= bootEngine();
-    bootPromise
+    setStatus("loading");
+    setErrorMsg("");
+
+    const currentBoot = bootPromise ?? bootEngine();
+    bootPromise = currentBoot;
+
+    currentBoot
       .then((mode) => {
         if (cancelled) return;
-        const w = window as LegacyWindow;
-        w.__USER_ROLE__ = userRole;
-        w.__CAN_USE_FILTERS__ = allowFilters;
-
-        if (mode === "reused" || !document.getElementById("enhanced-export-button")) {
-          w.__enhancedInit?.();
-        }
-        w.init?.();
-        attachDebouncedSearch();
-        applyAllFiltersAccess(allowFilters);
-
-        if (initialTab && initialTab !== "NPS") {
-          w.changeTab?.(initialTab);
-          applyAllFiltersAccess(allowFilters);
-        }
+        runEngineInit(mode);
         setStatus("ready");
       })
       .catch((err: unknown) => {
@@ -300,8 +324,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
       cancelled = true;
       document.removeEventListener("click", onDocClick);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [runEngineInit, user?.id]);
 
   if (status === "forbidden") {
     return (
@@ -337,7 +360,10 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           <span className="normal-case font-normal tracking-normal">{errorMsg}</span>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => {
+              bootPromise = null;
+              window.location.reload();
+            }}
             className="btn-brand px-4 py-2 text-xs normal-case tracking-normal"
           >
             Tentar novamente
