@@ -127,18 +127,20 @@
             <div class="p-5 pt-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs" id="insights-content-wrapper"></div>
         </div>
 
-        <section id="filters-panel" class="glass-panel p-4 md:p-5 flex flex-col gap-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5">
-                    <span class="grid place-items-center w-8 h-8 rounded-xl bg-primary/15 text-primary-soft"><i class="fa-solid fa-sliders text-xs"></i></span>
+        <section id="filters-panel" class="glass-panel p-4 md:p-5 flex flex-col gap-4 relative z-30">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
+                <div class="flex items-center gap-3">
+                    <span class="grid place-items-center w-9 h-9 rounded-xl bg-accent text-primary-soft border border-brand-indigo/30">
+                        <i class="fa-solid fa-sliders text-xs"></i>
+                    </span>
                     <div>
-                        <h2 class="text-sm font-bold text-foreground">Filtros</h2>
-                        <p class="text-[10px] text-muted-foreground">Período, recorte operacional e busca</p>
+                        <h2 class="text-sm font-extrabold tracking-tight text-foreground">Filtros</h2>
+                        <p class="text-[11px] text-muted-foreground">Período, recorte operacional e busca rápida</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="clearAllFilters()" class="btn-ghost-glass text-[11px] px-3 py-1.5">
-                        <i class="fa-solid fa-rotate-left text-[10px]"></i> Limpar
+                    <button onclick="clearAllFilters()" class="btn-ghost-glass text-[11px] px-3.5 py-1.5 hover:border-primary/40">
+                        <i class="fa-solid fa-rotate-left text-[10px] text-primary"></i> Limpar
                     </button>
                     <button onclick="var b=document.getElementById('filters-body');b.classList.toggle('is-collapsed');this.querySelector('i').classList.toggle('rotate-180')" class="btn-ghost-glass text-[11px] px-3 py-1.5" aria-label="Mostrar ou ocultar filtros">
                         <i class="fa-solid fa-chevron-up text-[10px] transition-transform duration-300"></i>
@@ -148,31 +150,43 @@
 
             <div id="filters-body" class="collapsible">
                 <div class="flex flex-col gap-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.2fr_1.4fr_1fr] gap-3">
-                        <div>
-                            <span class="field-label"><i class="fa-regular fa-calendar-days mr-1"></i> Intervalo de datas</span>
-                            <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.35fr_1.35fr_1fr] gap-3.5">
+                        <div class="rounded-xl border border-border/70 bg-surface-deep/45 p-3">
+                            <span class="field-label flex items-center gap-1.5">
+                                <i class="fa-regular fa-calendar-days text-primary-soft"></i>
+                                <span>Intervalo de datas</span>
+                            </span>
+                            <div class="grid grid-cols-2 gap-2.5">
                                 <input type="date" id="date-start" aria-label="Data inicial" onchange="renderTable()" class="field-input">
                                 <input type="date" id="date-end" aria-label="Data final" onchange="renderTable()" class="field-input">
                             </div>
                         </div>
-                        <div id="period-selector-wrapper">
-                            <span class="field-label"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Período</span>
+
+                        <div id="period-selector-wrapper" class="rounded-xl border border-border/70 bg-surface-deep/45 p-3">
+                            <span class="field-label flex items-center gap-1.5">
+                                <i class="fa-regular fa-clock text-primary-soft"></i>
+                                <span>Período</span>
+                            </span>
                             <div class="flex flex-wrap items-center gap-2 text-xs">
-                                <select id="select-tipo-periodo" onchange="onTipoPeriodoChange(this.value)" class="field-input !w-auto">
+                                <select id="select-tipo-periodo" onchange="onTipoPeriodoChange(this.value)" class="field-input !w-auto min-w-[115px]">
                                     <option value="Mensal">Mensal</option>
                                     <option value="Quarter">Quarter</option>
                                     <option value="Semestral">Semestral</option>
                                     <option value="Anual">Anual</option>
                                 </select>
-                                <div id="sub-periodo-container" class="flex items-center gap-2"></div>
+                                <div id="sub-periodo-container" class="flex flex-1 items-center gap-2"></div>
                             </div>
                         </div>
-                        <div>
-                            <span class="field-label"><i class="fa-solid fa-magnifying-glass mr-1"></i> Agente</span>
+
+                        <div class="rounded-xl border border-border/70 bg-surface-deep/45 p-3">
+                            <span class="field-label flex items-center gap-1.5">
+                                <i class="fa-solid fa-magnifying-glass text-primary-soft"></i>
+                                <span>Agente</span>
+                            </span>
                             <input type="text" id="agent-search-input" oninput="renderTable()" placeholder="Buscar agente ou BP..." class="field-input">
                         </div>
                     </div>
+
                     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3 text-xs" id="filters-container"></div>
                 </div>
             </div>
