@@ -1,537 +1,300 @@
-/*
-- Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
-- Keep every @import in this top block. Web fonts load via <link> in src/routes/__root.tsx.
- */
-@import "tailwindcss" source(none);
-@source "../src";
-@source not "../src/server/painel-data";
-@import "tw-animate-css";
+<div id="painel-root" class="flex flex-col gap-5 min-w-0">
+    <!-- Engine writes its tab buttons here; navigation is shown in the app sidebar. -->
+    <div id="nav-tabs" class="hidden" aria-hidden="true"></div>
 
-@custom-variant dark (&:is(.dark *));
+    <main class="flex flex-col gap-5 w-full min-w-0">
+        <!-- Cabeçalho Superior Limpo (Fora da caixa) -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1 pt-1">
+            <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-foreground uppercase">
+                PAINEL QUALIDADE - <span id="active-tab-label" class="text-gradient-brand">NPS</span>
+            </h1>
 
-@source inline("md:grid-cols-{1,2,3}");
+            <div id="top-header-actions" class="flex flex-wrap items-center gap-2.5">
+                <button id="btn-toggle-insights" onclick="toggleInsightsAccordion()" class="btn-brand text-xs px-4 py-2.5">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    <span>Insights</span>
+                    <i id="icon-accordion-arrow" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-300"></i>
+                </button>
+            </div>
+        </div>
 
-@theme inline {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Sora", "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 2px);
-  --radius-2xl: calc(var(--radius) + 4px);
-  --radius-3xl: calc(var(--radius) + 6px);
-  --radius-4xl: calc(var(--radius) + 8px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary-strong: var(--primary-strong);
-  --color-primary-soft: var(--primary-soft);
-  --color-brand-indigo: var(--brand-indigo);
-  --color-brand-violet: var(--brand-violet);
-  --color-surface-hover: var(--surface-hover);
-  --color-surface-deep: var(--surface-deep);
-  --color-success: var(--success);
-  --color-highlight: var(--highlight);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-}
+        <!-- Faixa Unificada com 6 Cards Lado a Lado -->
+        <section class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between px-1">
+                <span class="text-[11px] font-extrabold text-primary-soft uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high"></i> Indicadores Consolidados &amp; Zonas de Eficiência
+                </span>
+                <span id="header-zones-badge" class="hidden text-muted-foreground text-[10px] bg-surface-deep px-2.5 py-1 rounded-lg font-black"></span>
+            </div>
 
-/* ==================== TEMA DARK (Apple Clean + LATAM Indigo & Coral) ==================== */
-:root,
-:root.dark {
-  --radius: 0.75rem;
-  --app-base: #0B0B0F;
-  --background: oklch(0.14 0.05 276 / 0.62);
-  --foreground: #F5F5F7;
-  --card: oklch(0.17 0.055 276 / 0.68);
-  --card-foreground: #F5F5F7;
-  --popover: oklch(0.15 0.05 276 / 0.96);
-  --popover-foreground: #F5F5F7;
-  --primary: #FF3B6B;
-  --primary-strong: #E11D52;
-  --primary-soft: #9B8CFF;
-  --primary-foreground: #FFFFFF;
-  --brand-indigo: #7C66FF;
-  --brand-violet: #9B8CFF;
-  --secondary: rgba(255, 255, 255, 0.08);
-  --secondary-foreground: #F5F5F7;
-  --surface-hover: rgba(255, 255, 255, 0.13);
-  --surface-deep: rgba(11, 11, 15, 0.78);
-  --success: #34D399;
-  --highlight: #A78BFA;
-  --muted: rgba(255, 255, 255, 0.06);
-  --muted-foreground: #A1A1AA;
-  --accent: rgba(124, 102, 255, 0.14);
-  --accent-foreground: #F5F5F7;
-  --destructive: #FF3B6B;
-  --destructive-foreground: #FFFFFF;
-  --border: rgba(255, 255, 255, 0.12);
-  --input: rgba(255, 255, 255, 0.16);
-  --ring: #7C66FF;
-  --print-background: #FFFFFF;
-  --print-foreground: #18181B;
-  --print-border: #D4D4D8;
-  --chart-1: #FF3B6B;
-  --chart-2: #7C66FF;
-  --chart-3: #34D399;
-  --chart-4: #FBBF24;
-  --chart-5: #A78BFA;
-  --sidebar: oklch(0.15 0.05 276 / 0.78);
-  --sidebar-foreground: #F5F5F7;
-  --sidebar-primary: #FF3B6B;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(124, 102, 255, 0.14);
-  --sidebar-accent-foreground: #F5F5F7;
-  --sidebar-border: rgba(255, 255, 255, 0.12);
-  --sidebar-ring: #7C66FF;
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+                <!-- Card 1: Mês Recorde (Meta) -->
+                <div class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Mês recorde (meta)</span>
+                        <span class="grid place-items-center w-8 h-8 rounded-full bg-amber-400/15 text-amber-300 shrink-0">
+                            <i class="fa-solid fa-trophy text-xs"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <div id="kpi-best-month" class="text-lg font-black text-amber-200 tracking-tight leading-snug">—</div>
+                        <div class="text-[10px] font-medium text-muted-foreground mt-1">Melhor marca histórica</div>
+                    </div>
+                </div>
 
-  --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(255, 59, 107, 0.14), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(124, 102, 255, 0.24), transparent 65%),
-    linear-gradient(180deg, rgba(11, 11, 15, 0.68) 0%, rgba(11, 11, 15, 0.82) 100%);
-  --gradient-brand: linear-gradient(135deg, #FF3B6B 0%, #E11D52 100%);
-  --gradient-latam-brand: linear-gradient(90deg, #7C66FF 0%, #FF3B6B 100%);
-  --gradient-hero-fade: linear-gradient(90deg, rgba(11, 11, 15, 0.88) 0%, rgba(11, 11, 15, 0.58) 48%, rgba(11, 11, 15, 0.18) 100%);
-  --shadow-glass: 0 14px 36px -18px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-brand: 0 10px 24px -10px rgba(255, 59, 107, 0.55);
-  --skeleton-base: rgba(255, 255, 255, 0.065);
-  --skeleton-highlight: rgba(155, 140, 255, 0.16);
-  --ease-smooth: cubic-bezier(0.22, 0.7, 0.2, 1);
-}
+                <!-- Card 2: NPS Geral (Filtrado) -->
+                <div class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="kpi-label" class="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">NPS GERAL (FILTRADO)</span>
+                        <span class="grid place-items-center w-8 h-8 rounded-full bg-primary/15 text-primary-soft shrink-0">
+                            <i class="fa-solid fa-chart-simple text-xs"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <div id="kpi-total-score" class="text-2xl font-black text-success tracking-tight leading-none">0 pts</div>
+                        <div class="text-[10px] font-medium text-muted-foreground mt-1.5">Recorte ativo selecionado</div>
+                    </div>
+                </div>
 
-/* ==================== TEMA LIGHT (Apple Clean + LATAM Indigo & Coral) ==================== */
-:root.light {
-  --radius: 0.75rem;
-  --app-base: #F5F5F7;
-  --background: rgba(245, 245, 247, 0.82);
-  --foreground: #111827;
-  --card: rgba(255, 255, 255, 0.86);
-  --card-foreground: #111827;
-  --popover: rgba(255, 255, 255, 0.98);
-  --popover-foreground: #111827;
-  --primary: #ED1650;
-  --primary-strong: #C91042;
-  --primary-soft: #1B0088;
-  --primary-foreground: #FFFFFF;
-  --brand-indigo: #1B0088;
-  --brand-violet: #3B18C8;
-  --secondary: rgba(27, 0, 136, 0.06);
-  --secondary-foreground: #111827;
-  --surface-hover: rgba(27, 0, 136, 0.11);
-  --surface-deep: rgba(255, 255, 255, 0.92);
-  --success: #059669;
-  --highlight: #1B0088;
-  --muted: rgba(17, 24, 39, 0.05);
-  --muted-foreground: #4B5563;
-  --accent: rgba(27, 0, 136, 0.08);
-  --accent-foreground: #111827;
-  --destructive: #ED1650;
-  --destructive-foreground: #FFFFFF;
-  --border: rgba(17, 24, 39, 0.12);
-  --input: rgba(17, 24, 39, 0.16);
-  --ring: #1B0088;
-  --sidebar: rgba(255, 255, 255, 0.90);
-  --sidebar-foreground: #111827;
-  --sidebar-primary: #ED1650;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(27, 0, 136, 0.08);
-  --sidebar-accent-foreground: #111827;
-  --sidebar-border: rgba(17, 24, 39, 0.12);
-  --sidebar-ring: #1B0088;
+                <!-- Card 3: Excelência (76–100) -->
+                <div id="zone-card-exc" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Excelência (76–100)</span>
+                        <span class="grid place-items-center w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-400 shrink-0">
+                            <i class="fa-solid fa-award text-xs"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <div id="zone-exc-main" class="text-lg font-black text-foreground tracking-tight leading-snug">—</div>
+                        <div id="zone-exc-sub" class="text-[10px] font-semibold text-emerald-400/90 mt-1">—</div>
+                    </div>
+                </div>
 
-  --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(237, 22, 80, 0.08), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(27, 0, 136, 0.10), transparent 65%),
-    linear-gradient(180deg, rgba(245, 245, 247, 0.78) 0%, rgba(245, 245, 247, 0.90) 100%);
-  --gradient-brand: linear-gradient(135deg, #ED1650 0%, #C91042 100%);
-  --gradient-latam-brand: linear-gradient(90deg, #1B0088 0%, #ED1650 100%);
-  --gradient-hero-fade: linear-gradient(90deg, rgba(245, 245, 247, 0.92) 0%, rgba(245, 245, 247, 0.68) 48%, rgba(245, 245, 247, 0.22) 100%);
-  --shadow-glass: 0 12px 32px -16px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow-brand: 0 10px 24px -10px rgba(237, 22, 80, 0.42);
-  --skeleton-base: rgba(17, 24, 39, 0.065);
-  --skeleton-highlight: rgba(27, 0, 136, 0.11);
-}
+                <!-- Card 4: Qualidade (51–75) -->
+                <div id="zone-card-qual" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400">Qualidade (51–75)</span>
+                        <span class="grid place-items-center w-8 h-8 rounded-full bg-blue-500/15 text-blue-400 shrink-0">
+                            <i class="fa-solid fa-circle-check text-xs"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <div id="zone-qual-main" class="text-lg font-black text-foreground tracking-tight leading-snug">—</div>
+                        <div id="zone-qual-sub" class="text-[10px] font-semibold text-blue-400/90 mt-1">—</div>
+                    </div>
+                </div>
 
-@layer base {
-  *,
-  *::after,
-  *::before,
-  *::backdrop {
-    border-color: var(--color-border);
-  }
+                <!-- Card 5: Aperfeiçoamento (1–50) -->
+                <div id="zone-card-aperf" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Aperfeiçoamento (1–50)</span>
+                        <span class="grid place-items-center w-8 h-8 rounded-full bg-amber-500/15 text-amber-400 shrink-0">
+                            <i class="fa-solid fa-sliders text-xs"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <div id="zone-aperf-main" class="text-lg font-black text-foreground tracking-tight leading-snug">—</div>
+                        <div id="zone-aperf-sub" class="text-[10px] font-semibold text-amber-400/90 mt-1">—</div>
+                    </div>
+                </div>
 
-  html {
-    background-color: var(--app-base);
-    font-variant-numeric: tabular-nums;
-  }
+                <!-- Card 6: Crítica (-100 a 0) -->
+                <div id="zone-card-crit" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-400">Crítica (-100 a 0)</span>
+                        <span class="grid place-items-center w-8 h-8 rounded-full bg-rose-500/15 text-rose-400 shrink-0">
+                            <i class="fa-solid fa-triangle-exclamation text-xs"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <div id="zone-crit-main" class="text-lg font-black text-foreground tracking-tight leading-snug">—</div>
+                        <div id="zone-crit-sub" class="text-[10px] font-semibold text-rose-400/90 mt-1">—</div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-  body {
-    min-height: 100vh;
-    background-color: transparent;
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
+        <div id="insights-cascade-container" class="glass-panel transition-max-h max-h-0 opacity-0 overflow-hidden !p-0 flex flex-col gap-4">
+            <div class="p-5 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-sm font-bold text-foreground">
+                    <i class="fa-solid fa-brain text-primary-soft"></i>
+                    <span>Hub de Inteligência Operacional — <span id="insight-tab-indicator" class="text-gradient-brand">NPS</span></span>
+                </div>
+                <button onclick="toggleInsightsAccordion()" class="btn-ghost-glass text-xs px-3 py-1.5">
+                    <i class="fa-solid fa-angle-up"></i> Recolher
+                </button>
+            </div>
+            <div class="p-5 pt-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs" id="insights-content-wrapper"></div>
+        </div>
 
-  h1,
-  h2,
-  h3 {
-    font-family: var(--font-display);
-  }
-}
+        <section id="filters-panel" class="glass-panel p-4 md:p-5 flex flex-col gap-4 relative z-30">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
+                <div class="flex items-center gap-3">
+                    <span class="grid place-items-center w-9 h-9 rounded-xl bg-accent text-primary-soft border border-brand-indigo/30">
+                        <i class="fa-solid fa-sliders text-xs"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-sm font-extrabold tracking-tight text-foreground">Filtros</h2>
+                        <p class="text-[11px] text-muted-foreground">Período, recorte operacional e busca rápida</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearAllFilters()" class="btn-ghost-glass text-[11px] px-3.5 py-1.5 hover:border-primary/40">
+                        <i class="fa-solid fa-rotate-left text-[10px] text-primary"></i> Limpar
+                    </button>
+                    <button onclick="var b=document.getElementById('filters-body');b.classList.toggle('is-collapsed');this.querySelector('i').classList.toggle('rotate-180')" class="btn-ghost-glass text-[11px] px-3 py-1.5" aria-label="Mostrar ou ocultar filtros">
+                        <i class="fa-solid fa-chevron-up text-[10px] transition-transform duration-300"></i>
+                    </button>
+                </div>
+            </div>
 
-.app-wallpaper {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  overflow: hidden;
-}
+            <div id="filters-body" class="collapsible">
+                <div class="flex flex-col gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.35fr_1.35fr_1fr] gap-3.5">
+                        <div class="rounded-xl border border-border/70 bg-surface-deep/45 p-3">
+                            <span class="field-label flex items-center gap-1.5">
+                                <i class="fa-regular fa-calendar-days text-primary-soft"></i>
+                                <span>Intervalo de datas</span>
+                            </span>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <input type="date" id="date-start" aria-label="Data inicial" onchange="renderTable()" class="field-input">
+                                <input type="date" id="date-end" aria-label="Data final" onchange="renderTable()" class="field-input">
+                            </div>
+                        </div>
 
-.app-wallpaper-tint {
-  position: absolute;
-  inset: 0;
-  background: var(--wallpaper-overlay);
-}
+                        <div id="period-selector-wrapper" class="rounded-xl border border-border/70 bg-surface-deep/45 p-3">
+                            <span class="field-label flex items-center gap-1.5">
+                                <i class="fa-regular fa-clock text-primary-soft"></i>
+                                <span>Período</span>
+                            </span>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <select id="select-tipo-periodo" onchange="onTipoPeriodoChange(this.value)" class="field-input !w-auto min-w-[115px]">
+                                    <option value="Mensal">Mensal</option>
+                                    <option value="Quarter">Quarter</option>
+                                    <option value="Semestral">Semestral</option>
+                                    <option value="Anual">Anual</option>
+                                </select>
+                                <div id="sub-periodo-container" class="flex flex-1 items-center gap-2"></div>
+                            </div>
+                        </div>
 
-.hero-fade {
-  background: var(--gradient-hero-fade);
-}
+                        <div class="rounded-xl border border-border/70 bg-surface-deep/45 p-3">
+                            <span class="field-label flex items-center gap-1.5">
+                                <i class="fa-solid fa-magnifying-glass text-primary-soft"></i>
+                                <span>Agente</span>
+                            </span>
+                            <input type="text" id="agent-search-input" oninput="renderTable()" placeholder="Buscar agente ou BP..." class="field-input">
+                        </div>
+                    </div>
 
-.latam-brand-text {
-  background: var(--gradient-latam-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7 gap-3 text-xs" id="filters-container"></div>
+                </div>
+            </div>
+        </section>
 
-/* ==================== SKELETON SCREEN ==================== */
-@keyframes skeleton-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
+        <section class="glass-panel p-4 md:p-6 flex-1 flex flex-col gap-4 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 pb-3">
+                <button id="btn-back-panel" onclick="goBackPanel()" class="hidden btn-ghost-glass text-xs px-3.5 py-2">
+                    <i class="fa-solid fa-arrow-left text-[10px]"></i> Voltar
+                </button>
+                <div id="breadcrumb-container" class="flex items-center gap-2 text-xs font-bold bg-surface-deep px-3.5 py-2 rounded-xl"></div>
+                <button id="btn-clear-sort" onclick="clearSortRules()" class="hidden bg-red-500/10 hover:bg-red-500/20 text-red-300 text-xs px-3 py-2 rounded-xl font-bold inline-flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-down-short-wide text-[10px]"></i> Limpar classificação
+                </button>
+            </div>
 
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 25%,
-    var(--skeleton-highlight) 50%,
-    var(--skeleton-base) 75%
-  );
-  background-size: 220% 100%;
-  animation: skeleton-shimmer 1.65s var(--ease-smooth) infinite;
-}
+            <div id="main-content-area" class="flex-1 flex flex-col gap-6 overflow-hidden"></div>
+        </section>
+    </main>
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-shimmer {
-    animation: none;
-    background: var(--skeleton-base);
-  }
-}
+    <!-- Modais -->
+    <div id="sag-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[60] flex items-center justify-center p-4" onclick="closeSagModal()">
+        <div class="glass-strong rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center pb-3">
+                <h3 class="text-base font-bold text-foreground flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-primary-soft"></i> SAG: <span id="modal-sag-title" class="text-gradient-brand"></span>
+                </h3>
+                <button onclick="closeSagModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button onclick="actionOpenSupervisors()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                    <div>
+                        <div class="text-foreground">Ver supervisores da SAG</div>
+                        <div class="text-[10px] text-muted-foreground font-normal">Lista os supervisores vinculados a esta SAG</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-muted-foreground group-hover:text-primary-soft"></i>
+                </button>
+                <button onclick="actionOpenAgentesGeral()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                    <div>
+                        <div class="text-foreground">Ver agentes geral</div>
+                        <div class="text-[10px] text-muted-foreground font-normal">Abre todos os agentes diretos desta SAG</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-muted-foreground group-hover:text-primary-soft"></i>
+                </button>
+                <button onclick="actionOpenComparativo()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                    <div>
+                        <div class="text-foreground">Abrir comparativo lado a lado</div>
+                        <div class="text-[10px] text-muted-foreground font-normal">Compara a performance entre períodos da SAG</div>
+                    </div>
+                    <i class="fa-solid fa-code-compare text-muted-foreground group-hover:text-primary-soft"></i>
+                </button>
+            </div>
+        </div>
+    </div>
 
-@utility glass-panel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(24px) saturate(180%);
-}
+    <div id="supervisor-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[60] flex items-center justify-center p-4" onclick="closeSupervisorModal()">
+        <div class="glass-strong rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center pb-3">
+                <h3 class="text-base font-bold text-foreground flex items-center gap-2">
+                    <i class="fa-solid fa-user-tie text-primary-soft"></i> Supervisor: <span id="modal-sup-title" class="text-gradient-brand"></span>
+                </h3>
+                <button onclick="closeSupervisorModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button onclick="actionOpenAgentesSupervisor()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                    <div>
+                        <div class="text-foreground">Ver agentes da equipe</div>
+                        <div class="text-[10px] text-muted-foreground font-normal">Lista todos os agentes sob gestão deste supervisor</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-muted-foreground group-hover:text-primary-soft"></i>
+                </button>
+                <button onclick="actionOpenComparativoEquipe()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                    <div>
+                        <div class="text-foreground">Comparativo da equipe (agentes)</div>
+                        <div class="text-[10px] text-muted-foreground font-normal">Compara a performance dos agentes desta equipe entre períodos</div>
+                    </div>
+                    <i class="fa-solid fa-code-compare text-muted-foreground group-hover:text-primary-soft"></i>
+                </button>
+            </div>
+        </div>
+    </div>
 
-@utility glass-strong {
-  background: var(--popover);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(24px) saturate(180%);
-}
+    <div id="agent-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[60] flex items-center justify-center p-4" onclick="closeAgentModal()">
+        <div class="glass-strong rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center pb-3">
+                <h3 class="text-base font-bold text-foreground flex items-center gap-2">
+                    <i class="fa-solid fa-user-gear text-primary-soft"></i> Agente: <span id="modal-agent-title" class="text-gradient-brand"></span>
+                </h3>
+                <button onclick="closeAgentModal()" class="text-muted-foreground hover:text-foreground" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button onclick="actionToggleExpandAgent()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                    <div>
+                        <div class="text-foreground">Ver quartis por KPI (em cascata)</div>
+                        <div class="text-[10px] text-muted-foreground font-normal">Abre detalhamento de Corte, Rechamada, Transf. e NPS</div>
+                    </div>
+                    <i class="fa-solid fa-layer-group text-muted-foreground group-hover:text-primary-soft"></i>
+                </button>
+                <button onclick="actionOpenComparativoAgente()" class="flex items-center justify-between p-3 rounded-xl bg-secondary hover:bg-primary/15 text-xs font-bold text-left group">
+                    <div>
+                        <div class="text-foreground">Comparativo temporal do agente</div>
+                        <div class="text-[10px] text-muted-foreground font-normal">Compara a evolução do próprio agente mês a mês</div>
+                    </div>
+                    <i class="fa-solid fa-code-compare text-muted-foreground group-hover:text-primary-soft"></i>
+                </button>
+            </div>
+        </div>
+    </div>
 
-@utility eyebrow {
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--primary-soft);
-}
-
-@utility stat-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0.9rem;
-  border-radius: 0.9rem;
-  background: var(--surface-deep);
-  border: 1px solid var(--border);
-  font-variant-numeric: tabular-nums;
-}
-
-@utility field-label {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted-foreground);
-}
-
-@utility field-input {
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid var(--input);
-  background: var(--surface-deep);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.75rem;
-  color: var(--foreground);
-  outline: none;
-  transition: border-color 150ms var(--ease-smooth), background-color 150ms var(--ease-smooth);
-  &:focus {
-    border-color: var(--ring);
-  }
-}
-
-@utility btn-brand {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.75rem;
-  background: var(--gradient-brand);
-  color: var(--primary-foreground);
-  font-weight: 700;
-  box-shadow: var(--shadow-brand);
-  cursor: pointer;
-  transition: transform 150ms var(--ease-smooth), filter 150ms var(--ease-smooth);
-  &:hover {
-    filter: brightness(1.06);
-  }
-  &:active {
-    transform: scale(0.99);
-  }
-}
-
-@utility btn-ghost-glass {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--border);
-  background: var(--secondary);
-  color: var(--foreground);
-  font-weight: 600;
-  backdrop-filter: blur(16px);
-  cursor: pointer;
-  transition: background-color 150ms var(--ease-smooth), border-color 150ms var(--ease-smooth);
-  &:hover {
-    background: var(--surface-hover);
-  }
-}
-
-@utility btn-google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 14px;
-  height: 44px;
-  border-radius: 0.75rem;
-  background: #131314;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #F5F5F7;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 150ms var(--ease-smooth), filter 150ms var(--ease-smooth);
-  &:hover {
-    filter: brightness(1.12);
-  }
-}
-
-/* ==================== FILTROS MODERNOS, DROPDOWNS E DATAS ==================== */
-#filters-panel {
-  position: relative;
-  z-index: 30;
-  overflow: visible !important;
-  border-radius: 1.15rem;
-  border: 1px solid var(--border);
-}
-
-#filters-body {
-  position: relative;
-  z-index: 30;
-  overflow: visible !important;
-}
-
-#filters-body .dropdown-wrapper {
-  position: relative;
-  z-index: 35;
-}
-
-#filters-body .dropdown-wrapper:focus-within,
-#filters-body .dropdown-wrapper.is-open {
-  z-index: 60;
-}
-
-#filters-body .dropdown-menu,
-#filters-body [id^="dropdown-"] {
-  position: absolute;
-  z-index: 90 !important;
-  border-radius: 0.85rem;
-  border: 1px solid var(--border);
-  background: var(--popover);
-  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(24px) saturate(180%);
-}
-
-input[type="date"].field-input,
-#date-start,
-#date-end {
-  color-scheme: dark;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.8rem;
-  border: 1px solid var(--input);
-  background: var(--surface-deep);
-  color: var(--foreground);
-  font-variant-numeric: tabular-nums;
-  transition: border-color 150ms var(--ease-smooth), box-shadow 150ms var(--ease-smooth), background-color 150ms var(--ease-smooth);
-}
-
-:root.light input[type="date"].field-input,
-:root.light #date-start,
-:root.light #date-end {
-  color-scheme: light;
-}
-
-input[type="date"].field-input:focus,
-#date-start:focus,
-#date-end:focus {
-  border-color: var(--brand-indigo);
-  box-shadow: 0 0 0 3px rgba(124, 102, 255, 0.22);
-}
-
-input[type="date"].field-input::-webkit-calendar-picker-indicator,
-#date-start::-webkit-calendar-picker-indicator,
-#date-end::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.9;
-  padding: 0.2rem;
-  border-radius: 0.4rem;
-  filter: invert(1) brightness(1.2);
-  transition: opacity 150ms ease, transform 150ms ease, background-color 150ms ease;
-}
-
-input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
-#date-start::-webkit-calendar-picker-indicator:hover,
-#date-end::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
-  transform: scale(1.06);
-  background-color: rgba(124, 102, 255, 0.18);
-}
-
-:root.light input[type="date"].field-input::-webkit-calendar-picker-indicator,
-:root.light #date-start::-webkit-calendar-picker-indicator,
-:root.light #date-end::-webkit-calendar-picker-indicator {
-  filter: none;
-  opacity: 0.8;
-}
-
-.painel-spinner {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9999px;
-  border: 3px solid var(--border);
-  border-top-color: var(--primary);
-  animation: painel-spin 0.8s linear infinite;
-}
-
-@keyframes painel-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media print {
-  .app-wallpaper,
-  nav,
-  aside,
-  #enhanced-export-root,
-  #enhanced-export-button,
-  #btn-toggle-insights,
-  .enhanced-btn,
-  #filters-panel {
-    display: none !important;
-  }
-
-  .glass-panel,
-  .enhanced-card {
-    break-inside: avoid;
-    background: var(--print-background) !important;
-    color: var(--print-foreground) !important;
-    border: 1px solid var(--print-border) !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-  }
-
-  .enhanced-card h3,
-  .enhanced-table td,
-  .enhanced-table th {
-    color: var(--print-foreground) !important;
-  }
-}
-
-#painel-root .hidden {
-  display: none !important;
-}
-
-#painel-root,
-#painel-root main,
-#filters-panel,
-#main-content-area {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-}
-
-#main-content-area canvas {
-  max-width: 100% !important;
-}
-
-#insights-cascade-container.max-h-0 {
-  margin-bottom: -1.25rem;
-  border-width: 0;
-}
+    <div id="enhanced-export-root" style="display:none"></div>
+</div>
