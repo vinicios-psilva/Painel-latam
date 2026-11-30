@@ -171,7 +171,15 @@ function RootComponent() {
       pathname === "/auth");
 
   useEffect(() => {
+    let mounted = true;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      lastAuthUserIdRef.current = data.session?.user?.id ?? null;
+    });
+
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
       const nextUserId = session?.user?.id ?? null;
 
       if (event === "SIGNED_OUT") {
@@ -181,17 +189,20 @@ function RootComponent() {
         return;
       }
 
-      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
-        if (event === "SIGNED_IN" && lastAuthUserIdRef.current === nextUserId && nextUserId) {
-          return;
+      if (event === "SIGNED_IN") {
+        if (lastAuthUserIdRef.current !== nextUserId && nextUserId) {
+          lastAuthUserIdRef.current = nextUserId;
+          void activeQueryClient.invalidateQueries();
+        } else {
+          lastAuthUserIdRef.current = nextUserId;
         }
-        lastAuthUserIdRef.current = nextUserId;
-        void activeQueryClient.invalidateQueries();
-        void router.invalidate();
       }
     });
 
-    return () => data.subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      data.subscription.unsubscribe();
+    };
   }, [router, activeQueryClient]);
 
   return (

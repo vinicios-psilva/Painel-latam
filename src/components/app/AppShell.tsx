@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
@@ -73,7 +73,6 @@ export function AppShell({
   children,
 }: Props) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const { user, profile } = AuthenticatedRoute.useRouteContext();
   const [userRole, setUserRole] = useState<AppRole | null>(profile?.role ?? null);
   const { theme, toggleTheme } = useTheme();
@@ -161,15 +160,12 @@ export function AppShell({
     }, 150);
   };
 
-  const goToAnalisesView = (targetView: AnalisesView, event?: React.MouseEvent) => {
-    event?.preventDefault();
-    event?.stopPropagation();
+  const goToAnalisesView = (targetView: AnalisesView, event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
     setFloatingMenu(null);
     setMobileOpen(false);
-    void navigate({
-      to: "/analises",
-      search: { view: targetView },
-    });
+    window.location.assign(`/analises?view=${encodeURIComponent(targetView)}`);
   };
 
   const showAnalisesMenu = hasMinRole(userRole, "analista");
@@ -274,7 +270,6 @@ export function AppShell({
               </span>
             )}
 
-            {/* Grupo Indicadores */}
             <div
               className="relative"
               onMouseEnter={() => {
@@ -451,7 +446,6 @@ export function AppShell({
               )}
             </div>
 
-            {/* Grupo Análises */}
             {showAnalisesMenu && (
               <div
                 className="relative"
@@ -581,7 +575,6 @@ export function AppShell({
               </div>
             )}
 
-            {/* Minha conta */}
             <Link
               to="/conta"
               onClick={() => setMobileOpen(false)}
@@ -609,7 +602,6 @@ export function AppShell({
             </Link>
           </nav>
 
-          {/* Rodapé: assinatura + alternância de tema */}
           <div className="mt-4 border-t border-border/90 px-2 pt-3">
             {!isCompact && (
               <div className="mb-2 px-2.5 text-[10px] text-muted-foreground">
