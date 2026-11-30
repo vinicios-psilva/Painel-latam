@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftRight,
@@ -73,6 +73,7 @@ export function AppShell({
   children,
 }: Props) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { user, profile } = AuthenticatedRoute.useRouteContext();
   const [userRole, setUserRole] = useState<AppRole | null>(profile?.role ?? null);
   const { theme, toggleTheme } = useTheme();
@@ -160,6 +161,17 @@ export function AppShell({
     }, 150);
   };
 
+  const goToAnalisesView = (targetView: AnalisesView, event?: React.MouseEvent) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+    setFloatingMenu(null);
+    setMobileOpen(false);
+    void navigate({
+      to: "/analises",
+      search: { view: targetView },
+    });
+  };
+
   const showAnalisesMenu = hasMinRole(userRole, "analista");
   const visibleAnalisesSubitems = ANALISES_SUBITEMS.filter((sub) =>
     hasMinRole(userRole, sub.minRole),
@@ -207,7 +219,6 @@ export function AppShell({
           </button>
         )}
 
-        {/* Cabeçalho do perfil */}
         <div
           className={cn(
             "flex flex-col items-center rounded-t-2xl border-b border-border bg-surface-deep/60 text-center",
@@ -255,7 +266,6 @@ export function AppShell({
           )}
         </div>
 
-        {/* Navegação */}
         <div className="flex flex-1 flex-col justify-between overflow-y-auto overflow-x-visible py-3">
           <nav className="flex flex-col gap-1.5 px-2" aria-label="Navegação Principal">
             {!isCompact && (
@@ -386,7 +396,6 @@ export function AppShell({
                 </div>
               )}
 
-              {/* Popover flutuante lateral de Indicadores quando recolhido */}
               {isCompact && floatingMenu === "indicadores" && (
                 <div
                   onMouseEnter={clearHoverCloseTimer}
@@ -507,11 +516,10 @@ export function AppShell({
                         isAnalisesRoute && (activeAnalisesView ?? "incluir") === view;
 
                       return (
-                        <Link
+                        <a
                           key={view}
-                          to="/analises"
-                          search={{ view }}
-                          onClick={() => setMobileOpen(false)}
+                          href={`/analises?view=${view}`}
+                          onClick={(e) => goToAnalisesView(view, e)}
                           aria-current={current ? "page" : undefined}
                           className={cn(
                             "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[12px] transition-all",
@@ -530,13 +538,12 @@ export function AppShell({
                             aria-hidden="true"
                           />
                           <span className="truncate">{label}</span>
-                        </Link>
+                        </a>
                       );
                     })}
                   </div>
                 )}
 
-                {/* Popover flutuante lateral de Análises quando recolhido */}
                 {isCompact && floatingMenu === "analises" && (
                   <div
                     onMouseEnter={clearHoverCloseTimer}
@@ -552,11 +559,10 @@ export function AppShell({
                           isAnalisesRoute && (activeAnalisesView ?? "incluir") === view;
 
                         return (
-                          <Link
+                          <a
                             key={view}
-                            to="/analises"
-                            search={{ view }}
-                            onClick={() => setFloatingMenu(null)}
+                            href={`/analises?view=${view}`}
+                            onClick={(e) => goToAnalisesView(view, e)}
                             className={cn(
                               "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
                               current
@@ -566,7 +572,7 @@ export function AppShell({
                           >
                             <SubIcon className="h-3.5 w-3.5 shrink-0 text-primary-soft" />
                             <span>{label}</span>
-                          </Link>
+                          </a>
                         );
                       })}
                     </div>
@@ -659,7 +665,6 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen w-full flex-col lg:flex-row">
-      {/* Desktop Sidebar com borda em destaque */}
       <aside
         ref={asideRef}
         className={cn(
@@ -670,7 +675,6 @@ export function AppShell({
         {renderSidebarContent(false)}
       </aside>
 
-      {/* Mobile Topbar com borda em destaque */}
       <div className="sticky top-0 z-40 w-full px-3 pt-3 lg:hidden">
         <div className="flex items-center justify-between rounded-2xl border-2 border-border/90 bg-card/90 px-3.5 py-2.5 shadow-[var(--shadow-glass)] backdrop-blur-2xl">
           <BrandMark size="default" />
@@ -699,7 +703,6 @@ export function AppShell({
         </div>
       </div>
 
-      {/* Drawer Mobile */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <button
@@ -722,7 +725,6 @@ export function AppShell({
         </div>
       )}
 
-      {/* Área principal */}
       <main className="flex min-w-0 flex-1 flex-col overflow-x-clip p-3 md:p-5">
         <div className="mx-auto flex w-full min-w-0 flex-1 flex-col">{children}</div>
       </main>
