@@ -184,11 +184,10 @@ function sortList(list, nameKey = 'name') {
             valB = (b[nameKey] || '').toString();
             const cmp = valA.localeCompare(valB);
             return sortDir === 'asc' ? cmp : -cmp;
-        } else {
-            valA = Number(valA) || 0;
-            valB = Number(valB) || 0;
-            return sortDir === 'asc' ? valA - valB : valB - valA;
         }
+        valA = Number(valA) || 0;
+        valB = Number(valB) || 0;
+        return sortDir === 'asc' ? valA - valB : valB - valA;
     });
 }
 
@@ -479,7 +478,7 @@ function generateAndRenderInsights() {
             </div>
         `;
     } else {
-        let metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
+        const metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
         const totalQtd = sourceData.reduce((a, b) => a + b[metricKey + '_qtd'], 0);
         const totalCham = sourceData.reduce((a, b) => a + b.total_chamadas, 0);
         const totalPct = totalCham > 0 ? ((totalQtd / totalCham) * 100).toFixed(2) : "0.00";
@@ -934,7 +933,7 @@ function renderBreadcrumb() {
         }
     }
 
-    let parts = [`<button onclick="resetToSagView()" class="hover:text-primary text-gray-300 transition-colors">SAGs</button>`];
+    const parts = [`<button onclick="resetToSagView()" class="hover:text-primary text-gray-300 transition-colors">SAGs</button>`];
 
     if (currentView === 'SAG') {
         bc.innerHTML = `<span class="text-primary font-bold">SAGs</span>`;
@@ -969,7 +968,7 @@ function renderBreadcrumb() {
         } else if (currentView === 'SUPERVISORES') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISORES: ${targetSag}</span>`;
         } else if (currentView === 'AGENTES_GERAL') {
-            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`;
+            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`);
         } else if (currentView === 'AGENTE_SINGLE') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISOR: ${selectedSup}</span>`;
         }
@@ -1006,7 +1005,7 @@ function updateBestMonthGoal() {
     const elBest = document.getElementById('kpi-best-month');
     if (!elBest) return;
 
-    let sourceData = activeTab === 'NPS' ? npsData : quartisData;
+    const sourceData = activeTab === 'NPS' ? npsData : quartisData;
     const availableMonths = filterOptions.mes;
 
     let bestMonth = "—";
@@ -1022,7 +1021,7 @@ function updateBestMonthGoal() {
                     if (score > maxVal) { maxVal = score; bestMonth = `${m} (${score} pts)`; }
                 }
             } else {
-                let metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
+                const metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
                 const qtd = listM.reduce((a, b) => a + b[metricKey + '_qtd'], 0), tot = listM.reduce((a, b) => a + b.total_chamadas, 0);
                 if (tot > 0) {
                     const pct = Number(((qtd / tot) * 100).toFixed(2));
@@ -1052,7 +1051,7 @@ function renderHeaderEfficiencyZones() {
         return;
     }
 
-    let filteredNpsCurrent = filterList(npsData);
+    const filteredNpsCurrent = filterList(npsData);
     if (filteredNpsCurrent.length === 0) {
         if (badge) { badge.classList.add('hidden'); badge.innerText = ''; }
         zoneIds.forEach(id => {
@@ -1131,11 +1130,10 @@ function renderAgentQuartileCascadeHTML(agentBp, agentName, site) {
         if (kpiName === 'NPS') {
             const rec = npsData.find(x => x.bp_agente === agentBp && x.mes === m);
             return rec ? rec.q_nps_m : '—';
-        } else {
-            const metricKey = kpiName === 'CORTE' ? 'corte' : (kpiName === 'RECHAMADA' ? 'rechamada' : 'transf');
-            const rec = quartisData.find(x => x.bp_agente === agentBp && x.mes === m);
-            return rec ? rec[`q_${metricKey}_m`] : '—';
         }
+        const metricKey = kpiName === 'CORTE' ? 'corte' : (kpiName === 'RECHAMADA' ? 'rechamada' : 'transf');
+        const rec = quartisData.find(x => x.bp_agente === agentBp && x.mes === m);
+        return rec ? rec[`q_${metricKey}_m`] : '—';
     };
 
     return `
@@ -1149,7 +1147,6 @@ function renderAgentQuartileCascadeHTML(agentBp, agentName, site) {
                     <th class="p-2 text-left">BP</th>
                     <th class="p-2 text-left">Agente</th>
                     <th class="p-2 text-left">Site</th>
-                    
                     <th colspan="${mesesRecentes.length}" class="p-2 bg-amber-600/30 text-amber-300 font-black">CORTE</th>
                     <th colspan="${mesesRecentes.length}" class="p-2 bg-sky-600/30 text-sky-300 font-black">RECHAMADA</th>
                     <th colspan="${mesesRecentes.length}" class="p-2 bg-gray-600/30 text-gray-300 font-black">TRANSFERENCIA</th>
@@ -1159,7 +1156,6 @@ function renderAgentQuartileCascadeHTML(agentBp, agentName, site) {
                     <th class="p-1.5"></th>
                     <th class="p-1.5"></th>
                     <th class="p-1.5"></th>
-
                     ${mesesRecentes.map(m => `<th class="p-1.5">${m}</th>`).join('')}
                     ${mesesRecentes.map(m => `<th class="p-1.5">${m}</th>`).join('')}
                     ${mesesRecentes.map(m => `<th class="p-1.5">${m}</th>`).join('')}
@@ -1171,7 +1167,6 @@ function renderAgentQuartileCascadeHTML(agentBp, agentName, site) {
                     <td class="p-2 text-left text-gray-400 font-mono">${agentBp}</td>
                     <td class="p-2 text-left font-bold text-white">${agentName}</td>
                     <td class="p-2 text-left text-gray-300">${site}</td>
-
                     ${mesesRecentes.map(m => `<td class="p-2">${getQuartileBadge(getAgentQForKpi('CORTE', m))}</td>`).join('')}
                     ${mesesRecentes.map(m => `<td class="p-2">${getQuartileBadge(getAgentQForKpi('RECHAMADA', m))}</td>`).join('')}
                     ${mesesRecentes.map(m => `<td class="p-2">${getQuartileBadge(getAgentQForKpi('TRANSFERENCIA', m))}</td>`).join('')}
@@ -1186,11 +1181,10 @@ function renderAgentQuartileCascadeHTML(agentBp, agentName, site) {
 function renderQuartisEZonasTabela() {
     if (activeTab !== 'NPS') return '';
 
-    let filteredNpsCurrent = filterList(npsData);
+    const filteredNpsCurrent = filterList(npsData);
     if (filteredNpsCurrent.length === 0) return '';
 
     const { m1, m2 } = getComparisonMonths(filteredNpsCurrent);
-
     const m1Data = filterList(npsData, m1);
     const m2Data = filterList(npsData, m2);
 
@@ -1240,7 +1234,6 @@ function renderQuartisEZonasTabela() {
         const totalD = agents.reduce((acc, x) => acc + x.d, 0);
         const totalTot = agents.reduce((acc, x) => acc + x.tot, 0);
         const totalScore = totalTot > 0 ? Math.round(((totalP - totalD) / totalTot) * 100) : 0;
-
         const amplitude = q4 - q1;
 
         const quartilesList = [q1, q2, q3, q4];
@@ -1251,12 +1244,10 @@ function renderQuartisEZonasTabela() {
         const meanAgents = agentScores.length > 0
             ? agentScores.reduce((a, b) => a + b, 0) / agentScores.length
             : 0;
-
         const variancePop = agentScores.length > 0
             ? agentScores.reduce((a, b) => a + Math.pow(b - meanAgents, 2), 0) / agentScores.length
             : 0;
         const stdDevPop = Math.sqrt(variancePop);
-
         const cvCalc = meanAgents !== 0 ? (stdDevPop / meanAgents) * 6 : 0;
 
         return {
@@ -1274,7 +1265,6 @@ function renderQuartisEZonasTabela() {
 
     const qM1 = getQuartilesAndStats(m1Data);
     const qM2 = getQuartilesAndStats(m2Data);
-
     const deltaQ1 = qM2.q1 - qM1.q1;
     const deltaQ2 = qM2.q2 - qM1.q2;
     const deltaQ3 = qM2.q3 - qM1.q3;
@@ -1385,20 +1375,19 @@ function renderQuartisEZonasTabela() {
 function renderMotivosTabela() {
     if (activeTab !== 'NPS') return '';
 
-    let filteredNpsCurrent = filterList(npsData);
+    const filteredNpsCurrent = filterList(npsData);
     if (filteredNpsCurrent.length === 0) return '';
 
     const { m1, m2 } = getComparisonMonths(filteredNpsCurrent);
-
     const m1Data = filterList(npsData, m1);
     const m2Data = filterList(npsData, m2);
 
     const allMotivos = [...new Set([...m1Data.map(m => m.motivo), ...m2Data.map(m => m.motivo)])];
 
-    let m1Tot = m1Data.reduce((acc, curr) => acc + curr.d + curr.n + curr.p, 0);
-    let m2Tot = m2Data.reduce((acc, curr) => acc + curr.d + curr.n + curr.p, 0);
+    const m1Tot = m1Data.reduce((acc, curr) => acc + curr.d + curr.n + curr.p, 0);
+    const m2Tot = m2Data.reduce((acc, curr) => acc + curr.d + curr.n + curr.p, 0);
 
-    let tRows = allMotivos.map(mot => {
+    const tRows = allMotivos.map(mot => {
         const r1Data = m1Data.filter(m => m.motivo === mot);
         const r2Data = m2Data.filter(m => m.motivo === mot);
 
@@ -1893,7 +1882,7 @@ function renderTable() {
 
     } else if (['Corte', 'Rechamada', 'Transferencia'].includes(activeTab)) {
         const filtered = filterList(quartisData);
-        let metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
+        const metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
 
         document.getElementById('kpi-label').innerText = `% ${activeTab} GERAL (FILTRADO)`;
 
@@ -2098,8 +2087,8 @@ function renderWeeklyChart() {
     const tickColor = isLight ? '#64748b' : '#b9b3dc';
     const labelColor = isLight ? '#d9534f' : '#ffb3c4';
 
-    let sourceData = filterList(npsData, null, true);
-    let allUnfilteredMonthData = filterList(npsData, 'TODOS', true);
+    const sourceData = filterList(npsData, null, true);
+    const allUnfilteredMonthData = filterList(npsData, 'TODOS', true);
 
     const semanas = [...new Set(sourceData.map(f => f.semana))].sort((a, b) => a - b);
 
@@ -2107,7 +2096,7 @@ function renderWeeklyChart() {
         allUnfilteredMonthData.map(f => f.data).filter(d => d && d.trim() !== '')
     )].sort();
 
-    let scores = semanas.map(sem => {
+    const scores = semanas.map(sem => {
         const semData = sourceData.filter(f => f.semana === sem);
         const val = calcNpsFromRows(semData);
         return val !== null ? val : 0;
@@ -2166,8 +2155,8 @@ function renderWeeklyChart() {
         };
     });
 
-    let minVal = scores.length > 0 ? Math.min(...scores) : 0;
-    let maxVal = scores.length > 0 ? Math.max(...scores) : 100;
+    const minVal = scores.length > 0 ? Math.min(...scores) : 0;
+    const maxVal = scores.length > 0 ? Math.max(...scores) : 100;
 
     if (weeklyChartInstance) weeklyChartInstance.destroy();
 
@@ -2338,7 +2327,7 @@ function getInteractiveTableHTMLForMonth(monthVal) {
                 </tr>
             `;
         } else {
-            let metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
+            const metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
             const qtd = grpData.reduce((a, b) => a + b[metricKey + '_qtd'], 0), tot = grpData.reduce((a, b) => a + b.total_chamadas, 0);
             const pct = tot > 0 ? ((qtd / tot) * 100).toFixed(2) : "0.00";
             htmlRows += `
@@ -2365,9 +2354,7 @@ function getInteractiveTableHTMLForMonth(monthVal) {
     `;
 }
 
-
 // ---- Enhancements (export menu, extra cards, sortable tables, contextual insights) ----
-
 (function () {
     'use strict';
     const $ = id => document.getElementById(id);
@@ -2377,8 +2364,6 @@ function getInteractiveTableHTMLForMonth(monthVal) {
     function currentNps() { try { return filterList(npsData).filter(x => x.sag && x.sag !== 'N/A') } catch (e) { return npsData || [] } }
     function currentFcr() { try { return filterList(fcrData) } catch (e) { return fcrData || [] } }
     function selected(key, val) { const a = selectedFilters[key] || (selectedFilters[key] = []); const i = a.indexOf(val); if (i >= 0) a.splice(i, 1); else a.push(val); if (key === 'sag') { selectedFilters.supervisor = []; selectedFilters.agente_filtro = [] } if (key === 'supervisor') selectedFilters.agente_filtro = []; renderFilterDropdowns(); renderTable() }
-    function values(key, rows) { return [...new Set(rows.map(x => String(x[key] ?? '').trim()).filter(x => x && x !== 'N/A' && x !== 'NAN'))].sort((a, b) => a.localeCompare(b, 'pt-BR')) }
-    function chips(key, opts, disabled = false) { return opts.map(v => `<button class="enhanced-chip ${(selectedFilters[key] || []).includes(v) ? 'active' : ''}" ${disabled ? 'disabled' : ''} onclick="window.__enhancedToggle('${key}',decodeURIComponent('${encodeURIComponent(v)}'))">${esc(v)}</button>`).join('') || '<span class="enhanced-muted">Sem opções para o recorte atual.</span>' }
     window.__enhancedToggle = selected;
     function addExport() {
         const header = document.getElementById('top-header-actions') || document.querySelector('main header .flex.flex-wrap.items-center.gap-3');
@@ -2468,10 +2453,6 @@ function getInteractiveTableHTMLForMonth(monthVal) {
             renderFilterDropdowns(); renderTable();
         });
     }
-    function clearLayerFilters() {
-        const orig = window.resetToSagView;
-        window.resetToSagView = function () { selectedFilters.supervisor = []; selectedFilters.agente_filtro = []; selectedFilters.sag = []; if (orig) orig(); renderFilterDropdowns() };
-    }
     function enhanceDateLogic() {
         ['date-start', 'date-end'].forEach(id => { const el = $(id); if (!el || el.dataset.enhancedDate) return; el.dataset.enhancedDate = '1'; el.addEventListener('change', () => { if (el.value) { selectedFilters.mes = []; const m = $('select-mes'); if (m) m.value = ''; if (typeof renderFilterDropdowns === 'function') renderFilterDropdowns(); renderTable(); } }) });
     }
@@ -2480,7 +2461,7 @@ function getInteractiveTableHTMLForMonth(monthVal) {
         const n = currentNps(), f = currentFcr(); let title = 'Visão geral da operação', body = '';
         if (selectedAgentBp) { title = 'Agente / BP ' + selectedAgentBp; const mine = n.filter(x => String(x.bp_agente) === String(selectedAgentBp)); const team = n.filter(x => x.supervisor === selectedSup || (selectedSup == null && x.sag === (targetSag || selectedFilters.sag[0]))); body = `NPS do agente no recorte: <b>${npsScore(mine) === null ? 'sem dados' : npsScore(mine).toFixed(1) + ' pts'}</b>. Referência do grupo selecionado: <b>${npsScore(team) === null ? 'sem dados' : npsScore(team).toFixed(1) + ' pts'}</b>.` }
         else if (selectedSup) { title = 'Supervisor ' + selectedSup; const mine = n.filter(x => x.supervisor === selectedSup); const fc = f.filter(x => x.supervisor === selectedSup); const sim = fc.reduce((a, x) => a + (+x.sim || 0), 0), tot = fc.reduce((a, x) => a + (+x.sim || 0) + (+x.nao || 0), 0); body = `NPS da equipe: <b>${npsScore(mine) === null ? 'sem dados' : npsScore(mine).toFixed(1) + ' pts'}</b>. FCR da equipe: <b>${tot ? (sim / tot * 100).toFixed(1) + '%' : 'sem dados'}</b>, em ${tot.toLocaleString('pt-BR')} contatos classificados.` }
-        else if (selectedFilters.sag.length || targetSag && targetSag !== 'TODAS') { const sag = selectedFilters.sag[0] || targetSag; title = 'SAG ' + sag; const mine = n.filter(x => x.sag === sag), fc = f.filter(x => x.sag === sag); const motifs = {}; mine.filter(x => (+x.d || 0) > 0).forEach(x => motifs[x.motivo || 'Não informado'] = (motifs[x.motivo || 'Não informado'] || 0) + (+x.d || 0)); const top = Object.entries(motifs).sort((a, b) => b[1] - a[1])[0]; const sim = fc.reduce((a, x) => a + (+x.sim || 0), 0), tot = fc.reduce((a, x) => a + (+x.sim || 0) + (+x.nao || 0), 0); body = `NPS da SAG: <b>${npsScore(mine) === null ? 'sem dados' : npsScore(mine).toFixed(1) + ' pts'}</b>. Principal motivo associado a detratores: <b>${top ? esc(top[0]) + ' (' + top[1] + ')' : 'sem motivo identificado'}</b>. FCR: <b>${tot ? (sim / tot * 100).toFixed(1) + '%' : 'sem dados'}</b>.` }
+        else if (selectedFilters.sag.length || (targetSag && targetSag !== 'TODAS')) { const sag = selectedFilters.sag[0] || targetSag; title = 'SAG ' + sag; const mine = n.filter(x => x.sag === sag), fc = f.filter(x => x.sag === sag); const motifs = {}; mine.filter(x => (+x.d || 0) > 0).forEach(x => motifs[x.motivo || 'Não informado'] = (motifs[x.motivo || 'Não informado'] || 0) + (+x.d || 0)); const top = Object.entries(motifs).sort((a, b) => b[1] - a[1])[0]; const sim = fc.reduce((a, x) => a + (+x.sim || 0), 0), tot = fc.reduce((a, x) => a + (+x.sim || 0) + (+x.nao || 0), 0); body = `NPS da SAG: <b>${npsScore(mine) === null ? 'sem dados' : npsScore(mine).toFixed(1) + ' pts'}</b>. Principal motivo associado a detratores: <b>${top ? esc(top[0]) + ' (' + top[1] + ')' : 'sem motivo identificado'}</b>. FCR: <b>${tot ? (sim / tot * 100).toFixed(1) + '%' : 'sem dados'}</b>.` }
         else { const by = {}; n.forEach(x => (by[x.sag] ??= []).push(x)); const ranked = Object.entries(by).map(([s, r]) => ({ s, score: npsScore(r) })).filter(x => x.score !== null).sort((a, b) => a.score - b.score); body = `NPS geral no recorte: <b>${npsScore(n) === null ? 'sem dados' : npsScore(n).toFixed(1) + ' pts'}</b>. SAG com menor NPS: <b>${ranked[0]?.s || 'sem dados'}</b>; maior NPS: <b>${ranked.at(-1)?.s || 'sem dados'}</b>. Total de ${n.length.toLocaleString('pt-BR')} registros agregados na visão atual.` }
         const card = document.createElement('div'); card.id = 'enhanced-context-insight'; card.className = 'col-span-full enhanced-card'; card.innerHTML = `<h3>Insight contextual · ${esc(title)}</h3><div class="enhanced-muted">${body}</div>`; const old = $('enhanced-context-insight'); if (old) old.remove(); host.appendChild(card);
     }
