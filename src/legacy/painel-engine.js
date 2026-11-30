@@ -17,6 +17,7 @@ let selectedSemanas = [];
 let lockedChartWeek = null;
 let periodKeyMode = 'm';
 let isInsightsOpen = false;
+let openFilterKey = null;
 
 const navPages = ['NPS', 'FCR', 'Corte', 'Rechamada', 'Transferencia', 'Shortcall'];
 
@@ -574,20 +575,21 @@ function renderFilterDropdowns() {
         const opts = filterOptions[key] || [];
         const count = selectedFilters[key].length;
         const badgeText = count === 0 ? 'Todos' : `${count} sel.`;
+        const isOpen = openFilterKey === key;
 
         return `
-            <div class="relative flex flex-col gap-1 dropdown-wrapper" onclick="event.stopPropagation()">
+            <div class="relative flex flex-col gap-1 dropdown-wrapper ${isOpen ? 'is-open z-[60]' : 'z-30'}" onclick="event.stopPropagation()">
                 <label class="font-bold text-gray-400 uppercase tracking-wider text-[10px]">${label}</label>
-                <button onclick="toggleDropdown('${key}')" class="bg-background text-white rounded-xl p-2 text-xs text-left flex justify-between items-center transition-colors">
+                <button type="button" onclick="toggleDropdown('${key}')" class="bg-background hover:bg-surface-hover/60 text-white rounded-xl p-2 text-xs text-left flex justify-between items-center transition-colors border border-border/80">
                     <span class="truncate text-gray-200" id="label-${key}">${badgeText}</span>
-                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-500"></i>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-gray-400"></i>
                 </button>
                 
-                <div id="dropdown-${key}" class="hidden absolute top-12 left-0 w-full bg-card rounded-xl shadow-2xl z-50 p-2 max-h-56 flex flex-col gap-2">
-                    <input type="text" oninput="filterDropdownOptions('${key}', this.value)" placeholder="Pesquisar..." class="w-full bg-background text-white text-xs p-1.5 rounded-lg outline-none">
+                <div id="dropdown-${key}" class="${isOpen ? '' : 'hidden'} absolute top-12 left-0 w-full min-w-[210px] bg-popover text-popover-foreground border border-border rounded-xl shadow-2xl z-[90] p-2 max-h-56 flex flex-col gap-2">
+                    <input type="text" oninput="filterDropdownOptions('${key}', this.value)" placeholder="Pesquisar..." class="w-full bg-background text-white text-xs p-1.5 rounded-lg outline-none border border-border/70">
                     <div class="flex justify-between pb-1 text-[10px] text-gray-400 font-bold">
-                        <button onclick="selectAll('${key}')" class="hover:text-primary">Todos</button>
-                        <button onclick="deselectAll('${key}')" class="hover:text-primary">Limpar</button>
+                        <button type="button" onclick="selectAll('${key}')" class="hover:text-primary">Todos</button>
+                        <button type="button" onclick="deselectAll('${key}')" class="hover:text-primary">Limpar</button>
                     </div>
                     <div class="overflow-y-auto flex-1 flex flex-col" id="options-list-${key}">
                         ${opts.map(opt => `
@@ -615,21 +617,36 @@ function filterDropdownOptions(key, search) {
 }
 
 function toggleDropdown(key) {
+    openFilterKey = openFilterKey === key ? null : key;
     Object.keys(filterLabels).forEach(k => {
-        if (k !== key) {
-            const el = document.getElementById('dropdown-' + k);
+        const wrapper = document.getElementById('dropdown-' + k)?.closest('.dropdown-wrapper');
+        const el = document.getElementById('dropdown-' + k);
+        if (k === openFilterKey) {
+            if (el) el.classList.remove('hidden');
+            if (wrapper) {
+                wrapper.classList.add('is-open', 'z-[60]');
+                wrapper.classList.remove('z-30');
+            }
+        } else {
             if (el) el.classList.add('hidden');
+            if (wrapper) {
+                wrapper.classList.remove('is-open', 'z-[60]');
+                wrapper.classList.add('z-30');
+            }
         }
     });
-    const target = document.getElementById('dropdown-' + key);
-    if (target) target.classList.toggle('hidden');
 }
 
 function closeAllDropdowns(e) {
     if (e && e.target && e.target.closest && (e.target.closest('.dropdown-wrapper') || e.target.closest('#comp-month-dropdown') || e.target.closest('#btn-comp-dropdown'))) {
         return;
     }
+    openFilterKey = null;
     document.querySelectorAll('[id^="dropdown-"]').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('#filters-body .dropdown-wrapper').forEach(w => {
+        w.classList.remove('is-open', 'z-[60]');
+        w.classList.add('z-30');
+    });
     if (compDropdownOpen) {
         compDropdownOpen = false;
         const d = document.getElementById('comp-month-dropdown');
@@ -665,6 +682,7 @@ function updateDropdownLabel(key) {
 
 function clearAllFilters() {
     activePreFilter = null;
+    openFilterKey = null;
     Object.keys(selectedFilters).forEach(k => selectedFilters[k] = []);
     const dStart = document.getElementById('date-start');
     const dEnd = document.getElementById('date-end');
@@ -1565,7 +1583,7 @@ function renderTable() {
     const weeklyChartSection = `
         ${preFiltersSection}
         ${activeTab === 'NPS' ? `
-        <div class="p-2 flex flex-col gap-3 relative">
+        <div class="p-2 flex flex-col gap-3 relative z-10">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <span class="inline-block w-3 h-0.5 rounded-full bg-[#ff6f59]"></span>
@@ -1578,7 +1596,7 @@ function renderTable() {
                 </div>
                 ${btnLimparSemana}
             </div>
-            <div class="relative h-64 w-full">
+            <div class="relative h-64 w-full z-10">
                 <canvas id="weeklyChartCanvas"></canvas>
                 <div id="weekly-chart-tooltip" class="hidden pointer-events-none absolute z-50 min-w-[235px] rounded-xl bg-popover p-3 text-[11px] shadow-xl backdrop-blur-xl transition-all duration-150"></div>
             </div>
@@ -1594,10 +1612,10 @@ function renderTable() {
     ` : '';
 
     mainArea.innerHTML = `
-        <div class="flex flex-col gap-5 overflow-hidden">
+        <div class="flex flex-col gap-5 overflow-hidden relative z-10">
             ${weeklyChartSection}
 
-            <div class="overflow-x-auto w-full rounded-xl bg-background/60">
+            <div class="overflow-x-auto w-full rounded-xl bg-background/60 relative z-10">
                 <table class="w-full text-left text-sm whitespace-nowrap min-w-full">
                     <thead class="bg-card/80 text-gray-400 uppercase text-xs tracking-wider" id="table-head"></thead>
                     <tbody id="table-body" class="divide-y divide-border/30"></tbody>
@@ -2188,7 +2206,6 @@ function renderWeeklyChart() {
     const ctx = canvas.getContext('2d');
     const chartHeight = canvas.parentElement?.clientHeight || 260;
 
-    // Degradê vertical suave (estilo HubSpot): cor quente no topo dissolvendo até 100% transparente na base
     const areaGradient = ctx.createLinearGradient(0, 10, 0, chartHeight - 10);
     areaGradient.addColorStop(0, isLight ? 'rgba(235, 106, 86, 0.38)' : 'rgba(255, 107, 129, 0.46)');
     areaGradient.addColorStop(0.55, isLight ? 'rgba(235, 106, 86, 0.14)' : 'rgba(255, 107, 129, 0.16)');
@@ -2455,7 +2472,7 @@ function getInteractiveTableHTMLForMonth(monthVal) {
         const card = document.createElement('div'); card.id = 'enhanced-context-insight'; card.className = 'col-span-full enhanced-card'; card.innerHTML = `<h3>Insight contextual · ${esc(title)}</h3><div class="enhanced-muted">${body}</div>`; const old = $('enhanced-context-insight'); if (old) old.remove(); host.appendChild(card);
     }
     function rerenderExtras() {
-        renderFilterDropdowns(); renderCrossCards(); renderAgentQuartile(); addSortToEveryTable(); addSAGFocus(); renderContextInsights();
+        renderCrossCards(); renderAgentQuartile(); addSortToEveryTable(); addSAGFocus(); renderContextInsights();
     }
     function init() {
         addExport(); addAnalysisCards(); addAgentQuartile(); enhanceDateLogic();
