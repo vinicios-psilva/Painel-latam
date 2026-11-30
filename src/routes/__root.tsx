@@ -108,10 +108,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Sora:wght@600;700;800&display=swap",
       },
-      {
-        rel: "stylesheet",
-        href: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css",
-      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -122,21 +118,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const showGlobalWallpaper = pathname !== "/";
+
   return (
-    <html lang="pt-BR" className="dark">
+    <html lang="pt-BR" className="dark" data-theme="dark">
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
-        <div className="app-wallpaper" aria-hidden="true">
-          <img
-            src={heroWingTwilight}
-            alt=""
-            className="h-full w-full scale-[1.02] object-cover object-center blur-[2.5px]"
-          />
-          <div className="app-wallpaper-tint" />
-        </div>
+        {showGlobalWallpaper && (
+          <div className="app-wallpaper" aria-hidden="true">
+            <img
+              src={heroWingTwilight}
+              alt=""
+              className="h-full w-full scale-[1.02] object-cover object-center blur-[2.5px]"
+            />
+            <div className="app-wallpaper-tint" />
+          </div>
+        )}
 
         {children}
         <Scripts />
@@ -176,7 +177,6 @@ function RootComponent() {
       }
 
       if (event === "SIGNED_IN" || event === "USER_UPDATED") {
-        // Evita invalidar repetidamente para o mesmo usuário já autenticado
         if (event === "SIGNED_IN" && lastAuthUserIdRef.current === nextUserId && nextUserId) {
           return;
         }

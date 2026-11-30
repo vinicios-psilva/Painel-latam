@@ -25,7 +25,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Qualidade LATAM — Painel de qualidade de atendimento" },
       {
         property: "og:description",
-        content: "Indicadores de qualidade da operação LATAM em um só lugar, com filtros, drill-down e insights.",
+        content:
+          "Indicadores de qualidade da operação LATAM em um só lugar, com filtros, drill-down e insights.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -35,12 +36,36 @@ export const Route = createFileRoute("/")({
 });
 
 const FEATURES = [
-  { icon: Layers, title: "Drill-down em 3 níveis", text: "Da SAG ao supervisor e ao agente, com quartis por KPI em cascata." },
-  { icon: SlidersHorizontal, title: "Filtros completos", text: "Mês, semana, site, estado, modelo, canal, turno, safra e mais." },
-  { icon: BrainCircuit, title: "Hub de insights", text: "Leituras automáticas de motivos, destaques e pontos de atenção." },
-  { icon: GitCompareArrows, title: "Comparativos", text: "Compare períodos, equipes e a evolução de cada agente mês a mês." },
-  { icon: FileSpreadsheet, title: "Exportação", text: "Leve a visão atual ou a base filtrada para Excel, CSV ou PDF." },
-  { icon: LockKeyhole, title: "Acesso protegido", text: "Somente colaboradores com e-mail @konecta.com veem os dados." },
+  {
+    icon: Layers,
+    title: "Drill-down em 3 níveis",
+    text: "Da SAG ao supervisor e ao agente, com quartis por KPI em cascata.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Filtros completos",
+    text: "Mês, semana, site, estado, modelo, canal, turno, safra e mais.",
+  },
+  {
+    icon: BrainCircuit,
+    title: "Hub de insights",
+    text: "Leituras automáticas de motivos, destaques e pontos de atenção.",
+  },
+  {
+    icon: GitCompareArrows,
+    title: "Comparativos",
+    text: "Compare períodos, equipes e a evolução de cada agente mês a mês.",
+  },
+  {
+    icon: FileSpreadsheet,
+    title: "Exportação",
+    text: "Leve a visão atual ou a base filtrada para Excel, CSV ou PDF.",
+  },
+  {
+    icon: LockKeyhole,
+    title: "Acesso protegido",
+    text: "Somente colaboradores com e-mail @konecta.com veem os dados.",
+  },
 ];
 
 function Landing() {
@@ -52,7 +77,7 @@ function Landing() {
           alt="Asa de avião sobre as nuvens ao entardecer"
           width={1920}
           height={1088}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div className="hero-fade absolute inset-0" />
 
@@ -73,10 +98,12 @@ function Landing() {
           <div className="max-w-2xl pb-24 pt-10 md:pb-32 md:pt-16">
             <span className="eyebrow animate-cascade-1 inline-block">Konecta · Operação LATAM</span>
             <h1 className="animate-cascade-2 mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
-              A qualidade de cada atendimento, <span className="text-gradient-brand">em pleno voo.</span>
+              A qualidade de cada atendimento,{" "}
+              <span className="text-gradient-brand">em pleno voo.</span>
             </h1>
             <p className="animate-cascade-3 mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
-              Um painel único para acompanhar os indicadores da operação LATAM — do resultado geral até cada agente.
+              Um painel único para acompanhar os indicadores da operação LATAM — do resultado geral até
+              cada agente.
             </p>
             <div className="animate-cascade-4 mt-8 flex flex-wrap gap-3">
               <Link to="/auth" className="btn-brand h-12 px-6 text-sm">
@@ -99,7 +126,9 @@ function Landing() {
               <span className="font-display text-lg font-extrabold text-foreground group-hover:text-primary-soft">
                 {PAINEL_TAB_LABELS[tab].label}
               </span>
-              <span className="text-[11px] text-muted-foreground">{PAINEL_TAB_LABELS[tab].hint}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {PAINEL_TAB_LABELS[tab].hint}
+              </span>
             </Link>
           ))}
         </div>
