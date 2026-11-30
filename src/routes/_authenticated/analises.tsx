@@ -306,97 +306,81 @@ function AnalisesPage() {
     if (!clean) return;
 
     setBuscandoId(true);
-    let found: NpsRecordRow | null = null;
-    let lastError: unknown = null;
-
-    for (const col of ["id_chamada", "id_busca", "row_key"] as const) {
-      const { data, error } = await supabase
-        .from("nps_records")
-        .select("*")
-        .eq(col, clean)
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        lastError = error;
-      }
-      if (data) {
-        found = data;
-        break;
-      }
-    }
+    const { data, error } = await supabase
+      .from("nps_records")
+      .select("*")
+      .or(`id_chamada.eq.${clean},id_busca.eq.${clean},row_key.eq.${clean}`)
+      .limit(1)
+      .maybeSingle();
 
     setBuscandoId(false);
 
-    if (!found) {
-      if (lastError) {
-        console.error("Erro ao consultar BASE NPS:", lastError);
-      }
+    if (error || !data) {
       setNpsInfo(null);
       setBaseNpsBloqueada(false);
       toast.info("ID não encontrado automaticamente na BASE NPS. Preencha os campos manualmente.");
       return;
     }
 
-    const bpVal = found.bp_agente ?? "";
+    const bpVal = data.bp_agente ?? "";
     const rkVal =
-      found.rk && found.rk !== "-" ? found.rk.trim() : formatRkFromBp(bpVal, found.row_key);
+      data.rk && data.rk !== "-" ? data.rk.trim() : formatRkFromBp(bpVal, data.row_key);
 
     const notaVal =
-      found.nota_nps && found.nota_nps !== "-"
-        ? found.nota_nps
-        : found.d > 0
+      data.nota_nps && data.nota_nps !== "-"
+        ? data.nota_nps
+        : data.d > 0
           ? "0"
-          : found.p > 0
+          : data.p > 0
             ? "10"
-            : found.n > 0
+            : data.n > 0
               ? "8"
               : "-";
 
     const categoriaVal =
-      found.categoria_cliente && found.categoria_cliente !== "-"
-        ? found.categoria_cliente
-        : found.tipo && found.tipo !== "-"
-          ? found.tipo
+      data.categoria_cliente && data.categoria_cliente !== "-"
+        ? data.categoria_cliente
+        : data.tipo && data.tipo !== "-"
+          ? data.tipo
           : "LATAM";
 
     const motivoInsatVal =
-      found.motivo_insatisfacao && found.motivo_insatisfacao !== "-"
-        ? found.motivo_insatisfacao
-        : found.q_nps_m && found.q_nps_m !== "-"
-          ? found.q_nps_m
+      data.motivo_insatisfacao && data.motivo_insatisfacao !== "-"
+        ? data.motivo_insatisfacao
+        : data.q_nps_m && data.q_nps_m !== "-"
+          ? data.q_nps_m
           : "-";
 
-    const supUpper = (found.supervisor ?? "").trim().toUpperCase();
+    const supUpper = (data.supervisor ?? "").trim().toUpperCase();
     const coordFromEmailBase = emailsMap[supUpper]?.coordenador;
 
-    setNpsInfo(found);
+    setNpsInfo(data);
     setBaseNpsBloqueada(true);
-    setDataContato(found.data ?? "");
+    setDataContato(data.data ?? "");
     setBpAgente(bpVal);
     setRkAgente(rkVal);
-    setNomeOperador(found.agente ?? "");
-    setSupervisor(found.supervisor ?? "");
+    setNomeOperador(data.agente ?? "");
+    setSupervisor(data.supervisor ?? "");
     if (coordFromEmailBase && coordFromEmailBase !== "-") {
       setCoordenador(coordFromEmailBase);
     }
-    setSagSkill(found.sag ?? "");
-    setSagAgente(found.sag ?? "");
-    setEstadoAtuacao(found.estado ?? "");
-    setCanal(found.canal ?? "");
-    setTurno(found.turno ?? "");
-    setSenioridade(found.safra ?? "");
-    setMotivoBaseNps(found.motivo ?? "");
-    setDataRespostaNps(found.data_resposta ?? "-");
-    setSagPesquisa(found.sag ?? "-");
+    setSagSkill(data.sag ?? "");
+    setSagAgente(data.sag ?? "");
+    setEstadoAtuacao(data.estado ?? "");
+    setCanal(data.canal ?? "");
+    setTurno(data.turno ?? "");
+    setSenioridade(data.safra ?? "");
+    setMotivoBaseNps(data.motivo ?? "");
+    setDataRespostaNps(data.data_resposta ?? "-");
+    setSagPesquisa(data.sag ?? "-");
     setNotaNps(notaVal);
     setCategoriaCliente(categoriaVal);
     setMotivoInsatisfacao(motivoInsatVal);
-    setVerbatim1(found.verbatim_1 || "-");
-    setVerbatim2(found.verbatim_2 || "-");
+    setVerbatim1(data.verbatim_1 || "-");
+    setVerbatim2(data.verbatim_2 || "-");
 
-    if (found.duracao_ultima_chamada && found.duracao_ultima_chamada !== "-") {
-      setReportData((prev) => ({ ...prev, duracao: found.duracao_ultima_chamada }));
+    if (data.duracao_ultima_chamada && data.duracao_ultima_chamada !== "-") {
+      setReportData((prev) => ({ ...prev, duracao: data.duracao_ultima_chamada }));
     }
 
     toast.success("Informações da BASE NPS carregadas e bloqueadas para edição!");
@@ -488,12 +472,12 @@ function AnalisesPage() {
       pilar_impacto: pilarCompleto,
       inadmissivel,
       resumo: resumo.trim() || "-",
-      numero_pnr: numeroPnr.trim().toUpperCase(),
+      numero_pnr: numeroPnr.trim(),
       sag_skill: sagSkill || "-",
       data_contato: dataContato || "-",
       rk: rkAgente || "-",
-      nome_operador: nomeOperador.trim().toUpperCase() || "-",
-      coordenador: coordenador.trim().toUpperCase() || "-",
+      nome_operador: nomeOperador || "-",
+      coordenador: coordenador || "-",
       sag_agente: sagAgente || "-",
       estado_atuacao: estadoAtuacao || "-",
       canal: canal || "-",
@@ -501,11 +485,11 @@ function AnalisesPage() {
       senioridade: senioridade || "-",
       motivo_base_nps: motivoBaseNps || "-",
       motivo_contato: motivoContato || "-",
-      abertura_motivo_contato: submotivoContato.trim() || "-",
+      abertura_motivo_contato: submotivoContato || "-",
       kpi_analisado: "NPS",
       data_resposta_nps: dataRespostaNps || "-",
       nota_nps: notaNps || "-",
-      sag_pesquisa: sagPesquisa || sagSkill || "-",
+      sag_pesquisa: sagPesquisa || "-",
       categoria_cliente: categoriaCliente || "-",
       motivo_insatisfacao: motivoInsatisfacao || "-",
       verbatim_1: verbatim1 || "-",
@@ -594,11 +578,6 @@ function AnalisesPage() {
     setInadmissivel("");
     setResumo("");
     setReportData(createInitialReportData());
-
-    void carregarTratativas();
-    if (canViewBaseAnalises) {
-      void navigate({ to: "/analises", search: { view: "analises" } });
-    }
   };
 
   const registrosFiltrados = useMemo(() => {
@@ -616,10 +595,6 @@ function AnalisesPage() {
         item.nome_operador.toLowerCase().includes(q) ||
         item.supervisor.toLowerCase().includes(q) ||
         item.pilar_impacto.toLowerCase().includes(q) ||
-        item.motivo_contato.toLowerCase().includes(q) ||
-        item.sub_motivo_1.toLowerCase().includes(q) ||
-        item.sub_motivo_2.toLowerCase().includes(q) ||
-        item.origem.toLowerCase().includes(q) ||
         (item.analista_responsavel ?? "").toLowerCase().includes(q) ||
         item.resumo.toLowerCase().includes(q),
     );
@@ -646,7 +621,6 @@ function AnalisesPage() {
     }
     const XLSX = await import("xlsx");
     const rows = registrosFiltrados.map((r) => ({
-      ORIGEM: r.origem,
       AVALIADOR: r.analista_responsavel,
       "DATA DA ANÁLISE": r.data_registro,
       "NÚMERO DA PNR": r.numero_pnr,
@@ -686,9 +660,7 @@ function AnalisesPage() {
       <div className="flex flex-col gap-5 min-w-0">
         <header className="glass-panel flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-row xl:items-center">
           <div>
-            <span className="eyebrow">
-              Qualidade <span className="latam-brand-text">LATAM</span> · Monitoria
-            </span>
+            <span className="eyebrow">Qualidade LATAM · Monitoria</span>
             <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-foreground">
               <ClipboardCheck className="h-6 w-6 text-primary" />
               <span>
@@ -732,7 +704,7 @@ function AnalisesPage() {
                 onClick={() => void handleExportarExcel()}
                 className="btn-ghost-glass px-3.5 py-2.5 text-xs"
               >
-                <Download className="h-3.5 w-3.5 text-primary-soft" />
+                <Download className="h-3.5 w-3.5" />
                 <span>Exportar Excel</span>
               </button>
             )}
@@ -746,7 +718,7 @@ function AnalisesPage() {
               }
               className="btn-ghost-glass px-3.5 py-2.5 text-xs"
             >
-              <RefreshCw className={cn("h-3.5 w-3.5 text-primary-soft", loading && "animate-spin")} />
+              <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
               <span>Atualizar</span>
             </button>
           </div>
@@ -785,14 +757,14 @@ function AnalisesPage() {
                       className="btn-ghost-glass shrink-0 px-3"
                       title="Buscar informações na BASE NPS"
                     >
-                      <Search className={cn("h-4 w-4 text-primary-soft", buscandoId && "animate-spin")} />
+                      <Search className={cn("h-4 w-4", buscandoId && "animate-spin")} />
                     </button>
                   </div>
                 </div>
 
                 {npsInfo && (
-                  <div className="flex items-center gap-1.5 rounded-xl border border-brand-indigo/35 bg-accent p-2.5 text-[11px] font-bold text-primary-soft">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <div className="rounded-xl border border-primary/35 bg-primary/10 p-2.5 text-[11px] flex items-center gap-1.5 font-bold text-primary-soft">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     <span>Base NPS vinculada — campos da base bloqueados para edição.</span>
                   </div>
                 )}
@@ -960,7 +932,7 @@ function AnalisesPage() {
                   />
                 </div>
 
-                <div className="space-y-2 rounded-xl border border-border bg-surface-deep/75 p-3">
+                <div className="rounded-xl border border-border bg-surface-deep/75 p-3 space-y-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
                     <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
                     <span>Verbatins do Cliente — Leitura do Monitor (BASE NPS)</span>
@@ -1167,7 +1139,7 @@ function AnalisesPage() {
                           className={cn(
                             "rounded-lg border p-2 text-xs font-bold transition-all",
                             agenteConsiderouBot === opt
-                              ? "border-brand-indigo bg-accent text-primary-soft"
+                              ? "border-primary bg-primary/20 text-primary-soft"
                               : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                           )}
                         >
@@ -1189,7 +1161,7 @@ function AnalisesPage() {
                         className={cn(
                           "rounded-lg border p-2 text-xs font-bold transition-all",
                           agenteFomentouNps === opt
-                            ? "border-brand-indigo bg-accent text-primary-soft"
+                            ? "border-primary bg-primary/20 text-primary-soft"
                             : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                         )}
                       >
@@ -1212,7 +1184,7 @@ function AnalisesPage() {
                         className={cn(
                           "rounded-lg border p-2 text-xs font-bold transition-all",
                           possibilidadeRechamada === opt
-                            ? "border-brand-indigo bg-accent text-primary-soft"
+                            ? "border-primary bg-primary/20 text-primary-soft"
                             : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                         )}
                       >
@@ -1264,7 +1236,7 @@ function AnalisesPage() {
 
                   <div>
                     <label className="field-label flex items-center gap-1.5">
-                      <UserCheck className="h-3.5 w-3.5 text-primary-soft" />
+                      <UserCheck className="h-3.5 w-3.5 text-primary" />
                       <span>Analista Responsável (Logado)</span>
                     </label>
                     <input
@@ -1434,19 +1406,11 @@ function AnalisesPage() {
               <table className="enhanced-table whitespace-nowrap">
                 <thead>
                   <tr>
-                    <th>ORIGEM</th>
                     <th>DATA DA ANÁLISE</th>
                     <th>ID (BASE NPS)</th>
                     <th>BP (BASE NPS)</th>
-                    <th>OPERADOR</th>
                     <th>SUPERVISÃO (BASE NPS)</th>
-                    <th>CANAL</th>
-                    <th>MOTIVO CONTATO</th>
-                    <th>PILAR</th>
-                    <th>SUBMOTIVO 1</th>
-                    <th>SUBMOTIVO 2</th>
-                    <th>FOMENTOU NPS</th>
-                    <th>RECHAMADA</th>
+                    <th>PILAR / SUBMOTIVOS</th>
                     <th className="text-center">INADMISSÍVEL</th>
                     <th>AVALIADOR (NOME E E-MAIL)</th>
                     <th>RESUMO DO ATENDIMENTO</th>
@@ -1455,34 +1419,26 @@ function AnalisesPage() {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={16} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
                         Carregando registros...
                       </td>
                     </tr>
                   ) : registrosFiltrados.length === 0 ? (
                     <tr>
-                      <td colSpan={16} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
                         Nenhum registro encontrado.
                       </td>
                     </tr>
                   ) : (
                     registrosFiltrados.map((item) => (
                       <tr key={item.id}>
-                        <td className="font-mono text-[11px] font-bold">{item.origem}</td>
                         <td className="font-mono text-[11px] text-muted-foreground">
                           {item.data_registro}
                         </td>
                         <td className="font-mono font-bold">{item.id_chamada}</td>
                         <td className="font-mono">{item.bp_agente}</td>
-                        <td>{item.nome_operador}</td>
                         <td>{item.supervisor}</td>
-                        <td>{item.canal}</td>
-                        <td>{item.motivo_contato}</td>
-                        <td className="font-semibold text-primary-soft">{item.pilar_nps}</td>
-                        <td>{item.sub_motivo_1}</td>
-                        <td>{item.sub_motivo_2}</td>
-                        <td>{item.agente_fomentou_nps}</td>
-                        <td>{item.possibilidade_rechamada}</td>
+                        <td className="font-semibold text-primary-soft">{item.pilar_impacto}</td>
                         <td className="text-center">
                           <span
                             className={cn(
