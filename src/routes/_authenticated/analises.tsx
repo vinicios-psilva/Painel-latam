@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { AppShell, type AnalisesView } from "@/components/app/AppShell";
+import { TableRowsSkeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { hasMinRole } from "@/lib/access";
@@ -660,7 +661,9 @@ function AnalisesPage() {
       <div className="flex flex-col gap-5 min-w-0">
         <header className="glass-panel flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-row xl:items-center">
           <div>
-            <span className="eyebrow">Qualidade LATAM · Monitoria</span>
+            <span className="eyebrow">
+              Qualidade <span className="latam-brand-text">LATAM</span> · Monitoria
+            </span>
             <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-foreground">
               <ClipboardCheck className="h-6 w-6 text-primary" />
               <span>
@@ -763,7 +766,7 @@ function AnalisesPage() {
                 </div>
 
                 {npsInfo && (
-                  <div className="rounded-xl border border-primary/35 bg-primary/10 p-2.5 text-[11px] flex items-center gap-1.5 font-bold text-primary-soft">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-primary/35 bg-primary/10 p-2.5 text-[11px] font-bold text-primary-soft">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     <span>Base NPS vinculada — campos da base bloqueados para edição.</span>
                   </div>
@@ -932,7 +935,7 @@ function AnalisesPage() {
                   />
                 </div>
 
-                <div className="rounded-xl border border-border bg-surface-deep/75 p-3 space-y-2">
+                <div className="space-y-2 rounded-xl border border-border bg-surface-deep/75 p-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
                     <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
                     <span>Verbatins do Cliente — Leitura do Monitor (BASE NPS)</span>
@@ -1314,70 +1317,68 @@ function AnalisesPage() {
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-border bg-surface-deep/80">
-              <table className="enhanced-table whitespace-nowrap">
-                <thead>
-                  <tr>
-                    <th>ID (BASE NPS)</th>
-                    <th>DATA DO CONTATO (BASE NPS)</th>
-                    <th>BP (BASE NPS)</th>
-                    <th>RK (BASE NPS)</th>
-                    <th>NOME DO OPERADOR (BASE NPS)</th>
-                    <th>SUPERVISÃO (BASE NPS)</th>
-                    <th>SAG (BASE NPS)</th>
-                    <th>MOTIVO (BASE NPS)</th>
-                    <th>Ação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loadingDetratores ? (
+              {loadingDetratores ? (
+                <TableRowsSkeleton rows={6} cols={9} />
+              ) : (
+                <table className="enhanced-table whitespace-nowrap">
+                  <thead>
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-muted-foreground">
-                        Carregando Base de Detratores...
-                      </td>
+                      <th>ID (BASE NPS)</th>
+                      <th>DATA DO CONTATO (BASE NPS)</th>
+                      <th>BP (BASE NPS)</th>
+                      <th>RK (BASE NPS)</th>
+                      <th>NOME DO OPERADOR (BASE NPS)</th>
+                      <th>SUPERVISÃO (BASE NPS)</th>
+                      <th>SAG (BASE NPS)</th>
+                      <th>MOTIVO (BASE NPS)</th>
+                      <th>Ação</th>
                     </tr>
-                  ) : detratoresFiltrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="p-8 text-center text-muted-foreground">
-                        Nenhum contato detrator encontrado.
-                      </td>
-                    </tr>
-                  ) : (
-                    detratoresFiltrados.map((d) => {
-                      const idAlvo =
-                        d.id_chamada && d.id_chamada !== "-" ? d.id_chamada : d.row_key;
-                      return (
-                        <tr key={d.row_key}>
-                          <td className="font-mono font-bold">{idAlvo}</td>
-                          <td className="font-mono text-xs">{d.data}</td>
-                          <td className="font-mono">{d.bp_agente}</td>
-                          <td className="font-mono">
-                            {d.rk && d.rk !== "-"
-                              ? d.rk
-                              : formatRkFromBp(d.bp_agente, d.row_key) || "-"}
-                          </td>
-                          <td>{d.agente}</td>
-                          <td>{d.supervisor}</td>
-                          <td>{d.sag}</td>
-                          <td className="max-w-xs truncate">{d.motivo}</td>
-                          <td>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setIdChamada(idAlvo);
-                                void buscarDadosBaseNps(idAlvo);
-                                void navigate({ to: "/analises", search: { view: "incluir" } });
-                              }}
-                              className="text-xs font-bold text-primary-soft hover:underline"
-                            >
-                              Analisar ID
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {detratoresFiltrados.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                          Nenhum contato detrator encontrado.
+                        </td>
+                      </tr>
+                    ) : (
+                      detratoresFiltrados.map((d) => {
+                        const idAlvo =
+                          d.id_chamada && d.id_chamada !== "-" ? d.id_chamada : d.row_key;
+                        return (
+                          <tr key={d.row_key}>
+                            <td className="font-mono font-bold">{idAlvo}</td>
+                            <td className="font-mono text-xs">{d.data}</td>
+                            <td className="font-mono">{d.bp_agente}</td>
+                            <td className="font-mono">
+                              {d.rk && d.rk !== "-"
+                                ? d.rk
+                                : formatRkFromBp(d.bp_agente, d.row_key) || "-"}
+                            </td>
+                            <td>{d.agente}</td>
+                            <td>{d.supervisor}</td>
+                            <td>{d.sag}</td>
+                            <td className="max-w-xs truncate">{d.motivo}</td>
+                            <td>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIdChamada(idAlvo);
+                                  void buscarDadosBaseNps(idAlvo);
+                                  void navigate({ to: "/analises", search: { view: "incluir" } });
+                                }}
+                                className="text-xs font-bold text-primary-soft hover:underline"
+                              >
+                                Analisar ID
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              )}
             </div>
           </section>
         )}
@@ -1403,63 +1404,61 @@ function AnalisesPage() {
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-border bg-surface-deep/80">
-              <table className="enhanced-table whitespace-nowrap">
-                <thead>
-                  <tr>
-                    <th>DATA DA ANÁLISE</th>
-                    <th>ID (BASE NPS)</th>
-                    <th>BP (BASE NPS)</th>
-                    <th>SUPERVISÃO (BASE NPS)</th>
-                    <th>PILAR / SUBMOTIVOS</th>
-                    <th className="text-center">INADMISSÍVEL</th>
-                    <th>AVALIADOR (NOME E E-MAIL)</th>
-                    <th>RESUMO DO ATENDIMENTO</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
+              {loading ? (
+                <TableRowsSkeleton rows={6} cols={8} />
+              ) : (
+                <table className="enhanced-table whitespace-nowrap">
+                  <thead>
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
-                        Carregando registros...
-                      </td>
+                      <th>DATA DA ANÁLISE</th>
+                      <th>ID (BASE NPS)</th>
+                      <th>BP (BASE NPS)</th>
+                      <th>SUPERVISÃO (BASE NPS)</th>
+                      <th>PILAR / SUBMOTIVOS</th>
+                      <th className="text-center">INADMISSÍVEL</th>
+                      <th>AVALIADOR (NOME E E-MAIL)</th>
+                      <th>RESUMO DO ATENDIMENTO</th>
                     </tr>
-                  ) : registrosFiltrados.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
-                        Nenhum registro encontrado.
-                      </td>
-                    </tr>
-                  ) : (
-                    registrosFiltrados.map((item) => (
-                      <tr key={item.id}>
-                        <td className="font-mono text-[11px] text-muted-foreground">
-                          {item.data_registro}
-                        </td>
-                        <td className="font-mono font-bold">{item.id_chamada}</td>
-                        <td className="font-mono">{item.bp_agente}</td>
-                        <td>{item.supervisor}</td>
-                        <td className="font-semibold text-primary-soft">{item.pilar_impacto}</td>
-                        <td className="text-center">
-                          <span
-                            className={cn(
-                              "rounded-md border px-2 py-0.5 text-[10px] font-black",
-                              item.inadmissivel === "SIM"
-                                ? "border-destructive/30 bg-destructive/15 text-destructive"
-                                : "border-success/30 bg-success/15 text-success",
-                            )}
-                          >
-                            {item.inadmissivel}
-                          </span>
-                        </td>
-                        <td className="text-xs">{item.analista_responsavel}</td>
-                        <td className="max-w-xs truncate" title={item.resumo}>
-                          {item.resumo}
+                  </thead>
+                  <tbody>
+                    {registrosFiltrados.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="p-8 text-center text-muted-foreground">
+                          Nenhum registro encontrado.
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      registrosFiltrados.map((item) => (
+                        <tr key={item.id}>
+                          <td className="font-mono text-[11px] text-muted-foreground">
+                            {item.data_registro}
+                          </td>
+                          <td className="font-mono font-bold">{item.id_chamada}</td>
+                          <td className="font-mono">{item.bp_agente}</td>
+                          <td>{item.supervisor}</td>
+                          <td className="font-semibold text-primary-soft">{item.pilar_impacto}</td>
+                          <td className="text-center">
+                            <span
+                              className={cn(
+                                "rounded-md border px-2 py-0.5 text-[10px] font-black",
+                                item.inadmissivel === "SIM"
+                                  ? "border-destructive/30 bg-destructive/15 text-destructive"
+                                  : "border-success/30 bg-success/15 text-success",
+                              )}
+                            >
+                              {item.inadmissivel}
+                            </span>
+                          </td>
+                          <td className="text-xs">{item.analista_responsavel}</td>
+                          <td className="max-w-xs truncate" title={item.resumo}>
+                            {item.resumo}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              )}
             </div>
           </section>
         )}
