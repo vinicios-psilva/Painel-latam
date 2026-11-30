@@ -90,16 +90,13 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
       const accent = isRed ? "#990000" : "#426c9e";
       const titleColor = isRed ? "#b00000" : "#2685a3";
 
-      // Fundo branco do card
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, width, height);
 
-      // Borda externa
       ctx.strokeStyle = isRed ? "#bd7777" : "#888888";
       ctx.lineWidth = 2;
       ctx.strokeRect(1, 1, width - 2, height - 2);
 
-      // Faixa lateral arredondada (swoosh)
       ctx.fillStyle = accent;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -109,18 +106,15 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
       ctx.closePath();
       ctx.fill();
 
-      // Estrela superior
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 34px Arial";
       ctx.fillText("✦", 18, 48);
 
-      // Título
       ctx.fillStyle = titleColor;
       ctx.font = "bold 36px Arial";
       ctx.textAlign = "center";
       ctx.fillText(reportTitle, width / 2 + 30, 68);
 
-      // Metadados
       ctx.textAlign = "left";
       ctx.fillStyle = "#182330";
       ctx.font = "18px Arial";
@@ -136,7 +130,6 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
       );
       ctx.fillText(`ID: ${data.idChamada || "—"}   |   NOTA NPS: ${data.notaNps || "—"}`, leftX, 240);
 
-      // Caixa de descrição
       const boxX = leftX;
       const boxY = 270;
       const boxW = width - leftX - 55;
@@ -187,11 +180,10 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
         boxY + boxH - 22,
       );
 
-      // Rodapé
       ctx.fillStyle = "#777777";
       ctx.font = "14px Arial";
       ctx.textAlign = "right";
-      ctx.fillText("Qualidade LATAM · Uso interno", width - 55, height - 24);
+      ctx.fillText("Qualidade · Uso interno", width - 55, height - 24);
 
       const today = new Date().toISOString().slice(0, 10);
       const safeName = (data.agente || "agente").trim().replace(/[\\/:?"<>|]/g, "");
@@ -209,14 +201,13 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
   };
 
   return (
-    <section className="glass-panel mt-5 flex flex-col gap-5 p-5 md:p-6">
-      {/* Cabeçalho do Bloco de Report */}
+    <section className="glass-panel mt-5 flex flex-col gap-5 border-border/90 p-5 md:p-6">
       <div className="flex flex-col justify-between gap-3 border-b border-border pb-4 lg:flex-row lg:items-center">
         <div>
           <span className="eyebrow flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3" /> Gerador Automático de Report
+            <Sparkles className="h-3 w-3 text-primary" /> Gerador Automático de Report
           </span>
-          <h2 className="mt-1 text-lg font-extrabold text-foreground">
+          <h2 className="mt-1 text-lg font-extrabold tracking-tight text-foreground">
             Report de Desvio — Envio ao Supervisor
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -226,8 +217,8 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-deep/80 px-3 py-2 text-xs">
-            <Mail className="h-3.5 w-3.5 text-primary-soft" />
+          <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface-deep/85 px-3 py-2 text-xs">
+            <Mail className="h-3.5 w-3.5 text-brand-indigo dark:text-primary-soft" />
             <span className="text-muted-foreground">Destino:</span>
             <strong className="font-mono text-foreground">
               {supervisorEmail || "Aguardando base de e-mails na planilha"}
@@ -239,7 +230,11 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
             onClick={() => void handleCopyText()}
             className="btn-ghost-glass px-3.5 py-2 text-xs"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Clipboard className="h-3.5 w-3.5" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-success" />
+            ) : (
+              <Clipboard className="h-3.5 w-3.5 text-primary-soft" />
+            )}
             <span>{copied ? "Copiado" : "Copiar texto"}</span>
           </button>
 
@@ -247,17 +242,15 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
             type="button"
             disabled={exporting}
             onClick={() => void handleSaveJpg()}
-            className="btn-ghost-glass px-3.5 py-2 text-xs"
+            className="btn-ghost-glass px-3.5 py-2 text-xs disabled:opacity-60"
           >
-            <ImageDown className="h-3.5 w-3.5" />
-            <span>{exporting ? "Gerando..." : "Salvar JPG"}</span>
+            <ImageDown className="h-3.5 w-3.5 text-primary-soft" />
+            <span>{exporting ? "A gerar..." : "Salvar JPG"}</span>
           </button>
         </div>
       </div>
 
-      {/* Grid: Editor à esquerda + Pré-visualização fiel ao modelo à direita */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Coluna Editora */}
         <div className="flex flex-col gap-3 text-xs xl:col-span-5">
           <div>
             <label className="field-label">Modelo do Report</label>
@@ -366,17 +359,15 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
           </div>
         </div>
 
-        {/* Coluna de Pré-visualização Fiel ao HTML Original */}
-        <div className="overflow-x-auto rounded-2xl border border-border bg-slate-200/90 p-4 xl:col-span-7">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-surface-deep/60 p-4 xl:col-span-7">
           <div
             ref={reportRef}
             className={cn(
-              "relative min-h-[500px] min-w-[620px] overflow-hidden bg-white py-6 pr-8 pl-[110px] text-[#182330] shadow-md",
+              "relative min-h-[500px] min-w-[620px] overflow-hidden rounded-xl bg-white py-6 pr-8 pl-[110px] text-[#182330] shadow-md",
               isRed ? "border border-[#bd7777]" : "border border-[#888888]",
             )}
             style={{ fontFamily: "Arial, sans-serif" }}
           >
-            {/* Faixa lateral arredondada (swoosh) */}
             <div
               className={cn(
                 "absolute inset-y-0 left-0 z-0 w-[82px] rounded-r-[100px]",
@@ -384,10 +375,8 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
               )}
             />
 
-            {/* Ícone superior na faixa */}
             <div className="absolute top-3 left-3 z-10 text-2xl text-white/95">✦</div>
 
-            {/* Avião no canto inferior direito */}
             <Plane
               className={cn(
                 "absolute right-4 bottom-5 z-0 h-11 w-11 -rotate-30 opacity-90",
@@ -395,7 +384,6 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
               )}
             />
 
-            {/* Conteúdo do Report */}
             <div className="relative z-10">
               <h3
                 className={cn(
@@ -454,7 +442,7 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
               </div>
 
               <div className="mt-2.5 text-right text-[11px] text-[#777777]">
-                Qualidade LATAM · konecta · feel the pulse · Uso interno
+                Qualidade · Uso interno
               </div>
             </div>
           </div>

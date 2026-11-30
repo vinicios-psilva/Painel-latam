@@ -108,6 +108,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Sora:wght@600;700;800&display=swap",
       },
+      {
+        rel: "stylesheet",
+        href: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css",
+      },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -122,12 +126,12 @@ function RootShell({ children }: { children: ReactNode }) {
   const showGlobalWallpaper = pathname !== "/";
 
   return (
-    <html lang="pt-BR" className="dark" data-theme="dark">
+    <html lang="pt-BR" className="dark" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         {showGlobalWallpaper && (
           <div className="app-wallpaper" aria-hidden="true">
             <img
@@ -193,7 +197,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {isEnteringApp && (
         <div
-          className="glass-strong fixed inset-0 z-[95] flex flex-col items-center justify-center gap-5 animate-page-enter"
+          className="glass-strong fixed inset-0 z-[95] flex flex-col items-center justify-center gap-5"
           role="status"
           aria-live="polite"
         >
@@ -205,7 +209,7 @@ function RootComponent() {
         </div>
       )}
 
-      <div key={pathname} className="animate-page-enter">
+      <div key={pathname}>
         <Outlet />
       </div>
 

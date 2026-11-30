@@ -29,24 +29,10 @@ type LegacyWindow = Window & {
   XLSX?: unknown;
 };
 
-const SHELL_MARKUP = { __html: shellHtml };
 let bootPromise: Promise<"fresh" | "reused"> | null = null;
+let lastAppliedTab: PainelTab | null = null;
 
-function sanitizeBrokenTemplateTokens(root: HTMLElement | null) {
-  if (!root) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const toClear: Text[] = [];
-  let current = walker.nextNode();
-  while (current) {
-    if (current.nodeType === Node.TEXT_NODE && /\$\{(?:key|opt|label|badgeText)\}/.test(current.nodeValue ?? "")) {
-      toClear.push(current as Text);
-    }
-    current = walker.nextNode();
-  }
-  for (const node of toClear) {
-    node.nodeValue = "";
-  }
-}
+const SHELL_MARKUP = { __html: shellHtml };
 
 function applyAllFiltersAccess(allowFilters: boolean) {
   const w = window as LegacyWindow;
@@ -159,12 +145,13 @@ async function bootEngine(): Promise<"fresh" | "reused"> {
     script.text = engineCode;
     document.body.appendChild(script);
   }
-
   w.__PAINEL_ENGINE_LOADED__ = true;
   return "fresh";
 }
 
 export function selectPainelTab(tab: PainelTab) {
+  if (lastAppliedTab === tab) return;
+  lastAppliedTab = tab;
   (window as LegacyWindow).changeTab?.(tab);
 }
 
@@ -180,7 +167,6 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
 
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const runEngineInit = useCallback(
@@ -194,11 +180,12 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
       }
       w.init?.();
       attachDebouncedSearch();
-      sanitizeBrokenTemplateTokens(containerRef.current);
       applyAllFiltersAccess(allowFilters);
 
-      if (initialTab && initialTab !== "NPS") {
-        w.changeTab?.(initialTab);
+      const targetTab: PainelTab = initialTab ?? "NPS";
+      lastAppliedTab = targetTab;
+      if (targetTab !== "NPS") {
+        w.changeTab?.(targetTab);
         applyAllFiltersAccess(allowFilters);
       }
     },
@@ -259,7 +246,6 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
               w.__PAINEL_DATA__ = updatedData;
               w.renderTable?.();
               attachDebouncedSearch();
-              sanitizeBrokenTemplateTokens(containerRef.current);
               applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
             } catch (err) {
               console.error("[Painel Realtime] Falha ao sincronizar delta:", err);
@@ -277,7 +263,10 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   useEffect(() => {
     const onTab = (e: Event) => {
       const tab = (e as CustomEvent<unknown>).detail;
-      if (isPainelTab(tab)) onTabChange?.(tab);
+      if (isPainelTab(tab)) {
+        lastAppliedTab = tab;
+        onTabChange?.(tab);
+      }
     };
     window.addEventListener("painel:tab", onTab);
     return () => window.removeEventListener("painel:tab", onTab);
@@ -292,7 +281,6 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     if (!filtersBody) return;
 
     const observer = new MutationObserver(() => {
-      sanitizeBrokenTemplateTokens(containerRef.current);
       applyAllFiltersAccess(allowFilters);
     });
     observer.observe(filtersBody, { childList: true, subtree: true });
@@ -356,7 +344,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div className="relative">
       <div suppressHydrationWarning dangerouslySetInnerHTML={SHELL_MARKUP} />
       {status !== "ready" && (
         <div

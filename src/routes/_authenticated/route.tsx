@@ -18,7 +18,6 @@ async function resolveAuthenticatedUser() {
     return sessionData.session.user;
   }
 
-  // Aguarda brevemente caso esteja concluindo callback OAuth na URL
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) {
     return null;
@@ -31,9 +30,10 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ location }) => {
     const user = await resolveAuthenticatedUser();
     if (!user) {
+      const cleanHref = (location.href || "/painel").split("#")[0] || "/painel";
       throw redirect({
         to: "/auth",
-        search: { redirect: location.href },
+        search: { redirect: cleanHref.startsWith("/") ? cleanHref : "/painel" },
       });
     }
 

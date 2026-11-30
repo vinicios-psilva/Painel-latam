@@ -81,10 +81,10 @@ function Landing() {
         />
         <div className="hero-fade absolute inset-0" />
 
-        <nav className="animate-cascade-1 relative z-10 flex w-full items-center justify-between gap-4 px-4 py-6 sm:px-8">
+        <nav className="relative z-10 flex w-full items-center justify-between gap-4 px-4 py-6 sm:px-8">
           <Link
             to="/"
-            className="rounded-2xl bg-slate-950/25 px-3.5 py-2 backdrop-blur-md transition-transform hover:scale-[1.02] [text-shadow:0_2px_10px_rgba(0,0,0,0.65)]"
+            className="rounded-2xl border border-border/80 bg-card/75 px-3.5 py-2 backdrop-blur-xl transition-transform duration-200 hover:scale-[1.02]"
           >
             <BrandMark size="lg" />
           </Link>
@@ -96,16 +96,16 @@ function Landing() {
 
         <div className="relative z-10 mx-auto max-w-6xl px-5">
           <div className="max-w-2xl pb-24 pt-10 md:pb-32 md:pt-16">
-            <span className="eyebrow animate-cascade-1 inline-block">Konecta · Operação LATAM</span>
-            <h1 className="animate-cascade-2 mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
+            <span className="eyebrow inline-block">Konecta · Operação LATAM</span>
+            <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground md:text-6xl">
               A qualidade de cada atendimento,{" "}
-              <span className="text-gradient-brand">em pleno voo.</span>
+              <span className="text-primary-soft">em pleno voo.</span>
             </h1>
-            <p className="animate-cascade-3 mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
+            <p className="mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
               Um painel único para acompanhar os indicadores da operação LATAM — do resultado geral até
               cada agente.
             </p>
-            <div className="animate-cascade-4 mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/auth" className="btn-brand h-12 px-6 text-sm">
                 Entrar <ArrowRight className="h-4 w-4" />
               </Link>
@@ -114,16 +114,16 @@ function Landing() {
         </div>
       </section>
 
-      <section className="animate-cascade-4 relative z-20 mx-auto -mt-12 max-w-6xl px-5">
+      <section className="relative z-20 mx-auto -mt-12 max-w-6xl px-5">
         <div className="glass-panel grid grid-cols-2 gap-px overflow-hidden !p-0 sm:grid-cols-3 lg:grid-cols-6">
           {PAINEL_TABS.map((tab) => (
             <Link
               key={tab}
               to="/painel"
               search={{ tab }}
-              className="group flex flex-col gap-1 p-5 hover:bg-surface-hover"
+              className="group flex flex-col gap-1 p-5 transition-colors hover:bg-surface-hover"
             >
-              <span className="font-display text-lg font-extrabold text-foreground group-hover:text-primary-soft">
+              <span className="font-display text-lg font-extrabold text-foreground transition-colors group-hover:text-primary-soft">
                 {PAINEL_TAB_LABELS[tab].label}
               </span>
               <span className="text-[11px] text-muted-foreground">
@@ -134,7 +134,7 @@ function Landing() {
         </div>
       </section>
 
-      <section className="animate-cascade-5 mx-auto max-w-6xl px-5 pt-20">
+      <section className="mx-auto max-w-6xl px-5 pt-20">
         <div className="max-w-xl">
           <span className="eyebrow">Recursos</span>
           <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">
@@ -145,9 +145,9 @@ function Landing() {
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <div
               key={title}
-              className="glass-panel p-6 hover:-translate-y-1 hover:border-primary/40 transition-transform duration-300"
+              className="glass-panel p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-indigo/40"
             >
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary-soft">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent text-primary-soft">
                 <Icon className="h-5 w-5" />
               </span>
               <h3 className="mt-4 text-base font-bold text-foreground">{title}</h3>

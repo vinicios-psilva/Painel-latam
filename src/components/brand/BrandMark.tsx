@@ -27,7 +27,7 @@ export function BrandMark({ size = "default", className }: BrandMarkProps) {
             isLarge ? "text-2xl sm:text-3xl" : "text-[15px]",
           )}
         >
-          Qualidade <span className="text-primary">LATAM</span>
+          Qualidade <span className="latam-brand-text">LATAM</span>
         </span>
         <span
           className={cn(

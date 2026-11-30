@@ -127,11 +127,9 @@ function AnalisesPage() {
   const analystEmail = user.email ?? "";
   const analystSignature = `${analystName} (${analystEmail})`;
 
-  // Glossário dinâmico sincronizado com a tabela painel_glossario
   const [glossario, setGlossario] = useState<GlossarioMap>(() => loadSavedGlossario());
   const glossarioInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Bases de dados
   const [registros, setRegistros] = useState<TratativaRow[]>([]);
   const [detratores, setDetratores] = useState<NpsRecordRow[]>([]);
   const [emailsMap, setEmailsMap] = useState<Record<string, { email: string; coordenador: string }>>({});
@@ -139,13 +137,11 @@ function AnalisesPage() {
   const [loadingDetratores, setLoadingDetratores] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Controle de dados vindos da BASE NPS
   const [idChamada, setIdChamada] = useState("");
   const [buscandoId, setBuscandoId] = useState(false);
   const [npsInfo, setNpsInfo] = useState<NpsRecordRow | null>(null);
   const [baseNpsBloqueada, setBaseNpsBloqueada] = useState(false);
 
-  // Campos da BASE NPS
   const [numeroPnr, setNumeroPnr] = useState("");
   const [dataContato, setDataContato] = useState("");
   const [bpAgente, setBpAgente] = useState("");
@@ -163,14 +159,12 @@ function AnalisesPage() {
   const [dataRespostaNps, setDataRespostaNps] = useState("");
   const [sagPesquisa, setSagPesquisa] = useState("");
 
-  // Campos adicionais da Pesquisa / BASE NPS
   const [notaNps, setNotaNps] = useState("");
   const [categoriaCliente, setCategoriaCliente] = useState("");
   const [motivoInsatisfacao, setMotivoInsatisfacao] = useState("");
   const [verbatim1, setVerbatim1] = useState("");
   const [verbatim2, setVerbatim2] = useState("");
 
-  // Campos para preenchimento do agente/analista
   const [motivoContato, setMotivoContato] = useState("");
   const [submotivoContato, setSubmotivoContato] = useState("");
   const [qtdAtendimentosJornada, setQtdAtendimentosJornada] = useState("");
@@ -178,7 +172,6 @@ function AnalisesPage() {
   const [agenteFomentouNps, setAgenteFomentouNps] = useState<"Sim" | "Não" | "">("");
   const [possibilidadeRechamada, setPossibilidadeRechamada] = useState<"Sim" | "Não" | "">("");
 
-  // Cascata do Glossário
   const [pilarImpacto, setPilarImpacto] = useState("");
   const [subMotivo1, setSubMotivo1] = useState("");
   const [subMotivo2, setSubMotivo2] = useState("");
@@ -234,7 +227,6 @@ function AnalisesPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Sincroniza dados do formulário com o gerador de Report de Desvio
   useEffect(() => {
     const [dataParte = "", horaParte = ""] = dataContato.split(" ");
     setReportData((prev) => ({
@@ -309,87 +301,102 @@ function AnalisesPage() {
     }
   };
 
-  // Busca automática das informações pertinentes ao ID de contato na BASE NPS
   const buscarDadosBaseNps = async (idBusca: string) => {
     const clean = idBusca.trim();
     if (!clean) return;
 
     setBuscandoId(true);
-    const { data, error } = await supabase
-      .from("nps_records")
-      .select("*")
-      .or(`id_chamada.eq.${clean},id_busca.eq.${clean},row_key.eq.${clean}`)
-      .limit(1)
-      .maybeSingle();
+    let found: NpsRecordRow | null = null;
+    let lastError: unknown = null;
+
+    for (const col of ["id_chamada", "id_busca", "row_key"] as const) {
+      const { data, error } = await supabase
+        .from("nps_records")
+        .select("*")
+        .eq(col, clean)
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        lastError = error;
+      }
+      if (data) {
+        found = data;
+        break;
+      }
+    }
 
     setBuscandoId(false);
 
-    if (error || !data) {
+    if (!found) {
+      if (lastError) {
+        console.error("Erro ao consultar BASE NPS:", lastError);
+      }
       setNpsInfo(null);
       setBaseNpsBloqueada(false);
       toast.info("ID não encontrado automaticamente na BASE NPS. Preencha os campos manualmente.");
       return;
     }
 
-    const bpVal = data.bp_agente ?? "";
+    const bpVal = found.bp_agente ?? "";
     const rkVal =
-      data.rk && data.rk !== "-" ? data.rk.trim() : formatRkFromBp(bpVal, data.row_key);
+      found.rk && found.rk !== "-" ? found.rk.trim() : formatRkFromBp(bpVal, found.row_key);
 
     const notaVal =
-      data.nota_nps && data.nota_nps !== "-"
-        ? data.nota_nps
-        : data.d > 0
+      found.nota_nps && found.nota_nps !== "-"
+        ? found.nota_nps
+        : found.d > 0
           ? "0"
-          : data.p > 0
+          : found.p > 0
             ? "10"
-            : data.n > 0
+            : found.n > 0
               ? "8"
               : "-";
 
     const categoriaVal =
-      data.categoria_cliente && data.categoria_cliente !== "-"
-        ? data.categoria_cliente
-        : data.tipo && data.tipo !== "-"
-          ? data.tipo
+      found.categoria_cliente && found.categoria_cliente !== "-"
+        ? found.categoria_cliente
+        : found.tipo && found.tipo !== "-"
+          ? found.tipo
           : "LATAM";
 
     const motivoInsatVal =
-      data.motivo_insatisfacao && data.motivo_insatisfacao !== "-"
-        ? data.motivo_insatisfacao
-        : data.q_nps_m && data.q_nps_m !== "-"
-          ? data.q_nps_m
+      found.motivo_insatisfacao && found.motivo_insatisfacao !== "-"
+        ? found.motivo_insatisfacao
+        : found.q_nps_m && found.q_nps_m !== "-"
+          ? found.q_nps_m
           : "-";
 
-    const supUpper = (data.supervisor ?? "").trim().toUpperCase();
+    const supUpper = (found.supervisor ?? "").trim().toUpperCase();
     const coordFromEmailBase = emailsMap[supUpper]?.coordenador;
 
-    setNpsInfo(data);
+    setNpsInfo(found);
     setBaseNpsBloqueada(true);
-    setDataContato(data.data ?? "");
+    setDataContato(found.data ?? "");
     setBpAgente(bpVal);
     setRkAgente(rkVal);
-    setNomeOperador(data.agente ?? "");
-    setSupervisor(data.supervisor ?? "");
+    setNomeOperador(found.agente ?? "");
+    setSupervisor(found.supervisor ?? "");
     if (coordFromEmailBase && coordFromEmailBase !== "-") {
       setCoordenador(coordFromEmailBase);
     }
-    setSagSkill(data.sag ?? "");
-    setSagAgente(data.sag ?? "");
-    setEstadoAtuacao(data.estado ?? "");
-    setCanal(data.canal ?? "");
-    setTurno(data.turno ?? "");
-    setSenioridade(data.safra ?? "");
-    setMotivoBaseNps(data.motivo ?? "");
-    setDataRespostaNps(data.data_resposta ?? "-");
-    setSagPesquisa(data.sag ?? "-");
+    setSagSkill(found.sag ?? "");
+    setSagAgente(found.sag ?? "");
+    setEstadoAtuacao(found.estado ?? "");
+    setCanal(found.canal ?? "");
+    setTurno(found.turno ?? "");
+    setSenioridade(found.safra ?? "");
+    setMotivoBaseNps(found.motivo ?? "");
+    setDataRespostaNps(found.data_resposta ?? "-");
+    setSagPesquisa(found.sag ?? "-");
     setNotaNps(notaVal);
     setCategoriaCliente(categoriaVal);
     setMotivoInsatisfacao(motivoInsatVal);
-    setVerbatim1(data.verbatim_1 || "-");
-    setVerbatim2(data.verbatim_2 || "-");
+    setVerbatim1(found.verbatim_1 || "-");
+    setVerbatim2(found.verbatim_2 || "-");
 
-    if (data.duracao_ultima_chamada && data.duracao_ultima_chamada !== "-") {
-      setReportData((prev) => ({ ...prev, duracao: data.duracao_ultima_chamada }));
+    if (found.duracao_ultima_chamada && found.duracao_ultima_chamada !== "-") {
+      setReportData((prev) => ({ ...prev, duracao: found.duracao_ultima_chamada }));
     }
 
     toast.success("Informações da BASE NPS carregadas e bloqueadas para edição!");
@@ -481,12 +488,12 @@ function AnalisesPage() {
       pilar_impacto: pilarCompleto,
       inadmissivel,
       resumo: resumo.trim() || "-",
-      numero_pnr: numeroPnr.trim(),
+      numero_pnr: numeroPnr.trim().toUpperCase(),
       sag_skill: sagSkill || "-",
       data_contato: dataContato || "-",
       rk: rkAgente || "-",
-      nome_operador: nomeOperador || "-",
-      coordenador: coordenador || "-",
+      nome_operador: nomeOperador.trim().toUpperCase() || "-",
+      coordenador: coordenador.trim().toUpperCase() || "-",
       sag_agente: sagAgente || "-",
       estado_atuacao: estadoAtuacao || "-",
       canal: canal || "-",
@@ -494,11 +501,11 @@ function AnalisesPage() {
       senioridade: senioridade || "-",
       motivo_base_nps: motivoBaseNps || "-",
       motivo_contato: motivoContato || "-",
-      abertura_motivo_contato: submotivoContato || "-",
+      abertura_motivo_contato: submotivoContato.trim() || "-",
       kpi_analisado: "NPS",
       data_resposta_nps: dataRespostaNps || "-",
       nota_nps: notaNps || "-",
-      sag_pesquisa: sagPesquisa || "-",
+      sag_pesquisa: sagPesquisa || sagSkill || "-",
       categoria_cliente: categoriaCliente || "-",
       motivo_insatisfacao: motivoInsatisfacao || "-",
       verbatim_1: verbatim1 || "-",
@@ -520,7 +527,6 @@ function AnalisesPage() {
       return;
     }
 
-    // Enfileira o report de desvio na tabela report_envios
     const tituloReport =
       reportData.modelo === "red"
         ? "Report de Desvio Inadmissível"
@@ -588,6 +594,11 @@ function AnalisesPage() {
     setInadmissivel("");
     setResumo("");
     setReportData(createInitialReportData());
+
+    void carregarTratativas();
+    if (canViewBaseAnalises) {
+      void navigate({ to: "/analises", search: { view: "analises" } });
+    }
   };
 
   const registrosFiltrados = useMemo(() => {
@@ -605,6 +616,10 @@ function AnalisesPage() {
         item.nome_operador.toLowerCase().includes(q) ||
         item.supervisor.toLowerCase().includes(q) ||
         item.pilar_impacto.toLowerCase().includes(q) ||
+        item.motivo_contato.toLowerCase().includes(q) ||
+        item.sub_motivo_1.toLowerCase().includes(q) ||
+        item.sub_motivo_2.toLowerCase().includes(q) ||
+        item.origem.toLowerCase().includes(q) ||
         (item.analista_responsavel ?? "").toLowerCase().includes(q) ||
         item.resumo.toLowerCase().includes(q),
     );
@@ -631,6 +646,7 @@ function AnalisesPage() {
     }
     const XLSX = await import("xlsx");
     const rows = registrosFiltrados.map((r) => ({
+      ORIGEM: r.origem,
       AVALIADOR: r.analista_responsavel,
       "DATA DA ANÁLISE": r.data_registro,
       "NÚMERO DA PNR": r.numero_pnr,
@@ -671,10 +687,7 @@ function AnalisesPage() {
         <header className="glass-panel flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-row xl:items-center">
           <div>
             <span className="eyebrow">
-              Qualidade <span className="text-latam-gradient">LATAM</span> ·{" "}
-              <span className="font-normal normal-case tracking-normal text-muted-foreground">
-                konecta · feel the pulse
-              </span>
+              Qualidade <span className="latam-brand-text">LATAM</span> · Monitoria
             </span>
             <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-extrabold tracking-tight text-foreground">
               <ClipboardCheck className="h-6 w-6 text-primary" />
@@ -719,7 +732,7 @@ function AnalisesPage() {
                 onClick={() => void handleExportarExcel()}
                 className="btn-ghost-glass px-3.5 py-2.5 text-xs"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5 text-primary-soft" />
                 <span>Exportar Excel</span>
               </button>
             )}
@@ -733,17 +746,15 @@ function AnalisesPage() {
               }
               className="btn-ghost-glass px-3.5 py-2.5 text-xs"
             >
-              <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+              <RefreshCw className={cn("h-3.5 w-3.5 text-primary-soft", loading && "animate-spin")} />
               <span>Atualizar</span>
             </button>
           </div>
         </header>
 
-        {/* VISÃO 1: INCLUIR ANÁLISE + REPORT DE DESVIO */}
         {effectiveView === "incluir" && (
           <form onSubmit={(e) => void handleSalvar(e)} className="flex flex-col gap-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              {/* COLUNA 1: Dados da BASE NPS + Verbatins */}
               <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
                 <div className="border-b border-border pb-2.5">
                   <span className="eyebrow">Etapa 1 · Consulta Automática</span>
@@ -774,14 +785,14 @@ function AnalisesPage() {
                       className="btn-ghost-glass shrink-0 px-3"
                       title="Buscar informações na BASE NPS"
                     >
-                      <Search className={cn("h-4 w-4", buscandoId && "animate-spin")} />
+                      <Search className={cn("h-4 w-4 text-primary-soft", buscandoId && "animate-spin")} />
                     </button>
                   </div>
                 </div>
 
                 {npsInfo && (
-                  <div className="rounded-xl border border-primary/35 bg-primary/10 p-2.5 text-[11px] flex items-center gap-1.5 font-bold text-primary-soft">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <div className="flex items-center gap-1.5 rounded-xl border border-brand-indigo/35 bg-accent p-2.5 text-[11px] font-bold text-primary-soft">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
                     <span>Base NPS vinculada — campos da base bloqueados para edição.</span>
                   </div>
                 )}
@@ -949,8 +960,7 @@ function AnalisesPage() {
                   />
                 </div>
 
-                {/* Verbatins para leitura do monitor */}
-                <div className="rounded-xl border border-border bg-surface-deep/75 p-3 space-y-2">
+                <div className="space-y-2 rounded-xl border border-border bg-surface-deep/75 p-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
                     <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
                     <span>Verbatins do Cliente — Leitura do Monitor (BASE NPS)</span>
@@ -990,7 +1000,6 @@ function AnalisesPage() {
                 </div>
               </section>
 
-              {/* COLUNA 2: Motivo/Submotivo do Contato + Glossário + Avaliações */}
               <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
                 <div className="border-b border-border pb-2.5">
                   <span className="eyebrow">Etapa 2 · Preenchimento da Análise</span>
@@ -1158,7 +1167,7 @@ function AnalisesPage() {
                           className={cn(
                             "rounded-lg border p-2 text-xs font-bold transition-all",
                             agenteConsiderouBot === opt
-                              ? "border-primary bg-primary/20 text-primary-soft"
+                              ? "border-brand-indigo bg-accent text-primary-soft"
                               : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                           )}
                         >
@@ -1180,7 +1189,7 @@ function AnalisesPage() {
                         className={cn(
                           "rounded-lg border p-2 text-xs font-bold transition-all",
                           agenteFomentouNps === opt
-                            ? "border-primary bg-primary/20 text-primary-soft"
+                            ? "border-brand-indigo bg-accent text-primary-soft"
                             : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                         )}
                       >
@@ -1203,7 +1212,7 @@ function AnalisesPage() {
                         className={cn(
                           "rounded-lg border p-2 text-xs font-bold transition-all",
                           possibilidadeRechamada === opt
-                            ? "border-primary bg-primary/20 text-primary-soft"
+                            ? "border-brand-indigo bg-accent text-primary-soft"
                             : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
                         )}
                       >
@@ -1244,7 +1253,6 @@ function AnalisesPage() {
                 </div>
               </section>
 
-              {/* COLUNA 3: Analista Logado, Data/Hora Automática e Parecer */}
               <section className="glass-panel flex flex-col justify-between gap-3.5 p-5 text-xs">
                 <div className="flex flex-col gap-3.5">
                   <div className="border-b border-border pb-2.5">
@@ -1256,7 +1264,7 @@ function AnalisesPage() {
 
                   <div>
                     <label className="field-label flex items-center gap-1.5">
-                      <UserCheck className="h-3.5 w-3.5 text-primary" />
+                      <UserCheck className="h-3.5 w-3.5 text-primary-soft" />
                       <span>Analista Responsável (Logado)</span>
                     </label>
                     <input
@@ -1307,7 +1315,6 @@ function AnalisesPage() {
               </section>
             </div>
 
-            {/* GERADOR AUTOMÁTICO DE REPORT DE DESVIO */}
             <ReportDesvioCard
               data={reportData}
               onChange={(patch) => setReportData((prev) => ({ ...prev, ...patch }))}
@@ -1316,7 +1323,6 @@ function AnalisesPage() {
           </form>
         )}
 
-        {/* VISÃO 2: BASE DE DETRATORES */}
         {effectiveView === "detratores" && (
           <section className="glass-panel flex flex-col gap-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -1404,7 +1410,6 @@ function AnalisesPage() {
           </section>
         )}
 
-        {/* VISÕES 3 E 4: BASE DE ANÁLISES E INADMISSÍVEIS */}
         {(effectiveView === "analises" || effectiveView === "inadmissiveis") && (
           <section className="glass-panel flex flex-col gap-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
@@ -1429,11 +1434,19 @@ function AnalisesPage() {
               <table className="enhanced-table whitespace-nowrap">
                 <thead>
                   <tr>
+                    <th>ORIGEM</th>
                     <th>DATA DA ANÁLISE</th>
                     <th>ID (BASE NPS)</th>
                     <th>BP (BASE NPS)</th>
+                    <th>OPERADOR</th>
                     <th>SUPERVISÃO (BASE NPS)</th>
-                    <th>PILAR / SUBMOTIVOS</th>
+                    <th>CANAL</th>
+                    <th>MOTIVO CONTATO</th>
+                    <th>PILAR</th>
+                    <th>SUBMOTIVO 1</th>
+                    <th>SUBMOTIVO 2</th>
+                    <th>FOMENTOU NPS</th>
+                    <th>RECHAMADA</th>
                     <th className="text-center">INADMISSÍVEL</th>
                     <th>AVALIADOR (NOME E E-MAIL)</th>
                     <th>RESUMO DO ATENDIMENTO</th>
@@ -1442,26 +1455,34 @@ function AnalisesPage() {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={16} className="p-8 text-center text-muted-foreground">
                         Carregando registros...
                       </td>
                     </tr>
                   ) : registrosFiltrados.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={16} className="p-8 text-center text-muted-foreground">
                         Nenhum registro encontrado.
                       </td>
                     </tr>
                   ) : (
                     registrosFiltrados.map((item) => (
                       <tr key={item.id}>
+                        <td className="font-mono text-[11px] font-bold">{item.origem}</td>
                         <td className="font-mono text-[11px] text-muted-foreground">
                           {item.data_registro}
                         </td>
                         <td className="font-mono font-bold">{item.id_chamada}</td>
                         <td className="font-mono">{item.bp_agente}</td>
+                        <td>{item.nome_operador}</td>
                         <td>{item.supervisor}</td>
-                        <td className="font-semibold text-primary-soft">{item.pilar_impacto}</td>
+                        <td>{item.canal}</td>
+                        <td>{item.motivo_contato}</td>
+                        <td className="font-semibold text-primary-soft">{item.pilar_nps}</td>
+                        <td>{item.sub_motivo_1}</td>
+                        <td>{item.sub_motivo_2}</td>
+                        <td>{item.agente_fomentou_nps}</td>
+                        <td>{item.possibilidade_rechamada}</td>
                         <td className="text-center">
                           <span
                             className={cn(

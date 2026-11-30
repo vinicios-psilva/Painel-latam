@@ -13,12 +13,14 @@ export const Route = createFileRoute("/_authenticated/painel")({
       { title: "Painel de indicadores — Qualidade LATAM" },
       {
         name: "description",
-        content: "NPS, FCR, Corte, Rechamada, Transferência e Shortcall por SAG, supervisor e agente.",
+        content:
+          "NPS, FCR, Corte, Rechamada, Transferência e Shortcall por SAG, supervisor e agente.",
       },
       { property: "og:title", content: "Painel de indicadores — Qualidade LATAM" },
       {
         property: "og:description",
-        content: "Indicadores de qualidade de atendimento LATAM com filtros, drill-down e comparativos.",
+        content:
+          "Indicadores de qualidade de atendimento LATAM com filtros, drill-down e comparativos.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -35,9 +37,7 @@ function PainelPage() {
   const [activeTab, setActiveTab] = useState<PainelTab>(tab ?? "NPS");
 
   useEffect(() => {
-    const nextTab = tab ?? "NPS";
-    setActiveTab(nextTab);
-    selectPainelTab(nextTab);
+    setActiveTab(tab ?? "NPS");
   }, [tab]);
 
   const handleTabChange = useCallback(
