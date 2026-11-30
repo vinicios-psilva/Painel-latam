@@ -122,9 +122,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const showGlobalWallpaper = pathname !== "/";
-
   return (
     <html lang="pt-BR" className="dark" data-theme="dark" suppressHydrationWarning>
       <head>
@@ -132,16 +129,14 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body suppressHydrationWarning>
-        {showGlobalWallpaper && (
-          <div className="app-wallpaper" aria-hidden="true">
-            <img
-              src={heroWingTwilight}
-              alt=""
-              className="h-full w-full scale-[1.02] object-cover object-center blur-[2.5px]"
-            />
-            <div className="app-wallpaper-tint" />
-          </div>
-        )}
+        <div className="app-wallpaper" aria-hidden="true">
+          <img
+            src={heroWingTwilight}
+            alt=""
+            className="h-full w-full scale-[1.02] object-cover object-center blur-[2.5px]"
+          />
+          <div className="app-wallpaper-tint" />
+        </div>
 
         {children}
         <Scripts />
@@ -151,7 +146,13 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const routeContext = Route.useRouteContext();
+  const fallbackClientRef = useRef<QueryClient | null>(null);
+  if (!fallbackClientRef.current) {
+    fallbackClientRef.current = new QueryClient();
+  }
+  const activeQueryClient = routeContext?.queryClient ?? fallbackClientRef.current;
+
   const router = useRouter();
   const lastAuthUserIdRef = useRef<string | null>(null);
 
@@ -175,7 +176,7 @@ function RootComponent() {
 
       if (event === "SIGNED_OUT") {
         lastAuthUserIdRef.current = null;
-        queryClient.clear();
+        activeQueryClient.clear();
         void router.invalidate();
         return;
       }
@@ -185,16 +186,16 @@ function RootComponent() {
           return;
         }
         lastAuthUserIdRef.current = nextUserId;
-        void queryClient.invalidateQueries();
+        void activeQueryClient.invalidateQueries();
         void router.invalidate();
       }
     });
 
     return () => data.subscription.unsubscribe();
-  }, [router, queryClient]);
+  }, [router, activeQueryClient]);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={activeQueryClient}>
       {isEnteringApp && (
         <div
           className="glass-strong fixed inset-0 z-[95] flex flex-col items-center justify-center gap-5"
