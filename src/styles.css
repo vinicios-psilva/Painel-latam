@@ -177,10 +177,7 @@
 }
 
 @layer base {
-  *,
-  *::after,
-  *::before,
-  *::backdrop {
+  * {
     border-color: var(--color-border);
   }
 
@@ -196,16 +193,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  h1,
-  h2,
-  h3 {
+h1, h2, h3 {
     font-family: var(--font-display);
   }
-}
-
-.text-latam-gradient {
-  background: var(--gradient-text);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
 }

@@ -120,9 +120,7 @@ function attachDebouncedSearch() {
 
 async function bootEngine(): Promise<"fresh" | "reused"> {
   const w = window as LegacyWindow;
-  if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__ && document.getElementById("painel-engine")) {
-    return "reused";
-  }
+  if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__) return "reused";
 
   const [data, chartMod, labelsMod] = await Promise.all([
     loadPainelData(),
@@ -261,13 +259,8 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    setStatus("loading");
-    setErrorMsg("");
-
-    const currentBoot = bootPromise ?? bootEngine();
-    bootPromise = currentBoot;
-
-    currentBoot
+    bootPromise ??= bootEngine();
+    bootPromise
       .then((mode) => {
         if (cancelled) return;
         const w = window as LegacyWindow;
@@ -307,7 +300,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
       document.removeEventListener("click", onDocClick);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, []);
 
   if (status === "forbidden") {
     return (
@@ -349,10 +342,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
               <span className="normal-case tracking-normal font-normal">{errorMsg}</span>
               <button
                 type="button"
-                onClick={() => {
-                  bootPromise = null;
-                  window.location.reload();
-                }}
+                onClick={() => window.location.reload()}
                 className="btn-brand px-4 py-2 text-xs normal-case tracking-normal"
               >
                 Tentar novamente
