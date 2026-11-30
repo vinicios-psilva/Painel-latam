@@ -122,6 +122,8 @@
   --gradient-hero-fade: linear-gradient(90deg, rgba(11, 11, 15, 0.88) 0%, rgba(11, 11, 15, 0.58) 48%, rgba(11, 11, 15, 0.18) 100%);
   --shadow-glass: 0 14px 36px -18px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --shadow-brand: 0 10px 24px -10px rgba(255, 59, 107, 0.55);
+  --skeleton-base: rgba(255, 255, 255, 0.065);
+  --skeleton-highlight: rgba(155, 140, 255, 0.16);
   --ease-smooth: cubic-bezier(0.22, 0.7, 0.2, 1);
 }
 
@@ -174,6 +176,8 @@
   --gradient-hero-fade: linear-gradient(90deg, rgba(245, 245, 247, 0.92) 0%, rgba(245, 245, 247, 0.68) 48%, rgba(245, 245, 247, 0.22) 100%);
   --shadow-glass: 0 12px 32px -16px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --shadow-brand: 0 10px 24px -10px rgba(237, 22, 80, 0.42);
+  --skeleton-base: rgba(17, 24, 39, 0.065);
+  --skeleton-highlight: rgba(27, 0, 136, 0.11);
 }
 
 @layer base {
@@ -229,6 +233,34 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* ==================== SKELETON SCREEN ==================== */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.65s var(--ease-smooth) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background: var(--skeleton-base);
+  }
 }
 
 @utility glass-panel {
