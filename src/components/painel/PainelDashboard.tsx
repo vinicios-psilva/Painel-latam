@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 
@@ -29,9 +29,24 @@ type LegacyWindow = Window & {
   XLSX?: unknown;
 };
 
+const SHELL_MARKUP = { __html: shellHtml };
 let bootPromise: Promise<"fresh" | "reused"> | null = null;
 
-const SHELL_MARKUP = { __html: shellHtml };
+function sanitizeBrokenTemplateTokens(root: HTMLElement | null) {
+  if (!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const toClear: Text[] = [];
+  let current = walker.nextNode();
+  while (current) {
+    if (current.nodeType === Node.TEXT_NODE && /\$\{(?:key|opt|label|badgeText)\}/.test(current.nodeValue ?? "")) {
+      toClear.push(current as Text);
+    }
+    current = walker.nextNode();
+  }
+  for (const node of toClear) {
+    node.nodeValue = "";
+  }
+}
 
 function applyAllFiltersAccess(allowFilters: boolean) {
   const w = window as LegacyWindow;
@@ -120,7 +135,9 @@ function attachDebouncedSearch() {
 
 async function bootEngine(): Promise<"fresh" | "reused"> {
   const w = window as LegacyWindow;
-  if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__) return "reused";
+  if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__ && document.getElementById("painel-engine")) {
+    return "reused";
+  }
 
   const [data, chartMod, labelsMod] = await Promise.all([
     loadPainelData(),
@@ -142,6 +159,7 @@ async function bootEngine(): Promise<"fresh" | "reused"> {
     script.text = engineCode;
     document.body.appendChild(script);
   }
+
   w.__PAINEL_ENGINE_LOADED__ = true;
   return "fresh";
 }
@@ -162,7 +180,30 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
 
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  const runEngineInit = useCallback(
+    (mode: "fresh" | "reused") => {
+      const w = window as LegacyWindow;
+      w.__USER_ROLE__ = userRole;
+      w.__CAN_USE_FILTERS__ = allowFilters;
+
+      if (mode === "reused" || !document.getElementById("enhanced-export-button")) {
+        w.__enhancedInit?.();
+      }
+      w.init?.();
+      attachDebouncedSearch();
+      sanitizeBrokenTemplateTokens(containerRef.current);
+      applyAllFiltersAccess(allowFilters);
+
+      if (initialTab && initialTab !== "NPS") {
+        w.changeTab?.(initialTab);
+        applyAllFiltersAccess(allowFilters);
+      }
+    },
+    [allowFilters, initialTab, userRole],
+  );
 
   useEffect(() => {
     setUserRole(profile?.role ?? null);
@@ -218,6 +259,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
               w.__PAINEL_DATA__ = updatedData;
               w.renderTable?.();
               attachDebouncedSearch();
+              sanitizeBrokenTemplateTokens(containerRef.current);
               applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
             } catch (err) {
               console.error("[Painel Realtime] Falha ao sincronizar delta:", err);
@@ -250,6 +292,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     if (!filtersBody) return;
 
     const observer = new MutationObserver(() => {
+      sanitizeBrokenTemplateTokens(containerRef.current);
       applyAllFiltersAccess(allowFilters);
     });
     observer.observe(filtersBody, { childList: true, subtree: true });
@@ -259,25 +302,16 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    bootPromise ??= bootEngine();
-    bootPromise
+    setStatus("loading");
+    setErrorMsg("");
+
+    const currentBoot = bootPromise ?? bootEngine();
+    bootPromise = currentBoot;
+
+    currentBoot
       .then((mode) => {
         if (cancelled) return;
-        const w = window as LegacyWindow;
-        w.__USER_ROLE__ = userRole;
-        w.__CAN_USE_FILTERS__ = allowFilters;
-
-        if (mode === "reused" || !document.getElementById("enhanced-export-button")) {
-          w.__enhancedInit?.();
-        }
-        w.init?.();
-        attachDebouncedSearch();
-        applyAllFiltersAccess(allowFilters);
-
-        if (initialTab && initialTab !== "NPS") {
-          w.changeTab?.(initialTab);
-          applyAllFiltersAccess(allowFilters);
-        }
+        runEngineInit(mode);
         setStatus("ready");
       })
       .catch((err: unknown) => {
@@ -299,8 +333,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
       cancelled = true;
       document.removeEventListener("click", onDocClick);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [runEngineInit, user?.id]);
 
   if (status === "forbidden") {
     return (
@@ -323,7 +356,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   }
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <div suppressHydrationWarning dangerouslySetInnerHTML={SHELL_MARKUP} />
       {status !== "ready" && (
         <div
@@ -342,7 +375,10 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
               <span className="normal-case tracking-normal font-normal">{errorMsg}</span>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => {
+                  bootPromise = null;
+                  window.location.reload();
+                }}
                 className="btn-brand px-4 py-2 text-xs normal-case tracking-normal"
               >
                 Tentar novamente
