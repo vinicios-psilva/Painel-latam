@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { BrandMark } from "@/components/brand/BrandMark";
+import { RouteSkeletonScreen } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import heroWingTwilight from "@/assets/hero-wing-twilight.jpg";
@@ -207,19 +207,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={activeQueryClient}>
-      {isEnteringApp && (
-        <div
-          className="glass-strong fixed inset-0 z-[95] flex flex-col items-center justify-center gap-5"
-          role="status"
-          aria-live="polite"
-        >
-          <BrandMark size="lg" />
-          <div className="painel-spinner" />
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-muted-foreground">
-            Preparando seu ambiente…
-          </p>
-        </div>
-      )}
+      {isEnteringApp && <RouteSkeletonScreen label="Preparando seu ambiente..." />}
 
       <div key={pathname}>
         <Outlet />
