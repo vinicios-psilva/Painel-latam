@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/painel")({
 function PainelPage() {
   const { user } = Route.useRouteContext();
   const { tab } = Route.useSearch();
-  const navigate = useNavigate({ from: "/painel" });
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<PainelTab>(tab ?? "NPS");
 
   useEffect(() => {
@@ -44,7 +44,11 @@ function PainelPage() {
     (next: PainelTab) => {
       setActiveTab(next);
       selectPainelTab(next);
-      void navigate({ search: next === "NPS" ? {} : { tab: next }, replace: true });
+      void navigate({
+        to: "/painel",
+        search: next === "NPS" ? {} : { tab: next },
+        replace: true,
+      });
     },
     [navigate],
   );
