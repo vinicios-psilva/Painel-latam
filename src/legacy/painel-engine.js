@@ -968,7 +968,7 @@ function renderBreadcrumb() {
         } else if (currentView === 'SUPERVISORES') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISORES: ${targetSag}</span>`;
         } else if (currentView === 'AGENTES_GERAL') {
-            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`;
+            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`);
         } else if (currentView === 'AGENTE_SINGLE') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISOR: ${selectedSup}</span>`;
         }
