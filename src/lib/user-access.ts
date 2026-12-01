@@ -2,7 +2,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { AppRole } from "@/lib/access";
 
-export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
+export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"] & {
+  permissions?: unknown;
+};
 
 export type PageKey = "painel" | "analises" | "conta";
 
@@ -58,6 +60,17 @@ export const ALL_FILTERS: { key: FilterKey; label: string }[] = [
 ];
 
 const STORAGE_PREFIX = "latam_user_permissions_v1_";
+let permissionsColumnUnsupported = false;
+
+function isMissingColumnError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { code?: string; message?: string };
+  if (e.code === "42703" || e.code === "PGRST204") return true;
+  if (typeof e.message === "string" && e.message.toLowerCase().includes("permissions")) {
+    return true;
+  }
+  return false;
+}
 
 export function createDefaultPermissions(blockedAll = false): UserAccessPermissions {
   const allow = !blockedAll;
@@ -95,6 +108,14 @@ export function normalizePermissions(raw: unknown): UserAccessPermissions {
   if (!raw || typeof raw !== "object") return base;
 
   const obj = raw as Partial<UserAccessPermissions>;
+  if (
+    obj.blocked_all === undefined &&
+    obj.pages === undefined &&
+    obj.filters === undefined
+  ) {
+    return base;
+  }
+
   const blockedAll = Boolean(obj.blocked_all);
   const pages = {
     painel:
@@ -143,22 +164,45 @@ export function setLocalUserPermissions(userId: string, perms: UserAccessPermiss
   }
 }
 
+export function extractPermissionsFromProfile(
+  userId: string,
+  rawPermissions: unknown,
+): UserAccessPermissions {
+  const normalized = normalizePermissions(rawPermissions);
+  setLocalUserPermissions(userId, normalized);
+  return normalized;
+}
+
 export async function loadUserPermissions(userId: string): Promise<UserAccessPermissions> {
   const localPerms = getLocalUserPermissions(userId);
+  if (!userId || permissionsColumnUnsupported) {
+    return localPerms;
+  }
+
   try {
     const { data, error } = await supabase
-      .from("user_permissions" as never)
+      .from("profiles")
       .select("permissions")
-      .eq("user_id", userId)
+      .eq("id", userId)
       .maybeSingle();
 
-    if (!error && data && typeof data === "object" && "permissions" in data) {
-      const normalized = normalizePermissions((data as { permissions?: unknown }).permissions);
-      setLocalUserPermissions(userId, normalized);
-      return normalized;
+    if (error) {
+      if (isMissingColumnError(error)) {
+        permissionsColumnUnsupported = true;
+      }
+      return localPerms;
     }
-  } catch {
-    // Fallback para cache local caso a tabela não exista ainda no banco
+
+    if (data && typeof data === "object" && "permissions" in data) {
+      return extractPermissionsFromProfile(
+        userId,
+        (data as { permissions?: unknown }).permissions,
+      );
+    }
+  } catch (err) {
+    if (isMissingColumnError(err)) {
+      permissionsColumnUnsupported = true;
+    }
   }
   return localPerms;
 }
@@ -170,25 +214,30 @@ export async function saveUserPermissions(
   const normalized = normalizePermissions(perms);
   setLocalUserPermissions(userId, normalized);
 
+  if (!userId || permissionsColumnUnsupported) {
+    return { ok: true, persistedRemote: false };
+  }
+
   try {
     const { error } = await supabase
-      .from("user_permissions" as never)
-      .upsert(
-        {
-          user_id: userId,
-          permissions: normalized,
-          updated_at: new Date().toISOString(),
-        } as never,
-        { onConflict: "user_id" },
-      );
+      .from("profiles")
+      .update({ permissions: normalized } as never)
+      .eq("id", userId);
 
-    if (!error) {
-      return { ok: true, persistedRemote: true };
+    if (error) {
+      if (isMissingColumnError(error)) {
+        permissionsColumnUnsupported = true;
+      }
+      return { ok: true, persistedRemote: false };
     }
-  } catch {
-    // Fallback local já salvo
+
+    return { ok: true, persistedRemote: true };
+  } catch (err) {
+    if (isMissingColumnError(err)) {
+      permissionsColumnUnsupported = true;
+    }
+    return { ok: true, persistedRemote: false };
   }
-  return { ok: true, persistedRemote: false };
 }
 
 export function isPageAllowed(perms: UserAccessPermissions, page: PageKey): boolean {
@@ -228,15 +277,18 @@ export function applyUserPermissionsToPainelDom(
   setHidden(document.getElementById("painel-root"), false);
 
   const dateStart = document.getElementById("date-start");
-  const dateEnd = document.getElementById("date-end");
-  const dateBox = dateStart?.closest(".rounded-xl, div:has(#date-start)") ?? dateStart?.parentElement?.parentElement;
+  const dateBox =
+    dateStart?.closest(".rounded-xl, div:has(#date-start)") ??
+    dateStart?.parentElement?.parentElement;
   setHidden(dateBox, !isFilterAllowed(perms, "date_range"));
 
   const periodWrapper = document.getElementById("period-selector-wrapper");
   setHidden(periodWrapper, !isFilterAllowed(perms, "period"));
 
   const agentSearch = document.getElementById("agent-search-input");
-  const searchBox = agentSearch?.closest(".rounded-xl, div:has(#agent-search-input)") ?? agentSearch?.parentElement;
+  const searchBox =
+    agentSearch?.closest(".rounded-xl, div:has(#agent-search-input)") ??
+    agentSearch?.parentElement;
   setHidden(searchBox, !isFilterAllowed(perms, "agent_search"));
 
   const filterKeys: FilterKey[] = [
@@ -261,8 +313,12 @@ export function applyUserPermissionsToPainelDom(
     setHidden(wrapper, !isFilterAllowed(perms, fk));
   }
 
-  const preFilterLabel = Array.from(document.querySelectorAll("#main-content-area span, #main-content-area div")).find(
-    (node) => node.textContent?.includes("Pré-Filtros:") && node.querySelectorAll("button").length >= 4,
+  const preFilterLabel = Array.from(
+    document.querySelectorAll("#main-content-area span, #main-content-area div"),
+  ).find(
+    (node) =>
+      node.textContent?.includes("Pré-Filtros:") &&
+      node.querySelectorAll("button").length >= 4,
   );
   setHidden(preFilterLabel, !isFilterAllowed(perms, "pre_filters"));
 }
