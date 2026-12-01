@@ -80,14 +80,14 @@ function ContaPage() {
   const isGestor = currentRole === "gestor";
   const canManageUsers = isAdmin || isGestor;
 
-  const displayName = profile?.full_name?.trim() || email.split("@")[0] || "Usuário";
+  const displayName: string = String(profile?.full_name?.trim() || email.split("@")[0] || "Usuário");
   const rawAvatar = user?.user_metadata?.["avatar_url"];
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar.trim() : "";
   const userInitials = displayName
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
+    .map((part: string) => part[0]?.toUpperCase() ?? "")
     .join("");
 
   const [initializing, setInitializing] = useState(true);
@@ -559,7 +559,7 @@ function ContaPage() {
                       .split(/\s+/)
                       .filter(Boolean)
                       .slice(0, 2)
-                      .map((part) => part[0]?.toUpperCase() ?? "")
+                      .map((part: string) => part[0]?.toUpperCase() ?? "")
                       .join("");
 
                     return (
