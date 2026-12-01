@@ -89,6 +89,7 @@ export function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [indicadoresOpen, setIndicadoresOpen] = useState(true);
   const [analisesOpen, setAnalisesOpen] = useState(true);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [permissions, setPermissions] = useState<UserAccessPermissions>(() =>
     createDefaultPermissions(false),
   );
@@ -110,10 +111,15 @@ export function AppShell({
     .join("");
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setPermissionsLoaded(true);
+      return;
+    }
     let active = true;
     void loadUserPermissions(user.id).then((loaded) => {
-      if (active) setPermissions(loaded);
+      if (!active) return;
+      setPermissions(loaded);
+      setPermissionsLoaded(true);
     });
 
     const onPermUpdate = (ev: Event) => {
@@ -122,6 +128,7 @@ export function AppShell({
       ).detail;
       if (detail?.userId === user.id && detail.permissions) {
         setPermissions(detail.permissions);
+        setPermissionsLoaded(true);
       }
     };
     window.addEventListener("latam:permissions-updated", onPermUpdate);
@@ -132,13 +139,14 @@ export function AppShell({
   }, [user?.id]);
 
   useEffect(() => {
+    if (!permissionsLoaded || isAdmin) return;
     const pathname = location.pathname;
-    if (!isAdmin && pathname.startsWith("/painel") && !canViewPainel) {
+    if (pathname.startsWith("/painel") && !canViewPainel) {
       void navigate({ to: "/conta" });
-    } else if (!isAdmin && pathname.startsWith("/analises") && !canViewAnalises) {
+    } else if (pathname.startsWith("/analises") && !canViewAnalises) {
       void navigate({ to: "/conta" });
     }
-  }, [isAdmin, canViewPainel, canViewAnalises, location.pathname, navigate]);
+  }, [permissionsLoaded, isAdmin, canViewPainel, canViewAnalises, location.pathname, navigate]);
 
   const onPainelRoute = location.pathname === "/painel";
   const onAnalisesRoute = location.pathname.startsWith("/analises");
@@ -168,6 +176,20 @@ export function AppShell({
     void navigate({
       to: "/painel",
       search: tab === "NPS" ? {} : { tab },
+    });
+  }
+
+  function handleAnalisesRootClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    setDrawerOpen(false);
+    const targetView: AnalisesView = activeAnalisesView ?? "incluir";
+    if (onAnalisesRoute && onSelectAnalisesView) {
+      onSelectAnalisesView(targetView);
+      return;
+    }
+    void navigate({
+      to: "/analises",
+      search: { view: targetView },
     });
   }
 
@@ -284,18 +306,17 @@ export function AppShell({
         {canViewAnalises && (
           <div className="mt-1">
             <div className="flex items-center justify-between rounded-xl px-2 py-1.5 font-bold text-foreground hover:bg-secondary">
-              <Link
-                to="/analises"
-                search={{ view: activeAnalisesView ?? "incluir" }}
-                onClick={() => setDrawerOpen(false)}
+              <a
+                href="/analises"
+                onClick={handleAnalisesRootClick}
                 className={cn(
-                  "flex flex-1 items-center gap-2.5 py-0.5",
+                  "flex flex-1 items-center gap-2.5 py-0.5 cursor-pointer",
                   onAnalisesRoute && "text-primary",
                 )}
               >
                 <FileSpreadsheet className="h-4 w-4 shrink-0 text-primary-soft" />
                 <span>Análises</span>
-              </Link>
+              </a>
               <button
                 type="button"
                 onClick={() => setAnalisesOpen((v) => !v)}
