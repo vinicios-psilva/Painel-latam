@@ -80,6 +80,16 @@ function ContaPage() {
   const isGestor = currentRole === "gestor";
   const canManageUsers = isAdmin || isGestor;
 
+  const displayName = profile?.full_name?.trim() || email.split("@")[0] || "Usuário";
+  const rawAvatar = user?.user_metadata?.["avatar_url"];
+  const avatarUrl = typeof rawAvatar === "string" ? rawAvatar.trim() : "";
+  const userInitials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+
   const [initializing, setInitializing] = useState(true);
   const [myPermissions, setMyPermissions] = useState<UserAccessPermissions>(() =>
     createDefaultPermissions(false),
@@ -280,31 +290,43 @@ function ContaPage() {
     );
 
     try {
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          full_name: target.fullName.trim() || null,
-          email: nextEmail,
-          role: target.role,
-        })
-        .eq("id", target.id);
+      let profileUpdated = false;
+      if (target.dirtyProfile) {
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .update({
+            full_name: target.fullName.trim() || null,
+            email: nextEmail,
+            role: target.role,
+          })
+          .eq("id", target.id);
 
-      if (profileError) {
-        toast.error(`Erro ao atualizar perfil: ${profileError.message}`);
-        return;
+        if (profileError) {
+          const isForbidden =
+            profileError.code === "42501" ||
+            profileError.message.toLowerCase().includes("row-level security") ||
+            profileError.message.toLowerCase().includes("permission denied");
+          toast.error(
+            isForbidden
+              ? "Sem permissão no banco (RLS 403) para alterar dados de perfil de outros usuários."
+              : `Erro ao atualizar perfil: ${profileError.message}`,
+          );
+          return;
+        }
+        profileUpdated = true;
       }
 
-      if (isAdmin) {
+      if (isAdmin && target.dirtyPermissions) {
         const permResult = await saveUserPermissions(target.id, target.permissions);
         if (target.id === user.id) {
           setMyPermissions(target.permissions);
         }
         toast.success(
           permResult.persistedRemote
-            ? `Usuário ${nextEmail} salvo no banco.`
-            : `Perfil salvo no banco e permissões aplicadas para ${nextEmail}.`,
+            ? `Permissões e perfil de ${nextEmail} salvos no banco.`
+            : `Permissões aplicadas para ${nextEmail}${profileUpdated ? " e perfil salvo no banco" : ""}.`,
         );
-      } else {
+      } else if (profileUpdated) {
         toast.success(`Perfil de ${nextEmail} atualizado.`);
       }
 
@@ -360,28 +382,43 @@ function ContaPage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-500">
           <header className="glass-panel p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <span className="eyebrow">Minha conta</span>
-                <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
-                  {email}
-                </h1>
-                <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
-                  {allowed ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-success">
-                      <BadgeCheck className="h-3.5 w-3.5" /> Acesso aos dados liberado
+              <div className="flex items-start gap-4">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={displayName}
+                    className="h-16 w-16 shrink-0 rounded-2xl border border-brand-indigo/40 object-cover shadow-md"
+                  />
+                ) : (
+                  <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-brand-indigo/40 bg-accent text-lg font-extrabold text-primary-soft shadow-md">
+                    {userInitials || "KL"}
+                  </div>
+                )}
+
+                <div>
+                  <span className="eyebrow">Minha conta</span>
+                  <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">
+                    {displayName}
+                  </h1>
+                  <p className="text-xs font-medium text-muted-foreground">{email}</p>
+                  <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
+                    {allowed ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-success">
+                        <BadgeCheck className="h-3.5 w-3.5" /> Acesso aos dados liberado
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-primary-soft">
+                        <ShieldAlert className="h-3.5 w-3.5" /> Sem acesso aos dados (use um e-mail
+                        @konecta.com)
+                      </span>
+                    )}
+                    <span className="rounded-full border border-border bg-secondary px-3 py-1 uppercase text-foreground">
+                      Perfil: {currentRole}
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-primary-soft">
-                      <ShieldAlert className="h-3.5 w-3.5" /> Sem acesso aos dados (use um e-mail
-                      @konecta.com)
+                    <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
+                      Entrou com: {providers.length ? providers.join(", ") : "e-mail"}
                     </span>
-                  )}
-                  <span className="rounded-full border border-border bg-secondary px-3 py-1 uppercase text-foreground">
-                    Perfil: {currentRole}
-                  </span>
-                  <span className="rounded-full border border-border bg-secondary px-3 py-1 text-muted-foreground">
-                    Entrou com: {providers.length ? providers.join(", ") : "e-mail"}
-                  </span>
+                  </div>
                 </div>
               </div>
 
@@ -518,6 +555,12 @@ function ContaPage() {
                   {filteredUsers.map((u) => {
                     const rowBlockedAll = u.permissions.blocked_all;
                     const rowDirty = u.dirtyProfile || u.dirtyPermissions;
+                    const rowInitials = (u.fullName || u.email || "U")
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((part) => part[0]?.toUpperCase() ?? "")
+                      .join("");
 
                     return (
                       <div
@@ -525,6 +568,12 @@ function ContaPage() {
                         className="rounded-xl border border-border bg-surface-deep/75 p-3.5 transition-colors hover:border-brand-indigo/40"
                       >
                         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                          <div className="flex items-center gap-3 xl:w-10 shrink-0">
+                            <div className="grid h-10 w-10 place-items-center rounded-xl border border-border bg-card text-xs font-extrabold text-primary-soft">
+                              {rowInitials || "U"}
+                            </div>
+                          </div>
+
                           <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3">
                             <div>
                               <span className="field-label">Nome</span>
