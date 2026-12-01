@@ -44,7 +44,6 @@ type ManagedUserItem = {
   email: string;
   fullName: string;
   role: AppRole;
-  updatedAt: string | null;
   permissions: UserAccessPermissions;
   dirtyProfile: boolean;
   dirtyPermissions: boolean;
@@ -141,7 +140,6 @@ function ContaPage() {
             email: row.email ?? "",
             fullName: row.full_name ?? "",
             role: safeRole,
-            updatedAt: row.updated_at ?? null,
             permissions: perms,
             dirtyProfile: false,
             dirtyPermissions: false,
@@ -184,11 +182,7 @@ function ContaPage() {
     setUsersList((prev) =>
       prev.map((u) => {
         if (u.id !== targetId) return u;
-        if (
-          !isAdmin &&
-          patch.role === "admin" &&
-          u.role !== "admin"
-        ) {
+        if (!isAdmin && patch.role === "admin" && u.role !== "admin") {
           toast.warning("Gestores não podem atribuir o perfil admin.");
           return u;
         }
@@ -220,9 +214,8 @@ function ContaPage() {
         return {
           ...u,
           permissions: nextPerms,
-          blockedAll: mode === "block_all",
           dirtyPermissions: true,
-        } as ManagedUserItem;
+        };
       }),
     );
   }
@@ -276,6 +269,12 @@ function ContaPage() {
       return;
     }
 
+    const nextEmail = target.email.trim();
+    if (!nextEmail) {
+      toast.error("O e-mail do usuário não pode ficar vazio.");
+      return;
+    }
+
     setUsersList((prev) =>
       prev.map((u) => (u.id === targetId ? { ...u, saving: true } : u)),
     );
@@ -285,9 +284,8 @@ function ContaPage() {
         .from("profiles")
         .update({
           full_name: target.fullName.trim() || null,
-          email: target.email.trim() || null,
+          email: nextEmail,
           role: target.role,
-          updated_at: new Date().toISOString(),
         })
         .eq("id", target.id);
 
@@ -303,17 +301,17 @@ function ContaPage() {
         }
         toast.success(
           permResult.persistedRemote
-            ? `Usuário ${target.email || target.fullName} salvo no banco.`
-            : `Perfil salvo no banco e permissões aplicadas para ${target.email || target.fullName}.`,
+            ? `Usuário ${nextEmail} salvo no banco.`
+            : `Perfil salvo no banco e permissões aplicadas para ${nextEmail}.`,
         );
       } else {
-        toast.success(`Perfil de ${target.email || target.fullName} atualizado.`);
+        toast.success(`Perfil de ${nextEmail} atualizado.`);
       }
 
       setUsersList((prev) =>
         prev.map((u) =>
           u.id === targetId
-            ? { ...u, dirtyProfile: false, dirtyPermissions: false }
+            ? { ...u, email: nextEmail, dirtyProfile: false, dirtyPermissions: false }
             : u,
         ),
       );
@@ -526,7 +524,6 @@ function ContaPage() {
                         key={u.id}
                         className="rounded-xl border border-border bg-surface-deep/75 p-3.5 transition-colors hover:border-brand-indigo/40"
                       >
-                        {/* Layout em linha por usuário */}
                         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                           <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3">
                             <div>
@@ -643,7 +640,6 @@ function ContaPage() {
                           </div>
                         </div>
 
-                        {/* Painel expansível de bloqueio/liberação granular (apenas admin) */}
                         {isAdmin && u.expandedCustom && (
                           <div className="mt-3.5 flex flex-col gap-3.5 rounded-xl border border-border/80 bg-card/70 p-4 text-xs">
                             <div className="flex items-center justify-between border-b border-border/60 pb-2">
