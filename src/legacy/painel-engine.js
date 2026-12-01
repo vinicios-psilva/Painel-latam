@@ -1258,7 +1258,9 @@ function renderQuartisEZonasTabela() {
             dispQ4: q4 - q1,
             totalScore,
             amplitude,
+            stdDevNum: stdDevQuartiles,
             stdDev: stdDevQuartiles.toFixed(1).replace('.', ','),
+            cvNum: cvCalc,
             cv: cvCalc.toFixed(1).replace('.', ',')
         };
     };
@@ -1272,6 +1274,31 @@ function renderQuartisEZonasTabela() {
         { label: 'Q3', dotClass: 'bg-amber-400', v1: qM1.q3, d1: qM1.dispQ3, v2: qM2.q3, d2: qM2.dispQ3, delta: qM2.q3 - qM1.q3 },
         { label: 'Q4', dotClass: 'bg-primary', v1: qM1.q4, d1: qM1.dispQ4, v2: qM2.q4, d2: qM2.dispQ4, delta: qM2.q4 - qM1.q4 }
     ];
+
+    const deltaTotal = qM2.totalScore - qM1.totalScore;
+    const deltaAmp = qM2.amplitude - qM1.amplitude;
+    const deltaStdNum = qM2.stdDevNum - qM1.stdDevNum;
+    const deltaCvNum = qM2.cvNum - qM1.cvNum;
+
+    const formatSignedInt = (val) => {
+        if (typeof val !== 'number') return val;
+        if (val > 0) return `+${val.toLocaleString('pt-BR')}`;
+        return val.toLocaleString('pt-BR');
+    };
+
+    const formatSignedDecimal = (val) => {
+        const rounded = Number(val.toFixed(1));
+        const str = rounded.toFixed(1).replace('.', ',');
+        if (rounded > 0) return `+${str}`;
+        return str;
+    };
+
+    const deltaColorClass = (val) => {
+        const rounded = Number(val.toFixed(1));
+        if (rounded > 0) return 'text-emerald-400 font-extrabold';
+        if (rounded < 0) return 'text-primary font-extrabold';
+        return 'text-muted-foreground font-semibold';
+    };
 
     const renderStatusPill = (delta) => {
         if (delta >= 0) {
@@ -1294,10 +1321,10 @@ function renderQuartisEZonasTabela() {
             </div>
 
             <div class="overflow-x-auto w-full">
-                <table class="w-full text-left text-[11px] whitespace-nowrap border-collapse">
+                <table class="w-full text-center text-[11px] whitespace-nowrap border-collapse">
                     <thead class="bg-surface-deep text-muted-foreground uppercase text-[10px] border-b border-border/70">
                         <tr>
-                            <th class="p-2.5">Quartil</th>
+                            <th class="p-2.5 text-center">Quartil</th>
                             <th class="p-2.5 text-center">${m1Str}</th>
                             <th class="p-2.5 text-center">Disp.</th>
                             <th class="p-2.5 text-center font-extrabold text-foreground">${m2Str}</th>
@@ -1310,15 +1337,17 @@ function renderQuartisEZonasTabela() {
                     <tbody class="divide-y divide-border/40 text-foreground font-medium">
                         ${rowsQuartis.map(r => `
                         <tr class="hover:bg-surface-hover/40 transition-colors">
-                            <td class="p-2.5 font-bold flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full ${r.dotClass} inline-block shrink-0"></span>
-                                <span>${r.label}</span>
+                            <td class="p-2.5 font-bold">
+                                <div class="inline-flex items-center justify-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full ${r.dotClass} inline-block shrink-0"></span>
+                                    <span>${r.label}</span>
+                                </div>
                             </td>
                             <td class="p-2.5 text-center text-muted-foreground">${formatNum(r.v1)}</td>
                             <td class="p-2.5 text-center text-muted-foreground">${formatNum(r.d1)}</td>
                             <td class="p-2.5 text-center font-extrabold text-foreground">${formatNum(r.v2)}</td>
                             <td class="p-2.5 text-center text-muted-foreground">${formatNum(r.d2)}</td>
-                            <td class="p-2.5 text-center font-bold ${r.delta >= 0 ? 'text-emerald-400' : 'text-primary'}">${formatNum(r.delta)}</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(r.delta)}">${formatSignedInt(r.delta)}</td>
                             <td class="p-2.5 text-center">${renderStatusPill(r.delta)}</td>
                         </tr>
                         `).join('')}
@@ -1328,39 +1357,39 @@ function renderQuartisEZonasTabela() {
                         </tr>
 
                         <tr class="bg-surface-deep/90 text-primary-soft uppercase text-[10px] font-extrabold border-b border-border/60">
-                            <th class="p-2.5"></th>
+                            <th class="p-2.5 text-center">Período</th>
                             <th class="p-2.5 text-center">Total (NPS)</th>
                             <th class="p-2.5 text-center">Amplitude</th>
                             <th class="p-2.5 text-center">Desvio Padrão</th>
                             <th class="p-2.5 text-center">C.V.</th>
-                            <th class="p-2.5" colspan="2"></th>
+                            <th class="p-2.5 text-center" colspan="2"></th>
                         </tr>
 
                         <tr class="hover:bg-surface-hover/40 transition-colors">
-                            <td class="p-2.5 text-[10px] font-bold uppercase text-muted-foreground">${m1Str}</td>
+                            <td class="p-2.5 text-center text-[10px] font-bold uppercase text-muted-foreground">${m1Str}</td>
                             <td class="p-2.5 text-center font-bold text-foreground">${formatNum(qM1.totalScore)}</td>
                             <td class="p-2.5 text-center font-medium text-muted-foreground">${formatNum(qM1.amplitude)}</td>
                             <td class="p-2.5 text-center font-medium text-muted-foreground">${qM1.stdDev}</td>
                             <td class="p-2.5 text-center font-medium text-muted-foreground">${qM1.cv}</td>
-                            <td class="p-2.5" colspan="2"></td>
+                            <td class="p-2.5 text-center" colspan="2"></td>
                         </tr>
 
                         <tr class="hover:bg-surface-hover/40 transition-colors">
-                            <td class="p-2.5 text-[10px] font-bold uppercase text-muted-foreground">&Delta;</td>
-                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
-                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
-                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
-                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
-                            <td class="p-2.5" colspan="2"></td>
+                            <td class="p-2.5 text-center text-[10px] font-bold uppercase text-primary-soft">&Delta;</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaTotal)}">${formatSignedInt(deltaTotal)}</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaAmp)}">${formatSignedInt(deltaAmp)}</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaStdNum)}">${formatSignedDecimal(deltaStdNum)}</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaCvNum)}">${formatSignedDecimal(deltaCvNum)}</td>
+                            <td class="p-2.5 text-center" colspan="2"></td>
                         </tr>
 
                         <tr class="bg-accent/40 hover:bg-surface-hover/50 transition-colors">
-                            <td class="p-2.5 text-[10px] font-extrabold uppercase text-foreground">${m2Str}</td>
+                            <td class="p-2.5 text-center text-[10px] font-extrabold uppercase text-foreground">${m2Str}</td>
                             <td class="p-2.5 text-center font-black text-foreground">${formatNum(qM2.totalScore)}</td>
                             <td class="p-2.5 text-center font-bold text-foreground">${formatNum(qM2.amplitude)}</td>
                             <td class="p-2.5 text-center font-bold text-foreground">${qM2.stdDev}</td>
                             <td class="p-2.5 text-center font-bold text-foreground">${qM2.cv}</td>
-                            <td class="p-2.5" colspan="2"></td>
+                            <td class="p-2.5 text-center" colspan="2"></td>
                         </tr>
                     </tbody>
                 </table>
