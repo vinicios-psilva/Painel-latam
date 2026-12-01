@@ -1265,106 +1265,104 @@ function renderQuartisEZonasTabela() {
 
     const qM1 = getQuartilesAndStats(m1Data);
     const qM2 = getQuartilesAndStats(m2Data);
-    const deltaQ1 = qM2.q1 - qM1.q1;
-    const deltaQ2 = qM2.q2 - qM1.q2;
-    const deltaQ3 = qM2.q3 - qM1.q3;
-    const deltaQ4 = qM2.q4 - qM1.q4;
 
-    const getStatusBadge = (delta) => {
+    const rowsQuartis = [
+        { label: 'Q1', dotClass: 'bg-emerald-400', v1: qM1.q1, d1: qM1.dispQ1, v2: qM2.q1, d2: qM2.dispQ1, delta: qM2.q1 - qM1.q1 },
+        { label: 'Q2', dotClass: 'bg-brand-indigo', v1: qM1.q2, d1: qM1.dispQ2, v2: qM2.q2, d2: qM2.dispQ2, delta: qM2.q2 - qM1.q2 },
+        { label: 'Q3', dotClass: 'bg-amber-400', v1: qM1.q3, d1: qM1.dispQ3, v2: qM2.q3, d2: qM2.dispQ3, delta: qM2.q3 - qM1.q3 },
+        { label: 'Q4', dotClass: 'bg-primary', v1: qM1.q4, d1: qM1.dispQ4, v2: qM2.q4, d2: qM2.dispQ4, delta: qM2.q4 - qM1.q4 }
+    ];
+
+    const renderStatusPill = (delta) => {
         if (delta >= 0) {
-            return `<span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded font-bold text-[10px]">Evoluiu</span>`;
+            return `<span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-md font-bold text-[10px]">Evoluiu</span>`;
         }
-        return `<span class="bg-rose-500/10 text-rose-400 px-2 py-0.5 rounded font-bold text-[10px]">Involuiu</span>`;
+        return `<span class="bg-primary/15 text-primary border border-primary/30 px-2.5 py-0.5 rounded-md font-bold text-[10px]">Involuiu</span>`;
     };
+
+    const formatNum = (val) => (typeof val === 'number' ? val.toLocaleString('pt-BR') : val);
 
     return `
     <div class="flex flex-col gap-4 w-full">
-        <div class="bg-card/60 rounded-xl overflow-hidden">
-            <div class="bg-surface-hover p-3 text-xs font-bold text-primary flex items-center justify-between">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-layer-group text-primary"></i> Resumo de Quarterização & Disparidade</span>
-                <span class="text-gray-400 text-[10px] bg-background px-2 py-1 rounded-md font-black">${m1Str} vs ${m2Str}</span>
+        <div class="bg-card/70 border border-border rounded-xl overflow-hidden">
+            <div class="bg-surface-hover/70 px-3.5 py-2.5 text-xs font-bold text-foreground flex items-center justify-between border-b border-border/60">
+                <span class="flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-primary-soft"></i>
+                    <span>Resumo de Quarterização &amp; Disparidade</span>
+                </span>
+                <span class="text-primary-soft text-[10px] bg-surface-deep border border-border px-2.5 py-1 rounded-md font-black">${m1Str} vs ${m2Str}</span>
             </div>
+
             <div class="overflow-x-auto w-full">
-                <table class="w-full text-left text-[11px] whitespace-nowrap">
-                    <thead class="bg-background text-gray-400 uppercase text-[10px]">
+                <table class="w-full text-left text-[11px] whitespace-nowrap border-collapse">
+                    <thead class="bg-surface-deep text-muted-foreground uppercase text-[10px] border-b border-border/70">
                         <tr>
                             <th class="p-2.5">Quartil</th>
                             <th class="p-2.5 text-center">${m1Str}</th>
                             <th class="p-2.5 text-center">Disp.</th>
-                            <th class="p-2.5 text-center">${m2Str}</th>
+                            <th class="p-2.5 text-center font-extrabold text-foreground">${m2Str}</th>
                             <th class="p-2.5 text-center">Disp.</th>
-                            <th class="p-2.5 text-center">Δ M0 vs M-1</th>
+                            <th class="p-2.5 text-center">&Delta; M0 vs M-1</th>
                             <th class="p-2.5 text-center">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-border/30 text-white font-medium">
-                        <tr class="hover:bg-background">
-                            <td class="p-2.5 font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span> Q1</td>
-                            <td class="p-2.5 text-center text-gray-200">${qM1.q1}</td>
-                            <td class="p-2.5 text-center text-gray-500">${qM1.dispQ1}</td>
-                            <td class="p-2.5 text-center font-bold text-white">${qM2.q1}</td>
-                            <td class="p-2.5 text-center text-gray-500">${qM2.dispQ1}</td>
-                            <td class="p-2.5 text-center font-bold ${deltaQ1 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${deltaQ1 > 0 ? '+' + deltaQ1 : deltaQ1}</td>
-                            <td class="p-2.5 text-center">${getStatusBadge(deltaQ1)}</td>
+
+                    <tbody class="divide-y divide-border/40 text-foreground font-medium">
+                        ${rowsQuartis.map(r => `
+                        <tr class="hover:bg-surface-hover/40 transition-colors">
+                            <td class="p-2.5 font-bold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full ${r.dotClass} inline-block shrink-0"></span>
+                                <span>${r.label}</span>
+                            </td>
+                            <td class="p-2.5 text-center text-muted-foreground">${formatNum(r.v1)}</td>
+                            <td class="p-2.5 text-center text-muted-foreground">${formatNum(r.d1)}</td>
+                            <td class="p-2.5 text-center font-extrabold text-foreground">${formatNum(r.v2)}</td>
+                            <td class="p-2.5 text-center text-muted-foreground">${formatNum(r.d2)}</td>
+                            <td class="p-2.5 text-center font-bold ${r.delta >= 0 ? 'text-emerald-400' : 'text-primary'}">${formatNum(r.delta)}</td>
+                            <td class="p-2.5 text-center">${renderStatusPill(r.delta)}</td>
                         </tr>
-                        <tr class="hover:bg-background">
-                            <td class="p-2.5 font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded bg-blue-500 inline-block"></span> Q2</td>
-                            <td class="p-2.5 text-center text-gray-200">${qM1.q2}</td>
-                            <td class="p-2.5 text-center text-gray-400">${qM1.dispQ2}</td>
-                            <td class="p-2.5 text-center font-bold text-white">${qM2.q2}</td>
-                            <td class="p-2.5 text-center text-gray-400">${qM2.dispQ2}</td>
-                            <td class="p-2.5 text-center font-bold ${deltaQ2 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${deltaQ2 > 0 ? '+' + deltaQ2 : deltaQ2}</td>
-                            <td class="p-2.5 text-center">${getStatusBadge(deltaQ2)}</td>
+                        `).join('')}
+
+                        <tr>
+                            <td colspan="7" class="p-0 bg-primary h-1"></td>
                         </tr>
-                        <tr class="hover:bg-background">
-                            <td class="p-2.5 font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded bg-amber-500 inline-block"></span> Q3</td>
-                            <td class="p-2.5 text-center text-gray-200">${qM1.q3}</td>
-                            <td class="p-2.5 text-center text-gray-400">${qM1.dispQ3}</td>
-                            <td class="p-2.5 text-center font-bold text-white">${qM2.q3}</td>
-                            <td class="p-2.5 text-center text-gray-400">${qM2.dispQ3}</td>
-                            <td class="p-2.5 text-center font-bold ${deltaQ3 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${deltaQ3 > 0 ? '+' + deltaQ3 : deltaQ3}</td>
-                            <td class="p-2.5 text-center">${getStatusBadge(deltaQ3)}</td>
+
+                        <tr class="bg-surface-deep/90 text-primary-soft uppercase text-[10px] font-extrabold border-b border-border/60">
+                            <th class="p-2.5"></th>
+                            <th class="p-2.5 text-center">Total (NPS)</th>
+                            <th class="p-2.5 text-center">Amplitude</th>
+                            <th class="p-2.5 text-center">Desvio Padrão</th>
+                            <th class="p-2.5 text-center">C.V.</th>
+                            <th class="p-2.5" colspan="2"></th>
                         </tr>
-                        <tr class="hover:bg-background">
-                            <td class="p-2.5 font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded bg-rose-500 inline-block"></span> Q4</td>
-                            <td class="p-2.5 text-center text-gray-200">${qM1.q4}</td>
-                            <td class="p-2.5 text-center text-gray-400">${qM1.dispQ4}</td>
-                            <td class="p-2.5 text-center font-bold text-white">${qM2.q4}</td>
-                            <td class="p-2.5 text-center text-gray-400">${qM2.dispQ4}</td>
-                            <td class="p-2.5 text-center font-bold ${deltaQ4 >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${deltaQ4 > 0 ? '+' + deltaQ4 : deltaQ4}</td>
-                            <td class="p-2.5 text-center">${getStatusBadge(deltaQ4)}</td>
+
+                        <tr class="hover:bg-surface-hover/40 transition-colors">
+                            <td class="p-2.5 text-[10px] font-bold uppercase text-muted-foreground">${m1Str}</td>
+                            <td class="p-2.5 text-center font-bold text-foreground">${formatNum(qM1.totalScore)}</td>
+                            <td class="p-2.5 text-center font-medium text-muted-foreground">${formatNum(qM1.amplitude)}</td>
+                            <td class="p-2.5 text-center font-medium text-muted-foreground">${qM1.stdDev}</td>
+                            <td class="p-2.5 text-center font-medium text-muted-foreground">${qM1.cv}</td>
+                            <td class="p-2.5" colspan="2"></td>
+                        </tr>
+
+                        <tr class="hover:bg-surface-hover/40 transition-colors">
+                            <td class="p-2.5 text-[10px] font-bold uppercase text-muted-foreground">&Delta;</td>
+                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
+                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
+                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
+                            <td class="p-2.5 text-center font-medium text-muted-foreground">0</td>
+                            <td class="p-2.5" colspan="2"></td>
+                        </tr>
+
+                        <tr class="bg-accent/40 hover:bg-surface-hover/50 transition-colors">
+                            <td class="p-2.5 text-[10px] font-extrabold uppercase text-foreground">${m2Str}</td>
+                            <td class="p-2.5 text-center font-black text-foreground">${formatNum(qM2.totalScore)}</td>
+                            <td class="p-2.5 text-center font-bold text-foreground">${formatNum(qM2.amplitude)}</td>
+                            <td class="p-2.5 text-center font-bold text-foreground">${qM2.stdDev}</td>
+                            <td class="p-2.5 text-center font-bold text-foreground">${qM2.cv}</td>
+                            <td class="p-2.5" colspan="2"></td>
                         </tr>
                     </tbody>
-                    <tfoot class="bg-background text-white font-bold text-[11px]">
-                        <tr>
-                            <td class="p-2.5 uppercase font-black text-primary">Total (NPS)</td>
-                            <td class="p-2.5 text-center text-gray-300 font-black">${qM1.totalScore}</td>
-                            <td class="p-2.5"></td>
-                            <td class="p-2.5 text-center text-white font-black">${qM2.totalScore}</td>
-                            <td class="p-2.5" colspan="3"></td>
-                        </tr>
-                        <tr>
-                            <td class="p-2.5 uppercase text-gray-400">Amplitude</td>
-                            <td class="p-2.5 text-center text-gray-300">${qM1.amplitude}</td>
-                            <td class="p-2.5"></td>
-                            <td class="p-2.5 text-center text-white">${qM2.amplitude}</td>
-                            <td class="p-2.5" colspan="3"></td>
-                        </tr>
-                        <tr>
-                            <td class="p-2.5 uppercase text-gray-400">Desvio Padrão</td>
-                            <td class="p-2.5 text-center text-gray-300">${qM1.stdDev}</td>
-                            <td class="p-2.5"></td>
-                            <td class="p-2.5 text-center text-white">${qM2.stdDev}</td>
-                            <td class="p-2.5" colspan="3"></td>
-                        </tr>
-                        <tr>
-                            <td class="p-2.5 uppercase text-gray-400">C.V.</td>
-                            <td class="p-2.5 text-center text-gray-300">${qM1.cv}</td>
-                            <td class="p-2.5"></td>
-                            <td class="p-2.5 text-center text-white">${qM2.cv}</td>
-                            <td class="p-2.5" colspan="3"></td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         </div>
