@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ShieldAlert } from "lucide-react";
+import { Lock, ShieldAlert } from "lucide-react";
 
 import shellHtml from "@/legacy/painel-shell.html?raw";
 import engineCode from "@/legacy/painel-engine.js?raw";
@@ -12,6 +12,13 @@ import {
 } from "@/lib/painel-data";
 import { isPainelTab, type PainelTab } from "@/lib/painel-tabs";
 import { canUseFilters, type AppRole } from "@/lib/access";
+import {
+  applyUserPermissionsToPainelDom,
+  createDefaultPermissions,
+  isPageAllowed,
+  loadUserPermissions,
+  type UserAccessPermissions,
+} from "@/lib/user-access";
 import { supabase } from "@/integrations/supabase/client";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 
@@ -168,38 +175,58 @@ type Props = {
 export function PainelDashboard({ initialTab, onTabChange }: Props) {
   const { user, profile } = AuthenticatedRoute.useRouteContext();
   const [userRole, setUserRole] = useState<AppRole | null>(profile?.role ?? null);
+  const [permissions, setPermissions] = useState<UserAccessPermissions>(() =>
+    createDefaultPermissions(false),
+  );
   const allowFilters = canUseFilters(userRole);
+  const painelBlockedForUser =
+    userRole !== "admin" && !isPageAllowed(permissions, "painel");
 
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  const runEngineInit = useCallback(
-    (mode: "fresh" | "reused") => {
-      const w = window as LegacyWindow;
-      w.__USER_ROLE__ = userRole;
-      w.__CAN_USE_FILTERS__ = allowFilters;
-
-      if (mode === "reused" || !document.getElementById("enhanced-export-button")) {
-        w.__enhancedInit?.();
-      }
-      w.init?.();
-      attachDebouncedSearch();
-      applyAllFiltersAccess(allowFilters);
-
-      const targetTab: PainelTab = initialTab ?? "NPS";
-      lastAppliedTab = targetTab;
-      if (targetTab !== "NPS") {
-        w.changeTab?.(targetTab);
-        applyAllFiltersAccess(allowFilters);
-      }
-    },
-    [allowFilters, initialTab, userRole],
-  );
-
   useEffect(() => {
     setUserRole(profile?.role ?? null);
   }, [profile?.role]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    void loadUserPermissions(user.id).then((loaded) => {
+      if (active) setPermissions(loaded);
+    });
+
+    const onCustomUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ userId?: string; permissions?: UserAccessPermissions }>).detail;
+      if (detail?.userId === user.id && detail.permissions) {
+        setPermissions(detail.permissions);
+      }
+    };
+    window.addEventListener("latam:permissions-updated", onCustomUpdate);
+    return () => {
+      active = false;
+      window.removeEventListener("latam:permissions-updated", onCustomUpdate);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    applyUserPermissionsToPainelDom(permissions, userRole);
+
+    const mainArea = document.getElementById("main-content-area");
+    const filtersContainer = document.getElementById("filters-container");
+    const targets = [mainArea, filtersContainer].filter((n): n is HTMLElement => Boolean(n));
+    if (targets.length === 0) return;
+
+    const observer = new MutationObserver(() => {
+      applyUserPermissionsToPainelDom(permissions, userRole);
+    });
+    for (const target of targets) {
+      observer.observe(target, { childList: true, subtree: true });
+    }
+    return () => observer.disconnect();
+  }, [permissions, userRole, status]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -250,6 +277,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
               w.renderTable?.();
               attachDebouncedSearch();
               applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
+              applyUserPermissionsToPainelDom(permissions, w.__USER_ROLE__ ?? null);
             } catch (err) {
               console.error("[Painel Realtime] Falha ao sincronizar delta:", err);
             }
@@ -261,7 +289,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     return () => {
       void supabase.removeChannel(syncChannel);
     };
-  }, [status]);
+  }, [status, permissions]);
 
   useEffect(() => {
     const onTab = (e: Event) => {
@@ -279,17 +307,44 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     const w = window as LegacyWindow;
     w.__USER_ROLE__ = userRole;
     applyAllFiltersAccess(allowFilters);
+    applyUserPermissionsToPainelDom(permissions, userRole);
 
     const filtersBody = document.getElementById("filters-body");
     if (!filtersBody) return;
 
     const observer = new MutationObserver(() => {
       applyAllFiltersAccess(allowFilters);
+      applyUserPermissionsToPainelDom(permissions, userRole);
     });
     observer.observe(filtersBody, { childList: true, subtree: true });
 
     return () => observer.disconnect();
-  }, [userRole, allowFilters, status]);
+  }, [userRole, allowFilters, status, permissions]);
+
+  const runEngineInit = useCallback(
+    (mode: "fresh" | "reused") => {
+      const w = window as LegacyWindow;
+      w.__USER_ROLE__ = userRole;
+      w.__CAN_USE_FILTERS__ = allowFilters;
+
+      if (mode === "reused" || !document.getElementById("enhanced-export-button")) {
+        w.__enhancedInit?.();
+      }
+      w.init?.();
+      attachDebouncedSearch();
+      applyAllFiltersAccess(allowFilters);
+      applyUserPermissionsToPainelDom(permissions, userRole);
+
+      const targetTab: PainelTab = initialTab ?? "NPS";
+      lastAppliedTab = targetTab;
+      if (targetTab !== "NPS") {
+        w.changeTab?.(targetTab);
+        applyAllFiltersAccess(allowFilters);
+        applyUserPermissionsToPainelDom(permissions, userRole);
+      }
+    },
+    [allowFilters, initialTab, userRole, permissions],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -337,6 +392,25 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           <p className="mt-2 text-sm text-muted-foreground">
             Os dados do painel estão disponíveis apenas para e-mails corporativos @konecta.com. Entre com
             sua conta Konecta para continuar.
+          </p>
+          <Link to="/conta" className="btn-ghost-glass mt-6 px-4 py-2 text-xs">
+            Ir para minha conta
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "ready" && painelBlockedForUser) {
+    return (
+      <div className="grid min-h-[70vh] place-items-center">
+        <div className="glass-panel max-w-md p-8 text-center">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/15 text-primary-soft">
+            <Lock className="h-6 w-6" />
+          </span>
+          <h1 className="mt-4 text-xl font-extrabold text-foreground">Acesso bloqueado</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            O acesso a este módulo foi restringido pelo administrador do sistema.
           </p>
           <Link to="/conta" className="btn-ghost-glass mt-6 px-4 py-2 text-xs">
             Ir para minha conta
