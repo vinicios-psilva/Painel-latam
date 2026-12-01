@@ -10,8 +10,8 @@ export type AnalisesViewOption = {
 };
 
 export const ANALISES_VIEWS: AnalisesViewOption[] = [
-  { id: "incluir", label: "Incluir / Base" },
+  { id: "incluir", label: "Incluir" },
   { id: "detratores", label: "Detratores" },
-  { id: "analises", label: "Análises" },
+  { id: "analises", label: "Base" },
   { id: "inadmissiveis", label: "Inadmissíveis" },
 ];

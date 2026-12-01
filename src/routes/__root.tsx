@@ -34,6 +34,12 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&family=Sora:wght@600;700;800&display=swap",
       },
+      {
+        rel: "stylesheet",
+        href: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css",
+        crossOrigin: "anonymous",
+        referrerPolicy: "no-referrer",
+      },
       { rel: "stylesheet", href: appCss },
     ],
   }),
