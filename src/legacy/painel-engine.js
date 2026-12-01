@@ -15,6 +15,7 @@ let tipoPeriodo = 'Mensal';
 let subPeriodoVal = 'TODOS';
 let selectedSemanas = [];
 let lockedChartWeek = null;
+let pinnedWeekForDailyView = null;
 let periodKeyMode = 'm';
 let isInsightsOpen = false;
 let openFilterKey = null;
@@ -59,6 +60,14 @@ function toggleFiltersBody(btn) {
             icon.classList.toggle('rotate-180', isNowCollapsed);
         }
     }
+}
+
+function voltarParaVisaoSemanas() {
+    pinnedWeekForDailyView = null;
+    lockedChartWeek = null;
+    const tip = document.getElementById('weekly-chart-tooltip');
+    if (tip) tip.classList.add('hidden');
+    renderWeeklyChart();
 }
 
 function applyPreFilter(presetKey) {
@@ -570,6 +579,7 @@ function toggleSemanaGrafico(weekNum) {
 function limparSemanaGrafico() {
     selectedSemanas = [];
     lockedChartWeek = null;
+    pinnedWeekForDailyView = null;
     const tip = document.getElementById('weekly-chart-tooltip');
     if (tip) tip.classList.add('hidden');
     renderTable();
@@ -695,6 +705,7 @@ function updateDropdownLabel(key) {
 function clearAllFilters() {
     activePreFilter = null;
     openFilterKey = null;
+    pinnedWeekForDailyView = null;
     Object.keys(selectedFilters).forEach(k => selectedFilters[k] = []);
     const dStart = document.getElementById('date-start');
     const dEnd = document.getElementById('date-end');
@@ -712,6 +723,8 @@ function clearAllFilters() {
 function changeTab(page) {
     activeTab = page;
     expandedAgentBp = null;
+    pinnedWeekForDailyView = null;
+    lockedChartWeek = null;
     const lbl = document.getElementById('active-tab-label');
     if (lbl) lbl.innerText = page;
     resetToSagView();
@@ -1313,9 +1326,9 @@ function renderQuartisEZonasTabela() {
     <div class="flex flex-col gap-4 w-full">
         <div class="bg-card/70 border border-border rounded-xl overflow-hidden">
             <div class="bg-surface-hover/70 px-3.5 py-2.5 text-xs font-bold text-foreground flex items-center justify-between border-b border-border/60">
-                <span class="flex items-center gap-2">
+                <span class="flex items-center gap-2 uppercase tracking-wider">
                     <i class="fa-solid fa-layer-group text-primary-soft"></i>
-                    <span> QUARTERIZAÇÃO  &amp; DISPARIDADE</span>
+                    <span>QUARTERIZAÇÃO &amp; DISPARIDADE</span>
                 </span>
                 <span class="text-primary-soft text-[10px] bg-surface-deep border border-border px-2.5 py-1 rounded-md font-black">${m1Str} vs ${m2Str}</span>
             </div>
@@ -1441,8 +1454,8 @@ function renderMotivosTabela() {
 
     return `
     <div class="bg-card/60 rounded-xl overflow-hidden h-fit w-full">
-        <div class="bg-surface-hover p-3 text-xs font-bold color:white flex items-center justify-between">
-            <span class="flex items-center gap-2"><i class="fa-solid fa-list-ul"></i> MOTIVOS DE CONTATO</span>
+        <div class="bg-surface-hover p-3 text-xs font-bold text-primary flex items-center justify-between">
+            <span class="flex items-center gap-2 uppercase tracking-wider"><i class="fa-solid fa-list-ul"></i> MOTIVOS DE CONTATO</span>
             <span class="text-gray-400 text-[10px] bg-background px-2 py-1 rounded-md font-black">${m1Str} vs ${m2Str}</span>
         </div>
         <div class="overflow-x-auto w-full">
@@ -1620,7 +1633,7 @@ function renderTable() {
                         Evolução por Semana do Ano (NPS)
                     </h4>
                     <span class="hidden sm:inline text-[11px] text-muted-foreground">
-                        · Passe o mouse para comparar ou clique para filtrar
+                        · Passe o mouse para comparar ou clique no tooltip para travar nos dias da semana
                     </span>
                 </div>
                 ${btnLimparSemana}
@@ -2118,11 +2131,259 @@ function renderWeeklyChart() {
     const sourceData = filterList(npsData, null, true);
     const allUnfilteredMonthData = filterList(npsData, 'TODOS', true);
 
-    const semanas = [...new Set(sourceData.map(f => f.semana))].sort((a, b) => a - b);
-
     const allDatesSorted = [...new Set(
         allUnfilteredMonthData.map(f => f.data).filter(d => d && d.trim() !== '')
     )].sort();
+
+    const isDailyDrilldown = pinnedWeekForDailyView !== null && pinnedWeekForDailyView !== undefined;
+
+    const headerTitleEl = canvas.closest('.p-2')?.querySelector('h4');
+    const headerHintEl = canvas.closest('.p-2')?.querySelector('h4 + span');
+    const chartHeaderRight = canvas.closest('.p-2')?.querySelector('.flex.items-center.justify-between');
+
+    if (chartHeaderRight) {
+        let btnVoltarSemanas = document.getElementById('btn-voltar-semanas-grafico');
+        if (isDailyDrilldown) {
+            if (!btnVoltarSemanas) {
+                btnVoltarSemanas = document.createElement('button');
+                btnVoltarSemanas.id = 'btn-voltar-semanas-grafico';
+                btnVoltarSemanas.type = 'button';
+                btnVoltarSemanas.onclick = voltarParaVisaoSemanas;
+                btnVoltarSemanas.className = 'bg-primary/15 hover:bg-primary/25 text-primary text-[10px] px-2.5 py-1 rounded-lg font-extrabold transition-all flex items-center gap-1.5 border border-primary/30 cursor-pointer';
+                chartHeaderRight.appendChild(btnVoltarSemanas);
+            }
+            btnVoltarSemanas.innerHTML = `<i class="fa-solid fa-arrow-left text-[9px]"></i> Voltar p/ Semanas (W${pinnedWeekForDailyView})`;
+        } else if (btnVoltarSemanas) {
+            btnVoltarSemanas.remove();
+        }
+    }
+
+    if (isDailyDrilldown) {
+        if (headerTitleEl) {
+            headerTitleEl.innerText = `Evolução Diária · Semana W${pinnedWeekForDailyView} (NPS)`;
+        }
+        if (headerHintEl) {
+            headerHintEl.innerText = `· Passe o mouse nos dias da W${pinnedWeekForDailyView} ou clique para travar o tooltip`;
+        }
+
+        const weekRows = sourceData.filter(f => String(f.semana) === String(pinnedWeekForDailyView));
+        const weekDates = [...new Set(weekRows.map(f => f.data).filter(d => d && d.trim() !== ''))].sort();
+
+        const formatDayLabel = (isoDate) => {
+            const parts = isoDate.split('-');
+            if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+            return isoDate;
+        };
+
+        const scores = weekDates.map(dt => {
+            const val = calcNpsFromRows(weekRows.filter(f => f.data === dt));
+            return val !== null ? val : 0;
+        });
+
+        const comparisonsByIdx = weekDates.map((dt, idx) => {
+            const dayRows = weekRows.filter(f => f.data === dt);
+            const currentScore = scores[idx];
+
+            let prevDayScore = null;
+            let prevDayLabel = 'Dia anterior';
+            const globalIdx = allDatesSorted.indexOf(dt);
+            if (globalIdx > 0) {
+                const prevDt = allDatesSorted[globalIdx - 1];
+                prevDayLabel = `Dia ant. (${formatDayLabel(prevDt)})`;
+                prevDayScore = calcNpsFromRows(allUnfilteredMonthData.filter(f => f.data === prevDt));
+            } else if (idx > 0) {
+                const prevDt = weekDates[idx - 1];
+                prevDayLabel = `Dia ant. (${formatDayLabel(prevDt)})`;
+                prevDayScore = scores[idx - 1];
+            }
+
+            const prevWeekNum = Number(pinnedWeekForDailyView) - 1;
+            const prevWeekRows = sourceData.filter(f => Number(f.semana) === prevWeekNum);
+            const prevWeekScore = prevWeekRows.length > 0 ? calcNpsFromRows(prevWeekRows) : null;
+            const prevWeekLabel = `Semana ant. (W${prevWeekNum})`;
+
+            const monthCounts = {};
+            dayRows.forEach(r => {
+                if (r.mes) monthCounts[r.mes] = (monthCounts[r.mes] || 0) + 1;
+            });
+            const mainMonth = Object.keys(monthCounts).sort((a, b) => monthCounts[b] - monthCounts[a])[0];
+            let prevMonthScore = null;
+            let prevMonthLabel = 'Mês anterior';
+            if (mainMonth) {
+                const mIdx = ordemMesesOficial.indexOf(mainMonth.toUpperCase());
+                if (mIdx > 0) {
+                    const prevMonthName = ordemMesesOficial[mIdx - 1];
+                    prevMonthLabel = `Mês ant. (${prevMonthName.slice(0, 3)})`;
+                    prevMonthScore = calcNpsFromRows(
+                        allUnfilteredMonthData.filter(f => (f.mes || '').toUpperCase() === prevMonthName)
+                    );
+                }
+            }
+
+            return {
+                labelTitle: `Dia ${formatDayLabel(dt)} (W${pinnedWeekForDailyView})`,
+                currentScore,
+                prevDayLabel,
+                prevDayScore,
+                prevWeekLabel,
+                prevWeekScore,
+                prevMonthLabel,
+                prevMonthScore
+            };
+        });
+
+        const minVal = scores.length > 0 ? Math.min(...scores) : 0;
+        const maxVal = scores.length > 0 ? Math.max(...scores) : 100;
+
+        if (weeklyChartInstance) weeklyChartInstance.destroy();
+
+        let lockedDayIdx = null;
+
+        const updateDailyTooltip = (idx, isPinned) => {
+            const tip = document.getElementById('weekly-chart-tooltip');
+            if (!tip || idx === null || idx === undefined || !comparisonsByIdx[idx]) {
+                if (tip) tip.classList.add('hidden');
+                return;
+            }
+            const info = comparisonsByIdx[idx];
+            const meta = weeklyChartInstance.getDatasetMeta(0);
+            const pt = meta && meta.data ? meta.data[idx] : null;
+
+            tip.innerHTML = `
+                <div class="flex items-center justify-between pb-1.5 mb-2">
+                    <span class="font-extrabold text-foreground">${info.labelTitle} · <span class="text-primary">${info.currentScore} pts</span></span>
+                    ${isPinned
+                        ? `<span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black text-amber-400">TRAVADO</span>`
+                        : `<span class="text-[9px] text-muted-foreground">Clique p/ travar</span>`
+                    }
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-muted-foreground">${info.prevDayLabel}:</span>
+                        ${formatDeltaBadge(info.currentScore, info.prevDayScore)}
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-muted-foreground">${info.prevWeekLabel}:</span>
+                        ${formatDeltaBadge(info.currentScore, info.prevWeekScore)}
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-muted-foreground">${info.prevMonthLabel}:</span>
+                        ${formatDeltaBadge(info.currentScore, info.prevMonthScore)}
+                    </div>
+                </div>
+            `;
+
+            tip.classList.remove('hidden');
+            if (pt) {
+                const canvasWidth = canvas.clientWidth || 600;
+                const tipWidth = 245;
+                const leftPos = Math.min(Math.max(12, pt.x - tipWidth / 2), Math.max(12, canvasWidth - tipWidth - 12));
+                const topPos = pt.y > 110 ? Math.max(8, pt.y - 122) : Math.min(95, pt.y + 14);
+                tip.style.left = `${leftPos}px`;
+                tip.style.top = `${topPos}px`;
+            }
+        };
+
+        const ctx = canvas.getContext('2d');
+        const chartHeight = canvas.parentElement?.clientHeight || 260;
+
+        const areaGradient = ctx.createLinearGradient(0, 10, 0, chartHeight - 10);
+        areaGradient.addColorStop(0, isLight ? 'rgba(235, 106, 86, 0.38)' : 'rgba(255, 107, 129, 0.46)');
+        areaGradient.addColorStop(0.55, isLight ? 'rgba(235, 106, 86, 0.14)' : 'rgba(255, 107, 129, 0.16)');
+        areaGradient.addColorStop(1, 'rgba(255, 107, 129, 0.0)');
+
+        const lineStrokeColor = isLight ? '#eb6a56' : '#ff7b8e';
+
+        weeklyChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: weekDates.map(formatDayLabel),
+                datasets: [{
+                    label: `Evolução Diária W${pinnedWeekForDailyView}`,
+                    data: scores,
+                    borderColor: lineStrokeColor,
+                    borderWidth: 2,
+                    backgroundColor: areaGradient,
+                    fill: 'start',
+                    tension: 0.42,
+                    cubicInterpolationMode: 'monotone',
+                    pointBackgroundColor: lineStrokeColor,
+                    pointBorderColor: isLight ? '#ffffff' : '#1b163a',
+                    pointBorderWidth: 1.5,
+                    pointRadius: 4,
+                    pointHoverRadius: 6.5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 26, bottom: 4, left: 6, right: 12 } },
+                onClick: (_event, elements) => {
+                    if (elements.length > 0) {
+                        const idx = elements[0].index;
+                        if (lockedDayIdx === idx) {
+                            lockedDayIdx = null;
+                            const tip = document.getElementById('weekly-chart-tooltip');
+                            if (tip) tip.classList.add('hidden');
+                        } else {
+                            lockedDayIdx = idx;
+                            updateDailyTooltip(idx, true);
+                        }
+                    }
+                },
+                onHover: (event, chartElements) => {
+                    event.native.target.style.cursor = chartElements[0] ? 'pointer' : 'default';
+                    if (lockedDayIdx !== null) return;
+                    if (chartElements.length > 0) {
+                        updateDailyTooltip(chartElements[0].index, false);
+                    } else {
+                        const tip = document.getElementById('weekly-chart-tooltip');
+                        if (tip) tip.classList.add('hidden');
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { enabled: false },
+                    datalabels: {
+                        display: true,
+                        color: labelColor,
+                        align: 'top',
+                        offset: 5,
+                        font: { weight: '700', size: 10 },
+                        formatter: (val) => `${val}`
+                    }
+                },
+                scales: {
+                    x: {
+                        border: { display: false },
+                        ticks: { color: tickColor, font: { size: 10 }, padding: 6 },
+                        grid: { display: false }
+                    },
+                    y: {
+                        border: { display: false },
+                        suggestedMin: minVal - 3,
+                        suggestedMax: maxVal + 5,
+                        ticks: { color: tickColor, font: { size: 10 }, padding: 8 },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        if (weekDates.length > 0) {
+            setTimeout(() => updateDailyTooltip(0, false), 20);
+        }
+        return;
+    }
+
+    if (headerTitleEl) {
+        headerTitleEl.innerText = `Evolução por Semana do Ano (NPS)`;
+    }
+    if (headerHintEl) {
+        headerHintEl.innerText = `· Passe o mouse para comparar ou clique no tooltip para travar nos dias da semana`;
+    }
+
+    const semanas = [...new Set(sourceData.map(f => f.semana))].sort((a, b) => a - b);
 
     const scores = semanas.map(sem => {
         const semData = sourceData.filter(f => f.semana === sem);
@@ -2201,10 +2462,15 @@ function renderWeeklyChart() {
         tip.innerHTML = `
             <div class="flex items-center justify-between pb-1.5 mb-2">
                 <span class="font-extrabold text-foreground">Semana W${info.week} · <span class="text-primary">${info.currentScore} pts</span></span>
-                ${isPinned
-                    ? `<span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black text-amber-400">FIXADO</span>`
-                    : `<span class="text-[9px] text-muted-foreground">Clique p/ travar</span>`
-                }
+                <button
+                    type="button"
+                    data-lock-week="${info.week}"
+                    class="pointer-events-auto cursor-pointer rounded px-1.5 py-0.5 text-[9px] font-black transition-colors ${isPinned
+                        ? 'bg-amber-500/20 text-amber-400'
+                        : 'bg-primary/15 text-primary hover:bg-primary/25'}"
+                >
+                    ${isPinned ? 'TRAVADO (DIAS)' : 'Clique p/ travar'}
+                </button>
             </div>
             <div class="flex flex-col gap-1.5">
                 <div class="flex items-center justify-between gap-4">
@@ -2221,6 +2487,17 @@ function renderWeeklyChart() {
                 </div>
             </div>
         `;
+
+        const lockBtn = tip.querySelector('[data-lock-week]');
+        if (lockBtn) {
+            lockBtn.onclick = (ev) => {
+                ev.stopPropagation();
+                const wk = lockBtn.getAttribute('data-lock-week');
+                pinnedWeekForDailyView = wk;
+                lockedChartWeek = String(wk);
+                renderWeeklyChart();
+            };
+        }
 
         tip.classList.remove('hidden');
         if (pt) {
@@ -2267,12 +2544,14 @@ function renderWeeklyChart() {
             responsive: true,
             maintainAspectRatio: false,
             layout: { padding: { top: 26, bottom: 4, left: 6, right: 12 } },
-            onClick: (event, elements) => {
+            onClick: (_event, elements) => {
                 if (elements.length > 0) {
                     const idx = elements[0].index;
                     const weekLabel = weeklyChartInstance.data.labels[idx];
                     const weekNum = weekLabel.replace('W', '');
-                    toggleSemanaGrafico(weekNum);
+                    pinnedWeekForDailyView = weekNum;
+                    lockedChartWeek = String(weekNum);
+                    renderWeeklyChart();
                 }
             },
             onHover: (event, chartElements) => {
