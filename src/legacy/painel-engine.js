@@ -1441,7 +1441,7 @@ function renderMotivosTabela() {
 
     return `
     <div class="bg-card/60 rounded-xl overflow-hidden h-fit w-full">
-        <div class="bg-surface-hover p-3 text-xs font-bold text-primary flex items-center justify-between">
+        <div class="bg-surface-hover p-3 text-xs font-bold color:white flex items-center justify-between">
             <span class="flex items-center gap-2"><i class="fa-solid fa-list-ul"></i> MOTIVOS DE CONTATO</span>
             <span class="text-gray-400 text-[10px] bg-background px-2 py-1 rounded-md font-black">${m1Str} vs ${m2Str}</span>
         </div>
