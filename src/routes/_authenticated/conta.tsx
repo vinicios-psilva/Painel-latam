@@ -292,14 +292,15 @@ function ContaPage() {
     try {
       let profileUpdated = false;
       if (target.dirtyProfile) {
-        const { error: profileError } = await supabase
+        const { data: updatedRows, error: profileError } = await supabase
           .from("profiles")
           .update({
             full_name: target.fullName.trim() || null,
             email: nextEmail,
             role: target.role,
           })
-          .eq("id", target.id);
+          .eq("id", target.id)
+          .select("id");
 
         if (profileError) {
           const isForbidden =
@@ -308,9 +309,14 @@ function ContaPage() {
             profileError.message.toLowerCase().includes("permission denied");
           toast.error(
             isForbidden
-              ? "Sem permissão no banco (RLS 403) para alterar dados de perfil de outros usuários."
+              ? "RLS 403 no Supabase: verifique policies/triggers da tabela profiles no SQL Editor."
               : `Erro ao atualizar perfil: ${profileError.message}`,
           );
+          return;
+        }
+
+        if (!updatedRows || updatedRows.length === 0) {
+          toast.error("Nenhuma linha atualizada no Supabase (RLS bloqueou o UPDATE).");
           return;
         }
         profileUpdated = true;
