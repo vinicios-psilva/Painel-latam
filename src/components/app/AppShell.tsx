@@ -100,14 +100,14 @@ export function AppShell({
   const canViewAnalises = isAdmin || isPageAllowed(permissions, "analises");
 
   const allowed = isAllowedEmail(email);
-  const fullName = profile?.full_name?.trim() || email.split("@")[0] || "Usuário";
+  const fullName: string = String(profile?.full_name?.trim() || email.split("@")[0] || "Usuário");
   const rawAvatar = user?.user_metadata?.["avatar_url"];
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar.trim() : "";
   const initials = fullName
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
+    .map((part: string) => part[0]?.toUpperCase() ?? "")
     .join("");
 
   useEffect(() => {
