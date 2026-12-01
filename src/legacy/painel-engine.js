@@ -1315,7 +1315,7 @@ function renderQuartisEZonasTabela() {
             <div class="bg-surface-hover/70 px-3.5 py-2.5 text-xs font-bold text-foreground flex items-center justify-between border-b border-border/60">
                 <span class="flex items-center gap-2">
                     <i class="fa-solid fa-layer-group text-primary-soft"></i>
-                    <span>Resumo de Quarterização &amp; Disparidade</span>
+                    <span> QUARTERIZAÇÃO  &amp; DISPARIDADE</span>
                 </span>
                 <span class="text-primary-soft text-[10px] bg-surface-deep border border-border px-2.5 py-1 rounded-md font-black">${m1Str} vs ${m2Str}</span>
             </div>
