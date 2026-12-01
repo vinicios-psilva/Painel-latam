@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   HeadContent,
   Outlet,
@@ -43,33 +43,56 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 function RootComponent() {
   const { queryClient, auth } = Route.useRouteContext();
   const router = useRouter();
+  const [activeUserId, setActiveUserId] = useState<string | null>(auth?.user?.id ?? null);
 
   useEffect(() => {
-    let activeUserId = auth.user?.id ?? null;
+    let mounted = true;
+    let currentId = auth?.user?.id ?? null;
+
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const sessionUserId = data.session?.user?.id ?? null;
+        if (sessionUserId !== currentId) {
+          currentId = sessionUserId;
+          setActiveUserId(sessionUserId);
+          void router.invalidate();
+        }
+      })
+      .catch(() => {
+        // Ignora erro de sessão inicial no ambiente
+      });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
       const nextUserId = session?.user?.id ?? null;
 
       if (event === "SIGNED_OUT") {
-        activeUserId = null;
+        currentId = null;
+        setActiveUserId(null);
         queryClient.clear();
         void router.invalidate();
         return;
       }
 
-      if (nextUserId !== activeUserId) {
-        activeUserId = nextUserId;
+      if (nextUserId !== currentId) {
+        currentId = nextUserId;
+        setActiveUserId(nextUserId);
         void queryClient.invalidateQueries({ queryKey: ["auth-session"] });
         void router.invalidate();
       }
     });
 
     return () => {
+      mounted = false;
       subscription.unsubscribe();
     };
-  }, [auth.user?.id, queryClient, router]);
+  }, [auth?.user?.id, queryClient, router]);
+
+  void activeUserId;
 
   return (
     <QueryClientProvider client={queryClient}>
