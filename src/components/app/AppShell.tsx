@@ -179,30 +179,25 @@ export function AppShell({
     });
   }
 
-  function handleAnalisesRootClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    e.preventDefault();
-    setDrawerOpen(false);
-    const targetView: AnalisesView = activeAnalisesView ?? "incluir";
-    if (onAnalisesRoute && onSelectAnalisesView) {
-      onSelectAnalisesView(targetView);
-      return;
-    }
-    void navigate({
-      to: "/analises",
-      search: { view: targetView },
-    });
-  }
-
-  function handleAnalisesViewClick(view: AnalisesView) {
+  function navigateToAnalisesView(view: AnalisesView) {
     setDrawerOpen(false);
     if (onAnalisesRoute && onSelectAnalisesView) {
       onSelectAnalisesView(view);
-      return;
     }
     void navigate({
       to: "/analises",
       search: { view },
     });
+  }
+
+  function handleAnalisesRootClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    const targetView: AnalisesView = activeAnalisesView ?? "incluir";
+    navigateToAnalisesView(targetView);
+  }
+
+  function handleAnalisesViewClick(view: AnalisesView) {
+    navigateToAnalisesView(view);
   }
 
   const sidebarContent = (
@@ -307,7 +302,7 @@ export function AppShell({
           <div className="mt-1">
             <div className="flex items-center justify-between rounded-xl px-2 py-1.5 font-bold text-foreground hover:bg-secondary">
               <a
-                href="/analises"
+                href="/analises?view=incluir"
                 onClick={handleAnalisesRootClick}
                 className={cn(
                   "flex flex-1 items-center gap-2.5 py-0.5 cursor-pointer",
