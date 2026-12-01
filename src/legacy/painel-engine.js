@@ -968,7 +968,7 @@ function renderBreadcrumb() {
         } else if (currentView === 'SUPERVISORES') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISORES: ${targetSag}</span>`;
         } else if (currentView === 'AGENTES_GERAL') {
-            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`);
+            parts.push(`<span class="text-primary font-bold">AGENTES GERAL: ${targetSag}</span>`;
         } else if (currentView === 'AGENTE_SINGLE') {
             parts[parts.length - 1] = `<span class="text-primary font-bold">SUPERVISOR: ${selectedSup}</span>`;
         }
@@ -1633,12 +1633,15 @@ function renderTable() {
         ` : ''}
     `;
 
-    const bottomGridSection = (activeTab === 'NPS' && currentView === 'SAG') ? `
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
-            ${renderQuartisEZonasTabela()}
-            ${renderMotivosTabela()}
-        </div>
-    ` : '';
+    const belowFiltersGrid = document.getElementById('below-filters-tables-grid');
+    if (belowFiltersGrid) {
+        belowFiltersGrid.innerHTML = (activeTab === 'NPS' && currentView === 'SAG') ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                ${renderQuartisEZonasTabela()}
+                ${renderMotivosTabela()}
+            </div>
+        ` : '';
+    }
 
     mainArea.innerHTML = `
         <div class="flex flex-col gap-5 overflow-hidden relative z-10">
@@ -1651,8 +1654,6 @@ function renderTable() {
                     <tfoot id="table-foot" class="bg-card/80 font-bold"></tfoot>
                 </table>
             </div>
-
-            ${bottomGridSection}
         </div>
     `;
 
