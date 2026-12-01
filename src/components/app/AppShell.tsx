@@ -23,7 +23,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { selectPainelTab } from "@/components/painel/PainelDashboard";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 import { signOutEverywhere } from "@/lib/sign-out";
-import { ANALISES_VIEWS, type AnalisesView } from "@/lib/analises-views";
+import {
+  ANALISES_VIEWS,
+  type AnalisesView,
+  type AnalisesViewOption,
+} from "@/lib/analises-views";
 import { PAINEL_TABS, type PainelTab } from "@/lib/painel-tabs";
 import { isAllowedEmail, type AppRole } from "@/lib/access";
 import {
@@ -96,7 +100,8 @@ export function AppShell({
 
   const allowed = isAllowedEmail(email);
   const fullName = profile?.full_name?.trim() || email.split("@")[0] || "Usuário";
-  const avatarUrl = profile?.avatar_url?.trim() || "";
+  const rawAvatar = user?.user_metadata?.["avatar_url"];
+  const avatarUrl = typeof rawAvatar === "string" ? rawAvatar.trim() : "";
   const initials = fullName
     .split(/\s+/)
     .filter(Boolean)
@@ -261,7 +266,13 @@ export function AppShell({
                       )}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{tab === "Transferencia" ? "Transferência" : tab === "Corte" ? "% Corte" : tab}</span>
+                      <span>
+                        {tab === "Transferencia"
+                          ? "Transferência"
+                          : tab === "Corte"
+                            ? "% Corte"
+                            : tab}
+                      </span>
                     </button>
                   );
                 })}
@@ -302,7 +313,7 @@ export function AppShell({
 
             {analisesOpen && (
               <div className="mt-1 ml-3 flex flex-col gap-0.5 border-l border-border pl-2.5">
-                {ANALISES_VIEWS.map((item) => {
+                {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
                   const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
                   return (
                     <button
