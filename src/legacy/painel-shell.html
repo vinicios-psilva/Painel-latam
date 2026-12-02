@@ -3,8 +3,8 @@
     <div id="nav-tabs" class="hidden" aria-hidden="true"></div>
 
     <main class="flex flex-col gap-5 w-full min-w-0">
-        <!-- Cabeçalho Superior Limpo (Fora da caixa) -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1 pt-1">
+        <!-- Cabeçalho Superior com Degradê e Desfoque Sutil -->
+        <div class="glass-panel module-gradient-banner subtle-bg-blur flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4">
             <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-foreground uppercase">
                 PAINEL QUALIDADE - <span id="active-tab-label" class="text-gradient-brand">NPS</span>
             </h1>
@@ -20,7 +20,7 @@
 
         <!-- Faixa Unificada com 6 Cards Lado a Lado -->
         <section class="flex flex-col gap-2.5">
-            <div class="flex items-center justify-between px-1">
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl module-gradient-strip subtle-bg-blur border border-border/60">
                 <span class="text-[11px] font-extrabold text-primary-soft uppercase tracking-wider flex items-center gap-2">
                     <i class="fa-solid fa-gauge-high"></i> Indicadores Consolidados &amp; Zonas de Eficiência
                 </span>
@@ -29,7 +29,7 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
                 <!-- Card 1: Mês Recorde (Meta) -->
-                <div class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                <div class="glass-panel module-gradient-card subtle-bg-blur p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Mês recorde (meta)</span>
                         <span class="grid place-items-center w-8 h-8 rounded-full bg-amber-400/15 text-amber-300 shrink-0">
@@ -43,7 +43,7 @@
                 </div>
 
                 <!-- Card 2: NPS Geral (Filtrado) -->
-                <div class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                <div class="glass-panel module-gradient-card subtle-bg-blur p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
                     <div class="flex items-center justify-between gap-2">
                         <span id="kpi-label" class="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">NPS GERAL (FILTRADO)</span>
                         <span class="grid place-items-center w-8 h-8 rounded-full bg-primary/15 text-primary-soft shrink-0">
@@ -57,7 +57,7 @@
                 </div>
 
                 <!-- Card 3: Excelência (76–100) -->
-                <div id="zone-card-exc" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                <div id="zone-card-exc" class="glass-panel module-gradient-card subtle-bg-blur p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Excelência (76–100)</span>
                         <span class="grid place-items-center w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-400 shrink-0">
@@ -71,7 +71,7 @@
                 </div>
 
                 <!-- Card 4: Qualidade (51–75) -->
-                <div id="zone-card-qual" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                <div id="zone-card-qual" class="glass-panel module-gradient-card subtle-bg-blur p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400">Qualidade (51–75)</span>
                         <span class="grid place-items-center w-8 h-8 rounded-full bg-blue-500/15 text-blue-400 shrink-0">
@@ -85,7 +85,7 @@
                 </div>
 
                 <!-- Card 5: Aperfeiçoamento (1–50) -->
-                <div id="zone-card-aperf" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                <div id="zone-card-aperf" class="glass-panel module-gradient-card subtle-bg-blur p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Aperfeiçoamento (1–50)</span>
                         <span class="grid place-items-center w-8 h-8 rounded-full bg-amber-500/15 text-amber-400 shrink-0">
@@ -99,7 +99,7 @@
                 </div>
 
                 <!-- Card 6: Crítica (-100 a 0) -->
-                <div id="zone-card-crit" class="glass-panel p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
+                <div id="zone-card-crit" class="glass-panel module-gradient-card subtle-bg-blur p-4 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-400">Crítica (-100 a 0)</span>
                         <span class="grid place-items-center w-8 h-8 rounded-full bg-rose-500/15 text-rose-400 shrink-0">
@@ -114,8 +114,8 @@
             </div>
         </section>
 
-        <div id="insights-cascade-container" class="glass-panel transition-max-h max-h-0 opacity-0 overflow-hidden !p-0 flex flex-col gap-4">
-            <div class="p-5 flex items-center justify-between">
+        <div id="insights-cascade-container" class="glass-panel module-gradient-card subtle-bg-blur transition-max-h max-h-0 opacity-0 overflow-hidden !p-0 flex flex-col gap-4">
+            <div class="p-5 flex items-center justify-between module-gradient-strip">
                 <div class="flex items-center gap-2 text-sm font-bold text-foreground">
                     <i class="fa-solid fa-brain text-primary-soft"></i>
                     <span>Hub de Inteligência Operacional — <span id="insight-tab-indicator" class="text-gradient-brand">NPS</span></span>
@@ -127,8 +127,8 @@
             <div class="p-5 pt-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs" id="insights-content-wrapper"></div>
         </div>
 
-        <section id="filters-panel" class="glass-panel p-4 md:p-5 flex flex-col gap-4 relative z-30">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5">
+        <section id="filters-panel" class="glass-panel module-gradient-card subtle-bg-blur p-4 md:p-5 flex flex-col gap-4 relative z-30">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5 module-gradient-strip rounded-xl px-3 py-2.5">
                 <div class="flex items-center gap-3">
                     <span class="grid place-items-center w-9 h-9 rounded-xl bg-accent text-primary-soft border border-brand-indigo/30">
                         <i class="fa-solid fa-sliders text-xs"></i>
@@ -199,8 +199,8 @@
         <!-- Bloco das tabelas logo abaixo dos filtros -->
         <div id="below-filters-tables-grid" class="relative z-10 w-full"></div>
 
-        <section class="glass-panel p-4 md:p-6 flex-1 flex flex-col gap-4 min-w-0 relative z-10">
-            <div class="flex flex-wrap items-center gap-2 pb-3">
+        <section class="glass-panel module-gradient-card subtle-bg-blur p-4 md:p-6 flex-1 flex flex-col gap-4 min-w-0 relative z-10">
+            <div class="flex flex-wrap items-center gap-2 pb-3 module-gradient-strip rounded-xl px-3 py-2">
                 <button id="btn-back-panel" type="button" onclick="goBackPanel()" class="hidden btn-ghost-glass text-xs px-3.5 py-2">
                     <i class="fa-solid fa-arrow-left text-[10px]"></i> Voltar
                 </button>
@@ -215,8 +215,8 @@
     </main>
 
     <!-- Modais -->
-    <div id="sag-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[60] flex items-center justify-center p-4" onclick="closeSagModal()">
-        <div class="glass-strong rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
+    <div id="sag-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onclick="closeSagModal()">
+        <div class="glass-strong subtle-bg-blur rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center pb-3">
                 <h3 class="text-base font-bold text-foreground flex items-center gap-2">
                     <i class="fa-solid fa-layer-group text-primary-soft"></i> SAG: <span id="modal-sag-title" class="text-gradient-brand"></span>
@@ -249,8 +249,8 @@
         </div>
     </div>
 
-    <div id="supervisor-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[60] flex items-center justify-center p-4" onclick="closeSupervisorModal()">
-        <div class="glass-strong rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
+    <div id="supervisor-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onclick="closeSupervisorModal()">
+        <div class="glass-strong subtle-bg-blur rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center pb-3">
                 <h3 class="text-base font-bold text-foreground flex items-center gap-2">
                     <i class="fa-solid fa-user-tie text-primary-soft"></i> Supervisor: <span id="modal-sup-title" class="text-gradient-brand"></span>
@@ -276,8 +276,8 @@
         </div>
     </div>
 
-    <div id="agent-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-md z-[60] flex items-center justify-center p-4" onclick="closeAgentModal()">
-        <div class="glass-strong rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
+    <div id="agent-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onclick="closeAgentModal()">
+        <div class="glass-strong subtle-bg-blur rounded-2xl p-6 max-w-md w-full flex flex-col gap-4" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center pb-3">
                 <h3 class="text-base font-bold text-foreground flex items-center gap-2">
                     <i class="fa-solid fa-user-gear text-primary-soft"></i> Agente: <span id="modal-agent-title" class="text-gradient-brand"></span>

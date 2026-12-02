@@ -659,7 +659,7 @@ function AnalisesPage() {
   return (
     <AppShell email={analystEmail} activeAnalisesView={effectiveView}>
       <div className="flex flex-col gap-5 min-w-0">
-        <header className="glass-panel flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-row xl:items-center">
+        <header className="glass-panel module-gradient-banner subtle-bg-blur flex flex-col justify-between gap-4 p-5 md:p-6 xl:flex-row xl:items-center">
           <div>
             <span className="eyebrow">
               Qualidade <span className="latam-brand-text">LATAM</span> · Monitoria
@@ -730,8 +730,8 @@ function AnalisesPage() {
         {effectiveView === "incluir" && (
           <form onSubmit={(e) => void handleSalvar(e)} className="flex flex-col gap-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
-                <div className="border-b border-border pb-2.5">
+              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-3.5 p-5 text-xs">
+                <div className="border-b border-border pb-2.5 module-gradient-strip rounded-xl px-3 py-2">
                   <span className="eyebrow">Etapa 1 · Consulta Automática</span>
                   <h2 className="mt-0.5 text-sm font-bold text-foreground">
                     Dados do Contato (BASE NPS)
@@ -975,8 +975,8 @@ function AnalisesPage() {
                 </div>
               </section>
 
-              <section className="glass-panel flex flex-col gap-3.5 p-5 text-xs">
-                <div className="border-b border-border pb-2.5">
+              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-3.5 p-5 text-xs">
+                <div className="border-b border-border pb-2.5 module-gradient-strip rounded-xl px-3 py-2">
                   <span className="eyebrow">Etapa 2 · Preenchimento da Análise</span>
                   <h2 className="mt-0.5 text-sm font-bold text-foreground">
                     Motivo, Glossário e Avaliação
@@ -1228,9 +1228,9 @@ function AnalisesPage() {
                 </div>
               </section>
 
-              <section className="glass-panel flex flex-col justify-between gap-3.5 p-5 text-xs">
+              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col justify-between gap-3.5 p-5 text-xs">
                 <div className="flex flex-col gap-3.5">
-                  <div className="border-b border-border pb-2.5">
+                  <div className="border-b border-border pb-2.5 module-gradient-strip rounded-xl px-3 py-2">
                     <span className="eyebrow">Etapa 3 · Auditoria e Parecer</span>
                     <h2 className="mt-0.5 text-sm font-bold text-foreground">
                       Conclusão da Análise
@@ -1299,8 +1299,8 @@ function AnalisesPage() {
         )}
 
         {effectiveView === "detratores" && (
-          <section className="glass-panel flex flex-col gap-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 module-gradient-strip rounded-xl px-3 py-2.5">
               <h2 className="text-sm font-bold text-foreground">
                 Base de Detratores — BASE NPS ({detratoresFiltrados.length})
               </h2>
@@ -1384,8 +1384,8 @@ function AnalisesPage() {
         )}
 
         {(effectiveView === "analises" || effectiveView === "inadmissiveis") && (
-          <section className="glass-panel flex flex-col gap-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 module-gradient-strip rounded-xl px-3 py-2.5">
               <h2 className="text-sm font-bold text-foreground">
                 {effectiveView === "inadmissiveis"
                   ? `Base de Inadmissíveis (${registrosFiltrados.length})`
