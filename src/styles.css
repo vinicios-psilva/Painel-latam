@@ -598,5 +598,3 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
 }
 ```[cite: 9]
 
-### Nota sobre os dropdowns em `painel-engine.js`
-Se quiser que cada label de filtro tenha vinculação explícita via `for` / `id` no HTML gerado por `renderFilterDropdowns()`, basta trocar `<label class="...">` por `<label for="btn-filter-${key}" class="...">` e adicionar `id="btn-filter-${key}"` no `<button type="button" onclick="toggleDropdown('${key}')" ...>`[cite: 9]. Se quiser que eu já gere o trecho atualizado do `painel-engine.js` ou ajuste algum ponto específico, é só falar!
