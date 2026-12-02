@@ -7,7 +7,7 @@
 @source not "../src/server/painel-data";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @source inline("md:grid-cols-{1,2,3}");
 
@@ -21,6 +21,16 @@
   --radius-2xl: calc(var(--radius) + 4px);
   --radius-3xl: calc(var(--radius) + 6px);
   --radius-4xl: calc(var(--radius) + 8px);
+
+  /* Identidade LATAM */
+  --color-latam-indigo: var(--latam-indigo);
+  --color-latam-indigo-dark: var(--latam-indigo-dark);
+  --color-latam-indigo-light: var(--latam-indigo-light);
+  --color-latam-coral: var(--latam-coral);
+  --color-latam-coral-dark: var(--latam-coral-dark);
+  --color-latam-coral-light: var(--latam-coral-light);
+
+  /* Tokens Semânticos do Sistema */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -64,122 +74,158 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* ==================== TEMA DARK (Apple Clean + LATAM Indigo & Coral) ==================== */
+/* ==================== TEMA CLARO (Padrão: LATAM Indigo #1B0088 + Coral #ED1550) ==================== */
 :root,
-:root.dark {
+:root.light,
+[data-theme="light"] {
   --radius: 0.75rem;
-  --app-base: #0B0B0F;
-  --background: oklch(0.15 0.045 276 / 0.68);
-  --foreground: #F5F5F7;
-  --card: oklch(0.18 0.05 276 / 0.74);
-  --card-foreground: #F5F5F7;
-  --popover: oklch(0.16 0.048 276 / 0.96);
-  --popover-foreground: #F5F5F7;
-  --primary: #FF3B6B;
-  --primary-strong: #E11D52;
-  --primary-soft: #A594FF;
+  --ease-smooth: cubic-bezier(0.22, 0.7, 0.2, 1);
+
+  --latam-indigo: #1B0088;
+  --latam-indigo-dark: #12005C;
+  --latam-indigo-light: #9177F8;
+  --latam-coral: #ED1550;
+  --latam-coral-dark: #B40E3B;
+  --latam-coral-light: #FF5C87;
+
+  --app-base: #F3F4F8;
+  --background: rgba(243, 244, 248, 0.94);
+  --foreground: #171526;
+  --card: rgba(255, 255, 255, 0.95);
+  --card-foreground: #171526;
+  --popover: #FFFFFF;
+  --popover-foreground: #171526;
+
+  --primary: #ED1550;
+  --primary-strong: #B40E3B;
+  --primary-soft: #1B0088;
   --primary-foreground: #FFFFFF;
-  --brand-indigo: #7C66FF;
-  --brand-violet: #9B8CFF;
-  --secondary: rgba(255, 255, 255, 0.08);
-  --secondary-foreground: #F5F5F7;
-  --surface-hover: rgba(255, 255, 255, 0.13);
-  --surface-deep: rgba(11, 11, 15, 0.80);
-  --success: #34D399;
-  --highlight: #A78BFA;
-  --muted: rgba(255, 255, 255, 0.06);
-  --muted-foreground: #B4B4C2;
-  --accent: rgba(124, 102, 255, 0.16);
-  --accent-foreground: #F5F5F7;
-  --destructive: #FF3B6B;
+  --brand-indigo: #1B0088;
+  --brand-violet: #4930C2;
+
+  --secondary: #F8F8FC;
+  --secondary-foreground: #171526;
+  --surface-hover: #F0EEFC;
+  --surface-deep: #FFFFFF;
+  --success: #0A6E43;
+  --highlight: #1B0088;
+  --muted: #ECEEF5;
+  --muted-foreground: #5E5B73;
+  --accent: #EBE8FA;
+  --accent-foreground: #1B0088;
+  --destructive: #C80E41;
   --destructive-foreground: #FFFFFF;
-  --border: rgba(255, 255, 255, 0.13);
-  --input: rgba(255, 255, 255, 0.18);
-  --ring: #7C66FF;
-  --print-background: #FFFFFF;
-  --print-foreground: #18181B;
-  --print-border: #D4D4D8;
-  --chart-1: #FF3B6B;
-  --chart-2: #7C66FF;
-  --chart-3: #34D399;
-  --chart-4: #FBBF24;
-  --chart-5: #A78BFA;
-  --sidebar: oklch(0.15 0.05 276 / 0.82);
-  --sidebar-foreground: #F5F5F7;
-  --sidebar-primary: #FF3B6B;
+
+  --border: #DFE2EC;
+  --input: #CBD5E1;
+  --ring: #1B0088;
+
+  --sidebar: #1B0088;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #ED1550;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(124, 102, 255, 0.16);
-  --sidebar-accent-foreground: #F5F5F7;
-  --sidebar-border: rgba(255, 255, 255, 0.13);
-  --sidebar-ring: #7C66FF;
+  --sidebar-accent: rgba(255, 255, 255, 0.12);
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.14);
+  --sidebar-ring: #9177F8;
+
+  --chart-1: #1B0088;
+  --chart-2: #ED1550;
+  --chart-3: #0A6E43;
+  --chart-4: #9E5E00;
+  --chart-5: #4930C2;
+
+  --print-background: #FFFFFF;
+  --print-foreground: #171526;
+  --print-border: #DFE2EC;
 
   --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(255, 59, 107, 0.14), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(124, 102, 255, 0.24), transparent 65%),
-    linear-gradient(180deg, rgba(11, 11, 15, 0.68) 0%, rgba(11, 11, 15, 0.84) 100%);
-  --gradient-brand: linear-gradient(135deg, #FF3B6B 0%, #E11D52 100%);
-  --gradient-latam-brand: linear-gradient(90deg, #7C66FF 0%, #FF3B6B 100%);
-  --gradient-hero-fade: linear-gradient(90deg, rgba(11, 11, 15, 0.88) 0%, rgba(11, 11, 15, 0.58) 48%, rgba(11, 11, 15, 0.18) 100%);
-  --shadow-glass: 0 14px 36px -18px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-brand: 0 10px 24px -10px rgba(255, 59, 107, 0.55);
-  --skeleton-base: rgba(255, 255, 255, 0.065);
-  --skeleton-highlight: rgba(155, 140, 255, 0.16);
-  --date-icon-bg: rgba(124, 102, 255, 0.24);
-  --ease-smooth: cubic-bezier(0.22, 0.7, 0.2, 1);
+    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.06), transparent 60%),
+    radial-gradient(920px 600px at -8% 18%, rgba(27, 0, 136, 0.08), transparent 65%),
+    linear-gradient(180deg, #F3F4F8 0%, #ECEEF5 100%);
+  --gradient-brand: linear-gradient(135deg, #ED1550 0%, #B40E3B 100%);
+  --gradient-latam-brand: linear-gradient(90deg, #1B0088 0%, #ED1550 100%);
+  --gradient-hero-fade: linear-gradient(90deg, rgba(243, 244, 248, 0.94) 0%, rgba(243, 244, 248, 0.72) 48%, rgba(243, 244, 248, 0.24) 100%);
+  --shadow-glass: 0 8px 24px -14px rgba(23, 21, 38, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.32);
+  --skeleton-base: rgba(23, 21, 38, 0.07);
+  --skeleton-highlight: rgba(27, 0, 136, 0.11);
+  --date-icon-bg: #1B0088;
 }
 
-/* ==================== TEMA LIGHT (Contraste WCAG AA + Profundidade de Superfícies) ==================== */
-:root.light {
-  --radius: 0.75rem;
-  --app-base: #F1F5F9;
-  --background: rgba(241, 245, 249, 0.94);
-  --foreground: #0F172A;
-  --card: rgba(255, 255, 255, 0.94);
-  --card-foreground: #0F172A;
-  --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
-  --primary: #D92350;
-  --primary-strong: #B81840;
-  --primary-soft: #2E1899;
+/* ==================== TEMA ESCURO (.dark e [data-theme="dark"]) ==================== */
+:root.dark,
+[data-theme="dark"] {
+  --latam-indigo: #1B0088;
+  --latam-indigo-dark: #0E0829;
+  --latam-indigo-light: #9177F8;
+  --latam-coral: #ED1550;
+  --latam-coral-dark: #B40E3B;
+  --latam-coral-light: #FF5C87;
+
+  --app-base: #080417;
+  --background: rgba(8, 4, 23, 0.88);
+  --foreground: #F4F3FA;
+  --card: rgba(18, 12, 51, 0.88);
+  --card-foreground: #F4F3FA;
+  --popover: #120C33;
+  --popover-foreground: #F4F3FA;
+
+  --primary: #ED1550;
+  --primary-strong: #B40E3B;
+  --primary-soft: #9177F8;
   --primary-foreground: #FFFFFF;
-  --brand-indigo: #2E1899;
-  --brand-violet: #4930C2;
-  --secondary: rgba(15, 23, 42, 0.05);
-  --secondary-foreground: #0F172A;
-  --surface-hover: rgba(46, 24, 153, 0.08);
-  --surface-deep: #FFFFFF;
-  --success: #047857;
-  --highlight: #2E1899;
-  --muted: #F1F5F9;
-  --muted-foreground: #475569;
-  --accent: rgba(46, 24, 153, 0.08);
-  --accent-foreground: #0F172A;
-  --destructive: #B91C1C;
+  --brand-indigo: #9177F8;
+  --brand-violet: #B8A6FF;
+
+  --secondary: #181042;
+  --secondary-foreground: #F4F3FA;
+  --surface-hover: #22175E;
+  --surface-deep: #0D0824;
+  --success: #34D399;
+  --highlight: #9177F8;
+  --muted: #1C134D;
+  --muted-foreground: #A7A2C4;
+  --accent: #1E1552;
+  --accent-foreground: #C7B9FF;
+  --destructive: #FF6B93;
   --destructive-foreground: #FFFFFF;
-  --border: #E2E8F0;
-  --input: #CBD5E1;
-  --ring: #2E1899;
-  --sidebar: rgba(255, 255, 255, 0.92);
-  --sidebar-foreground: #0F172A;
-  --sidebar-primary: #D92350;
+
+  --border: #281D66;
+  --input: #362882;
+  --ring: #9177F8;
+
+  --sidebar: #0E0829;
+  --sidebar-foreground: #F4F3FA;
+  --sidebar-primary: #ED1550;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(46, 24, 153, 0.08);
-  --sidebar-accent-foreground: #0F172A;
-  --sidebar-border: #E2E8F0;
-  --sidebar-ring: #2E1899;
+  --sidebar-accent: #1E1552;
+  --sidebar-accent-foreground: #F4F3FA;
+  --sidebar-border: #281D66;
+  --sidebar-ring: #9177F8;
+
+  --chart-1: #9177F8;
+  --chart-2: #FF4D7D;
+  --chart-3: #34D399;
+  --chart-4: #FBBF24;
+  --chart-5: #C7B9FF;
+
+  --print-background: #FFFFFF;
+  --print-foreground: #171526;
+  --print-border: #DFE2EC;
 
   --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(217, 35, 80, 0.06), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(46, 24, 153, 0.08), transparent 65%),
-    linear-gradient(180deg, #F1F5F9 0%, #E8EEF5 100%);
-  --gradient-brand: linear-gradient(135deg, #D92350 0%, #B81840 100%);
-  --gradient-latam-brand: linear-gradient(90deg, #2E1899 0%, #D92350 100%);
-  --gradient-hero-fade: linear-gradient(90deg, rgba(241, 245, 249, 0.94) 0%, rgba(241, 245, 249, 0.72) 48%, rgba(241, 245, 249, 0.24) 100%);
-  --shadow-glass: 0 8px 24px -14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-brand: 0 10px 24px -10px rgba(217, 35, 80, 0.32);
-  --skeleton-base: rgba(15, 23, 42, 0.07);
-  --skeleton-highlight: rgba(46, 24, 153, 0.11);
-  --date-icon-bg: #2E1899;
+    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.14), transparent 60%),
+    radial-gradient(920px 600px at -8% 18%, rgba(145, 119, 248, 0.22), transparent 65%),
+    linear-gradient(180deg, rgba(8, 4, 23, 0.78) 0%, rgba(8, 4, 23, 0.92) 100%);
+  --gradient-brand: linear-gradient(135deg, #ED1550 0%, #B40E3B 100%);
+  --gradient-latam-brand: linear-gradient(90deg, #9177F8 0%, #ED1550 100%);
+  --gradient-hero-fade: linear-gradient(90deg, rgba(8, 4, 23, 0.90) 0%, rgba(8, 4, 23, 0.62) 48%, rgba(8, 4, 23, 0.20) 100%);
+  --shadow-glass: 0 14px 36px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.50);
+  --skeleton-base: rgba(255, 255, 255, 0.065);
+  --skeleton-highlight: rgba(145, 119, 248, 0.16);
+  --date-icon-bg: rgba(145, 119, 248, 0.28);
 }
 
 @layer base {
@@ -197,10 +243,11 @@
 
   body {
     min-height: 100vh;
-    background-color: transparent;
-    color: var(--color-foreground);
+    background-color: var(--app-base);
+    color: var(--foreground);
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
+    transition: background-color 0.2s ease, color 0.2s ease;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -393,44 +440,61 @@
 }
 
 /* ==================== AJUSTES ESPECÍFICOS DO MODO CLARO (WCAG AA) ==================== */
-:root.light #kpi-best-month {
-  color: #B45309;
+:root.light #kpi-best-month,
+[data-theme="light"] #kpi-best-month {
+  color: #9E5E00;
 }
 
 :root.light #zone-card-aperf span.text-amber-400,
 :root.light #zone-card-aperf div.text-amber-400\/90,
 :root.light #zone-card-aperf span.text-amber-300,
-:root.light #zone-aperf-sub {
-  color: #B45309 !important;
+:root.light #zone-aperf-sub,
+[data-theme="light"] #zone-card-aperf span.text-amber-400,
+[data-theme="light"] #zone-card-aperf div.text-amber-400\/90,
+[data-theme="light"] #zone-card-aperf span.text-amber-300,
+[data-theme="light"] #zone-aperf-sub {
+  color: #9E5E00 !important;
 }
 
 :root.light #zone-card-crit span.text-rose-400,
 :root.light #zone-card-crit div.text-rose-400\/90,
 :root.light #zone-card-crit span.text-red-400,
-:root.light #zone-crit-sub {
-  color: #B91C1C !important;
+:root.light #zone-crit-sub,
+[data-theme="light"] #zone-card-crit span.text-rose-400,
+[data-theme="light"] #zone-card-crit div.text-rose-400\/90,
+[data-theme="light"] #zone-card-crit span.text-red-400,
+[data-theme="light"] #zone-crit-sub {
+  color: #C80E41 !important;
 }
 
 :root.light #filters-body label,
-:root.light #filters-body .field-label {
-  color: #475569;
+:root.light #filters-body .field-label,
+[data-theme="light"] #filters-body label,
+[data-theme="light"] #filters-body .field-label {
+  color: #5E5B73;
 }
 
 :root.light #filters-body button[onclick*="toggleDropdown"],
 :root.light #filters-body select,
 :root.light #filters-body input[type="text"],
-:root.light #filters-body input[type="date"] {
+:root.light #filters-body input[type="date"],
+[data-theme="light"] #filters-body button[onclick*="toggleDropdown"],
+[data-theme="light"] #filters-body select,
+[data-theme="light"] #filters-body input[type="text"],
+[data-theme="light"] #filters-body input[type="date"] {
   background-color: #FFFFFF;
   border: 1px solid #CBD5E1;
-  color: #0F172A;
+  color: #171526;
 }
 
-:root.light #filters-body button[onclick*="toggleDropdown"] span[id^="label-"] {
+:root.light #filters-body button[onclick*="toggleDropdown"] span[id^="label-"],
+[data-theme="light"] #filters-body button[onclick*="toggleDropdown"] span[id^="label-"] {
   color: #334155;
   font-weight: 600;
 }
 
-:root.light #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down {
+:root.light #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down,
+[data-theme="light"] #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down {
   color: #334155 !important;
 }
 
@@ -473,7 +537,7 @@
   border-radius: 0.85rem;
   border: 1px solid var(--border);
   background: var(--popover);
-  box-shadow: 0 20px 44px -14px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 20px 44px -14px rgba(23, 21, 38, 0.24);
   backdrop-filter: blur(24px) saturate(180%);
 }
 
@@ -493,7 +557,10 @@ input[type="date"].field-input,
 
 :root.light input[type="date"].field-input,
 :root.light #date-start,
-:root.light #date-end {
+:root.light #date-end,
+[data-theme="light"] input[type="date"].field-input,
+[data-theme="light"] #date-start,
+[data-theme="light"] #date-end {
   color-scheme: light;
   background: #FFFFFF;
   border-color: #CBD5E1;
@@ -502,8 +569,8 @@ input[type="date"].field-input,
 input[type="date"].field-input:focus,
 #date-start:focus,
 #date-end:focus {
-  border-color: var(--brand-indigo);
-  box-shadow: 0 0 0 3px rgba(46, 24, 153, 0.16);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px rgba(27, 0, 136, 0.16);
 }
 
 input[type="date"].field-input::-webkit-calendar-picker-indicator,
@@ -596,5 +663,50 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
   margin-bottom: -1.25rem;
   border-width: 0;
 }
-```[cite: 9]
+```[cite: 7]
+
+---
+
+### 4. `src/hooks/use-theme.tsx` Sincronizado com o Sistema
+
+Adaptamos o hook `useTheme` para manter `.dark`/`.light` e `data-theme` em sincronia sem quebrar o `AppShell.tsx`[cite: 7]:
+
+```tsx
+import { useCallback, useEffect, useState } from "react";
+
+export type AppTheme = "dark" | "light";
+
+const STORAGE_KEY = "latam_theme";
+
+function applyThemeToDom(theme: AppTheme) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.classList.remove("dark", "light");
+  root.classList.add(theme);
+  root.setAttribute("data-theme", theme);
+}
+
+export function useTheme() {
+  const [theme, setThemeState] = useState<AppTheme>(() => {
+    if (typeof window === "undefined") return "dark";
+    const saved = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem("latam-panel-theme");
+    return saved === "light" ? "light" : "dark";
+  });
+
+  useEffect(() => {
+    applyThemeToDom(theme);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, theme);
+    } catch {
+      // Ignora falha de armazenamento
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
+
+  return { theme, setTheme: setThemeState, toggleTheme };
+}
+```[cite: 7]
 
