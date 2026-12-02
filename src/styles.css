@@ -89,11 +89,11 @@
   --latam-coral-light: #FF5C87;
 
   --app-base: #F3F4F8;
-  --background: rgba(243, 244, 248, 0.86);
+  --background: rgba(243, 244, 248, 0.84);
   --foreground: #171526;
-  --card: rgba(255, 255, 255, 0.78);
+  --card: rgba(255, 255, 255, 0.80);
   --card-foreground: #171526;
-  --popover: rgba(255, 255, 255, 0.94);
+  --popover: rgba(255, 255, 255, 0.96);
   --popover-foreground: #171526;
 
   --primary: #ED1550;
@@ -103,52 +103,52 @@
   --brand-indigo: #1B0088;
   --brand-violet: #4930C2;
 
-  --secondary: rgba(248, 248, 252, 0.82);
+  --secondary: rgba(255, 255, 255, 0.86);
   --secondary-foreground: #171526;
-  --surface-hover: rgba(240, 238, 252, 0.92);
-  --surface-deep: rgba(255, 255, 255, 0.92);
+  --surface-hover: rgba(240, 238, 252, 0.95);
+  --surface-deep: rgba(255, 255, 255, 0.90);
   --success: #0A6E43;
   --highlight: #1B0088;
-  --muted: rgba(236, 238, 245, 0.78);
-  --muted-foreground: #5E5B73;
-  --accent: rgba(235, 232, 250, 0.88);
+  --muted: rgba(236, 238, 245, 0.82);
+  --muted-foreground: #334155;
+  --accent: rgba(235, 232, 250, 0.92);
   --accent-foreground: #1B0088;
   --destructive: #C80E41;
   --destructive-foreground: #FFFFFF;
 
-  --border: rgba(23, 21, 38, 0.12);
+  --border: rgba(23, 21, 38, 0.14);
   --input: #CBD5E1;
   --ring: #1B0088;
 
-  --sidebar: rgba(27, 0, 136, 0.90);
+  --sidebar: rgba(27, 0, 136, 0.92);
   --sidebar-foreground: #FFFFFF;
   --sidebar-primary: #ED1550;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(255, 255, 255, 0.14);
+  --sidebar-accent: rgba(255, 255, 255, 0.16);
   --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: rgba(255, 255, 255, 0.16);
+  --sidebar-border: rgba(255, 255, 255, 0.18);
   --sidebar-ring: #9177F8;
 
-  --chart-1: #1B0088;
+  --chart-1: #1E293B;
   --chart-2: #ED1550;
   --chart-3: #0A6E43;
   --chart-4: #9E5E00;
-  --chart-5: #4930C2;
+  --chart-5: #334155;
 
   --print-background: #FFFFFF;
   --print-foreground: #171526;
   --print-border: #DFE2EC;
 
   --wallpaper-image: url("/src/assets/hero-wing-twilight.jpg");
-  --wallpaper-opacity: 0.16;
+  --wallpaper-opacity: 0.20;
   --wallpaper-overlay:
     radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.08), transparent 60%),
     radial-gradient(920px 600px at -8% 18%, rgba(27, 0, 136, 0.14), transparent 65%),
-    linear-gradient(180deg, rgba(243, 244, 248, 0.84) 0%, rgba(236, 238, 245, 0.92) 100%);
+    linear-gradient(180deg, rgba(243, 244, 248, 0.78) 0%, rgba(236, 238, 245, 0.88) 100%);
   --gradient-brand: linear-gradient(135deg, #ED1550 0%, #B40E3B 100%);
   --gradient-latam-brand: linear-gradient(90deg, #1B0088 0%, #ED1550 100%);
-  --gradient-hero-fade: linear-gradient(90deg, rgba(243, 244, 248, 0.94) 0%, rgba(243, 244, 248, 0.72) 48%, rgba(243, 244, 248, 0.24) 100%);
-  --shadow-glass: 0 12px 28px -14px rgba(23, 21, 38, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --gradient-hero-fade: linear-gradient(90deg, rgba(243, 244, 248, 0.92) 0%, rgba(243, 244, 248, 0.68) 48%, rgba(243, 244, 248, 0.22) 100%);
+  --shadow-glass: 0 12px 28px -14px rgba(23, 21, 38, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.82);
   --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.34);
   --skeleton-base: rgba(23, 21, 38, 0.07);
   --skeleton-highlight: rgba(27, 0, 136, 0.12);
@@ -455,7 +455,46 @@
   }
 }
 
-/* ==================== AJUSTES ESPECÍFICOS DO MODO CLARO (WCAG AA) ==================== */
+/* ==================== AJUSTES ESPECÍFICOS DO MODO CLARO ==================== */
+:root.light aside,
+[data-theme="light"] aside {
+  color: #FFFFFF;
+}
+
+:root.light aside a,
+:root.light aside button,
+[data-theme="light"] aside a,
+[data-theme="light"] aside button {
+  color: #FFFFFF;
+}
+
+:root.light aside .text-muted-foreground,
+[data-theme="light"] aside .text-muted-foreground {
+  color: rgba(255, 255, 255, 0.84) !important;
+}
+
+:root.light aside .bg-secondary\/90,
+:root.light aside .bg-secondary,
+[data-theme="light"] aside .bg-secondary\/90,
+[data-theme="light"] aside .bg-secondary {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+}
+
+:root.light aside .bg-secondary\/45,
+:root.light aside .bg-secondary\/40,
+[data-theme="light"] aside .bg-secondary\/45,
+[data-theme="light"] aside .bg-secondary\/40 {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
+}
+
+:root.light aside .bg-card,
+[data-theme="light"] aside .bg-card {
+  background-color: rgba(255, 255, 255, 0.20) !important;
+  color: #FFFFFF !important;
+}
+
 :root.light #kpi-best-month,
 [data-theme="light"] #kpi-best-month {
   color: #9E5E00;
@@ -487,7 +526,7 @@
 :root.light #filters-body .field-label,
 [data-theme="light"] #filters-body label,
 [data-theme="light"] #filters-body .field-label {
-  color: #5E5B73;
+  color: #334155;
 }
 
 :root.light #filters-body button[onclick*="toggleDropdown"],
@@ -505,13 +544,99 @@
 
 :root.light #filters-body button[onclick*="toggleDropdown"] span[id^="label-"],
 [data-theme="light"] #filters-body button[onclick*="toggleDropdown"] span[id^="label-"] {
-  color: #334155;
-  font-weight: 600;
+  color: #1E293B;
+  font-weight: 700;
 }
 
 :root.light #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down,
 [data-theme="light"] #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down {
-  color: #334155 !important;
+  color: #1E293B !important;
+}
+
+/* Pré-filtros e gráfico no modo claro */
+:root.light #main-content-area button[onclick*="applyPreFilter"],
+[data-theme="light"] #main-content-area button[onclick*="applyPreFilter"] {
+  color: #1E293B !important;
+  font-weight: 700;
+  border: 1px solid #CBD5E1;
+  background-color: #FFFFFF;
+}
+
+:root.light #main-content-area button[onclick*="applyPreFilter"].bg-primary,
+[data-theme="light"] #main-content-area button[onclick*="applyPreFilter"].bg-primary {
+  color: #FFFFFF !important;
+  border-color: #ED1550;
+  background-color: #ED1550;
+}
+
+:root.light #main-content-area h4,
+[data-theme="light"] #main-content-area h4 {
+  color: #1E293B !important;
+}
+
+/* Tabela MOTIVOS DE CONTATO no modo claro */
+:root.light #below-filters-tables-grid tbody tr td:first-child,
+[data-theme="light"] #below-filters-tables-grid tbody tr td:first-child {
+  color: #09090B !important;
+  font-weight: 700 !important;
+}
+
+:root.light #below-filters-tables-grid tbody tr td.text-gray-300,
+:root.light #below-filters-tables-grid tbody tr td.text-gray-400,
+:root.light #below-filters-tables-grid tbody tr td.text-white,
+[data-theme="light"] #below-filters-tables-grid tbody tr td.text-gray-300,
+[data-theme="light"] #below-filters-tables-grid tbody tr td.text-gray-400,
+[data-theme="light"] #below-filters-tables-grid tbody tr td.text-white {
+  color: #1E293B !important;
+  font-weight: 700 !important;
+}
+
+/* Tabela principal (SAG e colunas numéricas) no modo claro */
+:root.light #main-content-area tbody tr td:first-child,
+[data-theme="light"] #main-content-area tbody tr td:first-child {
+  color: #1E293B !important;
+  font-weight: 700 !important;
+}
+
+:root.light #main-content-area tbody tr td,
+:root.light #main-content-area tfoot tr td,
+[data-theme="light"] #main-content-area tbody tr td,
+[data-theme="light"] #main-content-area tfoot tr td {
+  font-weight: 800 !important;
+}
+
+:root.light #main-content-area tbody tr td.text-gray-300,
+:root.light #main-content-area tbody tr td.text-gray-400,
+:root.light #main-content-area tfoot tr td.text-gray-300,
+[data-theme="light"] #main-content-area tbody tr td.text-gray-300,
+[data-theme="light"] #main-content-area tbody tr td.text-gray-400,
+[data-theme="light"] #main-content-area tfoot tr td.text-gray-300 {
+  color: #1E293B !important;
+  font-weight: 800 !important;
+}
+
+:root.light #main-content-area tbody tr td.text-yellow-400,
+:root.light #main-content-area tfoot tr td.text-yellow-400,
+[data-theme="light"] #main-content-area tbody tr td.text-yellow-400,
+[data-theme="light"] #main-content-area tfoot tr td.text-yellow-400 {
+  color: #9E5E00 !important;
+  font-weight: 800 !important;
+}
+
+:root.light #main-content-area tbody tr td.text-red-400,
+:root.light #main-content-area tfoot tr td.text-red-400,
+[data-theme="light"] #main-content-area tbody tr td.text-red-400,
+[data-theme="light"] #main-content-area tfoot tr td.text-red-400 {
+  color: #C80E41 !important;
+  font-weight: 800 !important;
+}
+
+:root.light #main-content-area tbody tr td.text-green-400,
+:root.light #main-content-area tfoot tr td.text-green-400,
+[data-theme="light"] #main-content-area tbody tr td.text-green-400,
+[data-theme="light"] #main-content-area tfoot tr td.text-green-400 {
+  color: #0A6E43 !important;
+  font-weight: 800 !important;
 }
 
 /* ==================== FILTROS, RECOLHER/EXPANDIR E ÍCONE DE DATA ==================== */
