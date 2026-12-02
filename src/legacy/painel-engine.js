@@ -19,6 +19,7 @@ let pinnedWeekForDailyView = null;
 let periodKeyMode = 'm';
 let isInsightsOpen = false;
 let openFilterKey = null;
+let selectedQuartisTabela = ['Q1', 'Q2', 'Q3', 'Q4'];
 
 const navPages = ['NPS', 'FCR', 'Corte', 'Rechamada', 'Transferencia', 'Shortcall'];
 
@@ -48,6 +49,32 @@ const filterLabels = {
     mes: 'Mês', supervisor: 'Supervisor', agente_filtro: 'Agente (BP)', estado: 'Estado', site: 'Site',
     modelo: 'Modelo de Trabalho', canal: 'Canal', turno: 'Turno', canalContato: 'Canal de contato', sag: 'SAG', tipo: 'Tipo', safra: 'Safra', estadoChamada: 'Estado da Última Chamada'
 };
+
+function toggleQuartilTabelaFilter(qLabel, singleOnly = false) {
+    if (singleOnly) {
+        if (selectedQuartisTabela.length === 1 && selectedQuartisTabela[0] === qLabel) {
+            selectedQuartisTabela = ['Q1', 'Q2', 'Q3', 'Q4'];
+        } else {
+            selectedQuartisTabela = [qLabel];
+        }
+    } else {
+        const idx = selectedQuartisTabela.indexOf(qLabel);
+        if (idx > -1) {
+            if (selectedQuartisTabela.length > 1) {
+                selectedQuartisTabela.splice(idx, 1);
+            }
+        } else {
+            selectedQuartisTabela.push(qLabel);
+            selectedQuartisTabela.sort((a, b) => a.localeCompare(b));
+        }
+    }
+    renderTable();
+}
+
+function resetQuartisTabelaFilter() {
+    selectedQuartisTabela = ['Q1', 'Q2', 'Q3', 'Q4'];
+    renderTable();
+}
 
 function toggleFiltersBody(btn) {
     const body = document.getElementById('filters-body');
@@ -1204,6 +1231,8 @@ function renderQuartisEZonasTabela() {
     const m1Str = m1.substring(0, 3).toUpperCase();
     const m2Str = m2.substring(0, 3).toUpperCase();
 
+    const activeQuartis = selectedQuartisTabela.length > 0 ? selectedQuartisTabela : ['Q1', 'Q2', 'Q3', 'Q4'];
+
     const getQuartilesAndStats = (dataList) => {
         const agentMap = {};
         dataList.forEach(item => {
@@ -1238,32 +1267,55 @@ function renderQuartisEZonasTabela() {
             return sumTot > 0 ? Math.round(((sumP - sumD) / sumTot) * 100) : 0;
         };
 
-        const q1 = calcQuartilVolumetric(agents.slice(0, qSize));
-        const q2 = calcQuartilVolumetric(agents.slice(qSize, qSize * 2));
-        const q3 = calcQuartilVolumetric(agents.slice(qSize * 2, qSize * 3));
-        const q4 = calcQuartilVolumetric(agents.slice(qSize * 3));
+        const rawQMap = {
+            Q1: calcQuartilVolumetric(agents.slice(0, qSize)),
+            Q2: calcQuartilVolumetric(agents.slice(qSize, qSize * 2)),
+            Q3: calcQuartilVolumetric(agents.slice(qSize * 2, qSize * 3)),
+            Q4: calcQuartilVolumetric(agents.slice(qSize * 3))
+        };
 
-        const totalP = agents.reduce((acc, x) => acc + x.p, 0);
-        const totalD = agents.reduce((acc, x) => acc + x.d, 0);
-        const totalTot = agents.reduce((acc, x) => acc + x.tot, 0);
+        const q1 = rawQMap.Q1;
+        const q2 = rawQMap.Q2;
+        const q3 = rawQMap.Q3;
+        const q4 = rawQMap.Q4;
+
+        const selectedSlices = [];
+        if (activeQuartis.includes('Q1')) selectedSlices.push(...agents.slice(0, qSize));
+        if (activeQuartis.includes('Q2')) selectedSlices.push(...agents.slice(qSize, qSize * 2));
+        if (activeQuartis.includes('Q3')) selectedSlices.push(...agents.slice(qSize * 2, qSize * 3));
+        if (activeQuartis.includes('Q4')) selectedSlices.push(...agents.slice(qSize * 3));
+
+        const totalP = selectedSlices.reduce((acc, x) => acc + x.p, 0);
+        const totalD = selectedSlices.reduce((acc, x) => acc + x.d, 0);
+        const totalTot = selectedSlices.reduce((acc, x) => acc + x.tot, 0);
         const totalScore = totalTot > 0 ? Math.round(((totalP - totalD) / totalTot) * 100) : 0;
-        const amplitude = q4 - q1;
 
-        const quartilesList = [q1, q2, q3, q4];
-        const meanQ = quartilesList.reduce((a, b) => a + b, 0) / 4;
-        const varianceSample = quartilesList.reduce((a, b) => a + Math.pow(b - meanQ, 2), 0) / 3;
+        const chosenQuartileVals = activeQuartis.map(qKey => rawQMap[qKey]).filter(v => typeof v === 'number');
+        const amplitude = chosenQuartileVals.length > 0
+            ? (Math.max(...chosenQuartileVals) - Math.min(...chosenQuartileVals))
+            : 0;
+
+        const meanQ = chosenQuartileVals.length > 0
+            ? chosenQuartileVals.reduce((a, b) => a + b, 0) / chosenQuartileVals.length
+            : 0;
+        const denomSample = chosenQuartileVals.length > 1 ? chosenQuartileVals.length - 1 : 1;
+        const varianceSample = chosenQuartileVals.length > 1
+            ? chosenQuartileVals.reduce((a, b) => a + Math.pow(b - meanQ, 2), 0) / denomSample
+            : 0;
         const stdDevQuartiles = Math.sqrt(varianceSample);
 
-        const meanAgents = agentScores.length > 0
-            ? agentScores.reduce((a, b) => a + b, 0) / agentScores.length
+        const chosenAgentScores = selectedSlices.map(x => x.score);
+        const meanAgents = chosenAgentScores.length > 0
+            ? chosenAgentScores.reduce((a, b) => a + b, 0) / chosenAgentScores.length
             : 0;
-        const variancePop = agentScores.length > 0
-            ? agentScores.reduce((a, b) => a + Math.pow(b - meanAgents, 2), 0) / agentScores.length
+        const variancePop = chosenAgentScores.length > 0
+            ? chosenAgentScores.reduce((a, b) => a + Math.pow(b - meanAgents, 2), 0) / chosenAgentScores.length
             : 0;
         const stdDevPop = Math.sqrt(variancePop);
         const cvCalc = meanAgents !== 0 ? (stdDevPop / meanAgents) * 6 : 0;
 
         return {
+            rawQMap,
             q1, q2, q3, q4,
             dispQ1: '—',
             dispQ2: q2 - q1,
@@ -1281,12 +1333,14 @@ function renderQuartisEZonasTabela() {
     const qM1 = getQuartilesAndStats(m1Data);
     const qM2 = getQuartilesAndStats(m2Data);
 
-    const rowsQuartis = [
-        { label: 'Q1', dotClass: 'bg-emerald-400', v1: qM1.q1, d1: qM1.dispQ1, v2: qM2.q1, d2: qM2.dispQ1, delta: qM2.q1 - qM1.q1 },
-        { label: 'Q2', dotClass: 'bg-brand-indigo', v1: qM1.q2, d1: qM1.dispQ2, v2: qM2.q2, d2: qM2.dispQ2, delta: qM2.q2 - qM1.q2 },
-        { label: 'Q3', dotClass: 'bg-amber-400', v1: qM1.q3, d1: qM1.dispQ3, v2: qM2.q3, d2: qM2.dispQ3, delta: qM2.q3 - qM1.q3 },
-        { label: 'Q4', dotClass: 'bg-primary', v1: qM1.q4, d1: qM1.dispQ4, v2: qM2.q4, d2: qM2.dispQ4, delta: qM2.q4 - qM1.q4 }
+    const allRowsQuartis = [
+        { key: 'Q1', label: 'Q1', dotClass: 'bg-emerald-400', v1: qM1.q1, d1: qM1.dispQ1, v2: qM2.q1, d2: qM2.dispQ1, delta: qM2.q1 - qM1.q1 },
+        { key: 'Q2', label: 'Q2', dotClass: 'bg-brand-indigo', v1: qM1.q2, d1: qM1.dispQ2, v2: qM2.q2, d2: qM2.dispQ2, delta: qM2.q2 - qM1.q2 },
+        { key: 'Q3', label: 'Q3', dotClass: 'bg-amber-400', v1: qM1.q3, d1: qM1.dispQ3, v2: qM2.q3, d2: qM2.dispQ3, delta: qM2.q3 - qM1.q3 },
+        { key: 'Q4', label: 'Q4', dotClass: 'bg-primary', v1: qM1.q4, d1: qM1.dispQ4, v2: qM2.q4, d2: qM2.dispQ4, delta: qM2.q4 - qM1.q4 }
     ];
+
+    const rowsQuartis = allRowsQuartis.filter(r => activeQuartis.includes(r.key));
 
     const deltaTotal = qM2.totalScore - qM1.totalScore;
     const deltaAmp = qM2.amplitude - qM1.amplitude;
@@ -1322,6 +1376,8 @@ function renderQuartisEZonasTabela() {
 
     const formatNum = (val) => (typeof val === 'number' ? val.toLocaleString('pt-BR') : val);
 
+    const isAllSelected = activeQuartis.length === 4;
+
     return `
     <div class="flex flex-col gap-4 w-full">
         <div class="bg-card/70 border border-border rounded-xl overflow-hidden">
@@ -1335,8 +1391,54 @@ function renderQuartisEZonasTabela() {
 
             <div class="overflow-x-auto w-full">
                 <table class="w-full text-center text-[11px] whitespace-nowrap border-collapse">
-                    <thead class="bg-surface-deep text-muted-foreground uppercase text-[10px] border-b border-border/70">
-                        <tr>
+                    <thead>
+                        <tr class="bg-card/90 border-b border-border/70 text-[10px]">
+                            <td colspan="7" class="p-2 text-left">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-extrabold uppercase tracking-wider text-muted-foreground mr-1">
+                                            <i class="fa-solid fa-filter text-primary-soft mr-1"></i>Quartis:
+                                        </span>
+                                        ${['Q1', 'Q2', 'Q3', 'Q4'].map(qKey => {
+                                            const checked = activeQuartis.includes(qKey);
+                                            return `
+                                            <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border cursor-pointer transition-colors select-none ${
+                                                checked
+                                                    ? 'bg-primary/15 border-primary/40 text-foreground font-bold'
+                                                    : 'bg-surface-deep border-border/70 text-muted-foreground hover:text-foreground'
+                                            }">
+                                                <input
+                                                    type="checkbox"
+                                                    ${checked ? 'checked' : ''}
+                                                    onchange="toggleQuartilTabelaFilter('${qKey}', false)"
+                                                    class="accent-primary rounded cursor-pointer"
+                                                />
+                                                <span>${qKey}</span>
+                                                <button
+                                                    type="button"
+                                                    onclick="event.preventDefault(); event.stopPropagation(); toggleQuartilTabelaFilter('${qKey}', true);"
+                                                    title="Selecionar apenas ${qKey}"
+                                                    class="text-[9px] px-1 py-0.2 rounded bg-background/80 hover:bg-primary/30 text-muted-foreground hover:text-foreground font-extrabold"
+                                                >
+                                                    só
+                                                </button>
+                                            </label>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                    ${!isAllSelected ? `
+                                        <button
+                                            type="button"
+                                            onclick="resetQuartisTabelaFilter()"
+                                            class="text-[10px] font-bold text-primary-soft hover:underline cursor-pointer"
+                                        >
+                                            Todos (Q1–Q4)
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="bg-surface-deep text-muted-foreground uppercase text-[10px] border-b border-border/70">
                             <th class="p-2.5 text-center">Quartil</th>
                             <th class="p-2.5 text-center">${m1Str}</th>
                             <th class="p-2.5 text-center">Disp.</th>
@@ -1387,21 +1489,21 @@ function renderQuartisEZonasTabela() {
                             <td class="p-2.5 text-center" colspan="2"></td>
                         </tr>
 
-                        <tr class="hover:bg-surface-hover/40 transition-colors">
-                            <td class="p-2.5 text-center text-[10px] font-bold uppercase text-primary-soft">&Delta;</td>
-                            <td class="p-2.5 text-center ${deltaColorClass(deltaTotal)}">${formatSignedInt(deltaTotal)}</td>
-                            <td class="p-2.5 text-center ${deltaColorClass(deltaAmp)}">${formatSignedInt(deltaAmp)}</td>
-                            <td class="p-2.5 text-center ${deltaColorClass(deltaStdNum)}">${formatSignedDecimal(deltaStdNum)}</td>
-                            <td class="p-2.5 text-center ${deltaColorClass(deltaCvNum)}">${formatSignedDecimal(deltaCvNum)}</td>
-                            <td class="p-2.5 text-center" colspan="2"></td>
-                        </tr>
-
                         <tr class="bg-accent/40 hover:bg-surface-hover/50 transition-colors">
                             <td class="p-2.5 text-center text-[10px] font-extrabold uppercase text-foreground">${m2Str}</td>
                             <td class="p-2.5 text-center font-black text-foreground">${formatNum(qM2.totalScore)}</td>
                             <td class="p-2.5 text-center font-bold text-foreground">${formatNum(qM2.amplitude)}</td>
                             <td class="p-2.5 text-center font-bold text-foreground">${qM2.stdDev}</td>
                             <td class="p-2.5 text-center font-bold text-foreground">${qM2.cv}</td>
+                            <td class="p-2.5 text-center" colspan="2"></td>
+                        </tr>
+
+                        <tr class="hover:bg-surface-hover/40 transition-colors border-t border-border/70">
+                            <td class="p-2.5 text-center text-[10px] font-bold uppercase text-primary-soft">&Delta;</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaTotal)}">${formatSignedInt(deltaTotal)}</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaAmp)}">${formatSignedInt(deltaAmp)}</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaStdNum)}">${formatSignedDecimal(deltaStdNum)}</td>
+                            <td class="p-2.5 text-center ${deltaColorClass(deltaCvNum)}">${formatSignedDecimal(deltaCvNum)}</td>
                             <td class="p-2.5 text-center" colspan="2"></td>
                         </tr>
                     </tbody>
