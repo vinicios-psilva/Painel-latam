@@ -134,7 +134,7 @@
   --app-base: #F1F5F9;
   --background: rgba(241, 245, 249, 0.94);
   --foreground: #0F172A;
-  --card: rgba(255, 255, 255, 0.92);
+  --card: rgba(255, 255, 255, 0.94);
   --card-foreground: #0F172A;
   --popover: #FFFFFF;
   --popover-foreground: #0F172A;
@@ -392,20 +392,22 @@
   }
 }
 
-/* ==================== AJUSTES ESPECÍFICOS DO MODO CLARO ==================== */
+/* ==================== AJUSTES ESPECÍFICOS DO MODO CLARO (WCAG AA) ==================== */
 :root.light #kpi-best-month {
   color: #B45309;
 }
 
 :root.light #zone-card-aperf span.text-amber-400,
 :root.light #zone-card-aperf div.text-amber-400\/90,
-:root.light #zone-card-aperf span.text-amber-300 {
+:root.light #zone-card-aperf span.text-amber-300,
+:root.light #zone-aperf-sub {
   color: #B45309 !important;
 }
 
 :root.light #zone-card-crit span.text-rose-400,
 :root.light #zone-card-crit div.text-rose-400\/90,
-:root.light #zone-card-crit span.text-red-400 {
+:root.light #zone-card-crit span.text-red-400,
+:root.light #zone-crit-sub {
   color: #B91C1C !important;
 }
 
@@ -419,8 +421,13 @@
 :root.light #filters-body input[type="text"],
 :root.light #filters-body input[type="date"] {
   background-color: #FFFFFF;
-  border-color: #CBD5E1;
+  border: 1px solid #CBD5E1;
   color: #0F172A;
+}
+
+:root.light #filters-body button[onclick*="toggleDropdown"] span[id^="label-"] {
+  color: #334155;
+  font-weight: 600;
 }
 
 :root.light #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down {
@@ -589,3 +596,7 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
   margin-bottom: -1.25rem;
   border-width: 0;
 }
+```[cite: 9]
+
+### Nota sobre os dropdowns em `painel-engine.js`
+Se quiser que cada label de filtro tenha vinculação explícita via `for` / `id` no HTML gerado por `renderFilterDropdowns()`, basta trocar `<label class="...">` por `<label for="btn-filter-${key}" class="...">` e adicionar `id="btn-filter-${key}"` no `<button type="button" onclick="toggleDropdown('${key}')" ...>`[cite: 9]. Se quiser que eu já gere o trecho atualizado do `painel-engine.js` ou ajuste algum ponto específico, é só falar!
