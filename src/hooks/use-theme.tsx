@@ -1,32 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
 
-export type AppTheme = "dark" | "light";
+export type AppTheme = "dark";
 
-const STORAGE_KEY = "latam-painel-theme";
-
-function applyThemeToDom(theme: AppTheme) {
+function applyThemeToDom() {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  root.classList.remove("dark", "light");
-  root.classList.add(theme);
-  root.setAttribute("data-theme", theme);
+  root.classList.remove("light");
+  root.classList.add("dark");
+  root.setAttribute("data-theme", "dark");
 }
 
 export function useTheme() {
-  const [theme, setThemeState] = useState<AppTheme>(() => {
-    if (typeof window === "undefined") return "dark";
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === "light" ? "light" : "dark";
-  });
+  const [theme] = useState<AppTheme>("dark");
 
   useEffect(() => {
-    applyThemeToDom(theme);
-    window.localStorage.setItem(STORAGE_KEY, theme);
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
+    applyThemeToDom();
   }, []);
 
-  return { theme, setTheme: setThemeState, toggleTheme };
+  const setTheme = useCallback((_next: AppTheme) => {
+    applyThemeToDom();
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    applyThemeToDom();
+  }, []);
+
+  return { theme, setTheme, toggleTheme };
 }
