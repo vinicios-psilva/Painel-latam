@@ -22,7 +22,7 @@
   --radius-3xl: calc(var(--radius) + 6px);
   --radius-4xl: calc(var(--radius) + 8px);
 
-  /* Identidade LATAM */
+  /* Identidade Oficial LATAM */
   --color-latam-indigo: var(--latam-indigo);
   --color-latam-indigo-dark: var(--latam-indigo-dark);
   --color-latam-indigo-light: var(--latam-indigo-light);
@@ -74,7 +74,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* ==================== TEMA CLARO (Padrão: LATAM Indigo #1B0088 + Coral #ED1550) ==================== */
+/* ==================== TEMA CLARO (Padrão: LATAM Indigo #1B0088 + Coral #ED1550 + Glass) ==================== */
 :root,
 :root.light,
 [data-theme="light"] {
@@ -89,11 +89,11 @@
   --latam-coral-light: #FF5C87;
 
   --app-base: #F3F4F8;
-  --background: rgba(243, 244, 248, 0.94);
+  --background: rgba(243, 244, 248, 0.86);
   --foreground: #171526;
-  --card: rgba(255, 255, 255, 0.95);
+  --card: rgba(255, 255, 255, 0.78);
   --card-foreground: #171526;
-  --popover: #FFFFFF;
+  --popover: rgba(255, 255, 255, 0.94);
   --popover-foreground: #171526;
 
   --primary: #ED1550;
@@ -103,30 +103,30 @@
   --brand-indigo: #1B0088;
   --brand-violet: #4930C2;
 
-  --secondary: #F8F8FC;
+  --secondary: rgba(248, 248, 252, 0.82);
   --secondary-foreground: #171526;
-  --surface-hover: #F0EEFC;
-  --surface-deep: #FFFFFF;
+  --surface-hover: rgba(240, 238, 252, 0.92);
+  --surface-deep: rgba(255, 255, 255, 0.92);
   --success: #0A6E43;
   --highlight: #1B0088;
-  --muted: #ECEEF5;
+  --muted: rgba(236, 238, 245, 0.78);
   --muted-foreground: #5E5B73;
-  --accent: #EBE8FA;
+  --accent: rgba(235, 232, 250, 0.88);
   --accent-foreground: #1B0088;
   --destructive: #C80E41;
   --destructive-foreground: #FFFFFF;
 
-  --border: #DFE2EC;
+  --border: rgba(23, 21, 38, 0.12);
   --input: #CBD5E1;
   --ring: #1B0088;
 
-  --sidebar: #1B0088;
+  --sidebar: rgba(27, 0, 136, 0.90);
   --sidebar-foreground: #FFFFFF;
   --sidebar-primary: #ED1550;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(255, 255, 255, 0.12);
+  --sidebar-accent: rgba(255, 255, 255, 0.14);
   --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: rgba(255, 255, 255, 0.14);
+  --sidebar-border: rgba(255, 255, 255, 0.16);
   --sidebar-ring: #9177F8;
 
   --chart-1: #1B0088;
@@ -139,17 +139,19 @@
   --print-foreground: #171526;
   --print-border: #DFE2EC;
 
+  --wallpaper-image: url("/src/assets/hero-wing-twilight.jpg");
+  --wallpaper-opacity: 0.16;
   --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.06), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(27, 0, 136, 0.08), transparent 65%),
-    linear-gradient(180deg, #F3F4F8 0%, #ECEEF5 100%);
+    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.08), transparent 60%),
+    radial-gradient(920px 600px at -8% 18%, rgba(27, 0, 136, 0.14), transparent 65%),
+    linear-gradient(180deg, rgba(243, 244, 248, 0.84) 0%, rgba(236, 238, 245, 0.92) 100%);
   --gradient-brand: linear-gradient(135deg, #ED1550 0%, #B40E3B 100%);
   --gradient-latam-brand: linear-gradient(90deg, #1B0088 0%, #ED1550 100%);
   --gradient-hero-fade: linear-gradient(90deg, rgba(243, 244, 248, 0.94) 0%, rgba(243, 244, 248, 0.72) 48%, rgba(243, 244, 248, 0.24) 100%);
-  --shadow-glass: 0 8px 24px -14px rgba(23, 21, 38, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.32);
+  --shadow-glass: 0 12px 28px -14px rgba(23, 21, 38, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.34);
   --skeleton-base: rgba(23, 21, 38, 0.07);
-  --skeleton-highlight: rgba(27, 0, 136, 0.11);
+  --skeleton-highlight: rgba(27, 0, 136, 0.12);
   --date-icon-bg: #1B0088;
 }
 
@@ -164,11 +166,11 @@
   --latam-coral-light: #FF5C87;
 
   --app-base: #080417;
-  --background: rgba(8, 4, 23, 0.88);
+  --background: rgba(8, 4, 23, 0.76);
   --foreground: #F4F3FA;
-  --card: rgba(18, 12, 51, 0.88);
+  --card: rgba(18, 12, 51, 0.72);
   --card-foreground: #F4F3FA;
-  --popover: #120C33;
+  --popover: rgba(18, 12, 51, 0.94);
   --popover-foreground: #F4F3FA;
 
   --primary: #ED1550;
@@ -178,30 +180,30 @@
   --brand-indigo: #9177F8;
   --brand-violet: #B8A6FF;
 
-  --secondary: #181042;
+  --secondary: rgba(24, 16, 66, 0.76);
   --secondary-foreground: #F4F3FA;
-  --surface-hover: #22175E;
-  --surface-deep: #0D0824;
+  --surface-hover: rgba(34, 23, 94, 0.86);
+  --surface-deep: rgba(13, 8, 36, 0.84);
   --success: #34D399;
   --highlight: #9177F8;
-  --muted: #1C134D;
+  --muted: rgba(28, 19, 77, 0.72);
   --muted-foreground: #A7A2C4;
-  --accent: #1E1552;
+  --accent: rgba(30, 21, 82, 0.84);
   --accent-foreground: #C7B9FF;
   --destructive: #FF6B93;
   --destructive-foreground: #FFFFFF;
 
-  --border: #281D66;
-  --input: #362882;
+  --border: rgba(145, 119, 248, 0.22);
+  --input: rgba(145, 119, 248, 0.30);
   --ring: #9177F8;
 
-  --sidebar: #0E0829;
+  --sidebar: rgba(14, 8, 41, 0.82);
   --sidebar-foreground: #F4F3FA;
   --sidebar-primary: #ED1550;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #1E1552;
+  --sidebar-accent: rgba(30, 21, 82, 0.82);
   --sidebar-accent-foreground: #F4F3FA;
-  --sidebar-border: #281D66;
+  --sidebar-border: rgba(145, 119, 248, 0.22);
   --sidebar-ring: #9177F8;
 
   --chart-1: #9177F8;
@@ -214,14 +216,16 @@
   --print-foreground: #171526;
   --print-border: #DFE2EC;
 
+  --wallpaper-image: url("/src/assets/hero-wing-twilight.jpg");
+  --wallpaper-opacity: 0.22;
   --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.14), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(145, 119, 248, 0.22), transparent 65%),
-    linear-gradient(180deg, rgba(8, 4, 23, 0.78) 0%, rgba(8, 4, 23, 0.92) 100%);
+    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.16), transparent 60%),
+    radial-gradient(920px 600px at -8% 18%, rgba(145, 119, 248, 0.24), transparent 65%),
+    linear-gradient(180deg, rgba(8, 4, 23, 0.74) 0%, rgba(8, 4, 23, 0.88) 100%);
   --gradient-brand: linear-gradient(135deg, #ED1550 0%, #B40E3B 100%);
   --gradient-latam-brand: linear-gradient(90deg, #9177F8 0%, #ED1550 100%);
   --gradient-hero-fade: linear-gradient(90deg, rgba(8, 4, 23, 0.90) 0%, rgba(8, 4, 23, 0.62) 48%, rgba(8, 4, 23, 0.20) 100%);
-  --shadow-glass: 0 14px 36px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-glass: 0 16px 38px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.09);
   --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.50);
   --skeleton-base: rgba(255, 255, 255, 0.065);
   --skeleton-highlight: rgba(145, 119, 248, 0.16);
@@ -264,17 +268,25 @@
   }
 }
 
+/* ==================== WALLPAPER & GLASSMORFISMO ==================== */
 .app-wallpaper {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  background-image: var(--wallpaper-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: var(--wallpaper-opacity);
 }
 
 .app-wallpaper-tint {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background: var(--wallpaper-overlay);
 }
 
@@ -322,7 +334,8 @@
   border: 1px solid var(--border);
   border-radius: 1rem;
   box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
 }
 
 @utility glass-strong {
@@ -330,6 +343,7 @@
   border: 1px solid var(--border);
   box-shadow: var(--shadow-glass);
   backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
 }
 
 @utility eyebrow {
@@ -348,6 +362,7 @@
   border-radius: 0.9rem;
   background: var(--surface-deep);
   border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -411,6 +426,7 @@
   color: var(--foreground);
   font-weight: 600;
   backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   cursor: pointer;
   transition: background-color 150ms var(--ease-smooth), border-color 150ms var(--ease-smooth);
   &:hover {
@@ -539,6 +555,7 @@
   background: var(--popover);
   box-shadow: 0 20px 44px -14px rgba(23, 21, 38, 0.24);
   backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
 }
 
 input[type="date"].field-input,
@@ -615,6 +632,7 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
 
 @media print {
   .app-wallpaper,
+  .app-wallpaper-tint,
   nav,
   aside,
   #enhanced-export-root,
@@ -663,50 +681,3 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
   margin-bottom: -1.25rem;
   border-width: 0;
 }
-```[cite: 7]
-
----
-
-### 4. `src/hooks/use-theme.tsx` Sincronizado com o Sistema
-
-Adaptamos o hook `useTheme` para manter `.dark`/`.light` e `data-theme` em sincronia sem quebrar o `AppShell.tsx`[cite: 7]:
-
-```tsx
-import { useCallback, useEffect, useState } from "react";
-
-export type AppTheme = "dark" | "light";
-
-const STORAGE_KEY = "latam_theme";
-
-function applyThemeToDom(theme: AppTheme) {
-  if (typeof document === "undefined") return;
-  const root = document.documentElement;
-  root.classList.remove("dark", "light");
-  root.classList.add(theme);
-  root.setAttribute("data-theme", theme);
-}
-
-export function useTheme() {
-  const [theme, setThemeState] = useState<AppTheme>(() => {
-    if (typeof window === "undefined") return "dark";
-    const saved = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem("latam-panel-theme");
-    return saved === "light" ? "light" : "dark";
-  });
-
-  useEffect(() => {
-    applyThemeToDom(theme);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // Ignora falha de armazenamento
-    }
-  }, [theme]);
-
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
-  }, []);
-
-  return { theme, setTheme: setThemeState, toggleTheme };
-}
-```[cite: 7]
-
