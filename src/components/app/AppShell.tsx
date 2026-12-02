@@ -11,11 +11,9 @@ import {
   Gauge,
   LogOut,
   Menu,
-  Moon,
   Percent,
   PhoneForwarded,
   PhoneMissed,
-  Sun,
   UserCheck,
   X,
 } from "lucide-react";
@@ -48,22 +46,6 @@ const TAB_ICONS: Record<PainelTab, typeof Gauge> = {
   Shortcall: Activity,
 };
 
-function readInitialTheme(): "dark" | "light" {
-  if (typeof document === "undefined") return "dark";
-  return document.documentElement.classList.contains("light") ? "light" : "dark";
-}
-
-function applyTheme(next: "dark" | "light") {
-  const root = document.documentElement;
-  root.classList.toggle("light", next === "light");
-  root.classList.toggle("dark", next === "dark");
-  try {
-    window.localStorage.setItem("latam_theme", next);
-  } catch {
-    // Ignora falha de armazenamento
-  }
-}
-
 type Props = {
   email: string;
   activeTab?: PainelTab | undefined;
@@ -86,7 +68,6 @@ export function AppShell({
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const [theme, setTheme] = useState<"dark" | "light">(readInitialTheme);
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [indicadoresOpen, setIndicadoresOpen] = useState(true);
@@ -160,12 +141,6 @@ export function AppShell({
     setFlyoutGroup(null);
   }, [onPainelRoute, onAnalisesRoute, location.pathname]);
 
-  function toggleTheme() {
-    const next = theme === "dark" ? "light" : "dark";
-    applyTheme(next);
-    setTheme(next);
-  }
-
   function handleAvatarClick() {
     setDrawerOpen(false);
     setFlyoutGroup(null);
@@ -229,8 +204,8 @@ export function AppShell({
               className={cn(
                 "flex items-center rounded-xl transition-colors",
                 onPainelRoute
-                  ? "bg-secondary/90 font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                  ? "bg-secondary font-semibold text-foreground"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                 isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
               )}
             >
@@ -291,7 +266,7 @@ export function AppShell({
                         "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
                         isCurrent
                           ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
+                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                       )}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
@@ -324,7 +299,7 @@ export function AppShell({
                         "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
                         isCurrent
                           ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                       )}
                     >
                       {tab === "Transferencia"
@@ -346,8 +321,8 @@ export function AppShell({
               className={cn(
                 "flex items-center rounded-xl transition-colors",
                 onAnalisesRoute
-                  ? "bg-secondary/90 font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                  ? "bg-secondary font-semibold text-foreground"
+                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                 isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
               )}
             >
@@ -406,7 +381,7 @@ export function AppShell({
                         "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
                         isCurrent
                           ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
+                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                       )}
                     >
                       <Percent className="h-3 w-3 shrink-0 opacity-75" />
@@ -433,7 +408,7 @@ export function AppShell({
                         "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
                         isCurrent
                           ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                       )}
                     >
                       {item.label}
@@ -447,30 +422,6 @@ export function AppShell({
       </div>
 
       <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={theme === "dark" ? "Modo Claro" : "Modo Escuro"}
-          className={cn(
-            "flex items-center rounded-xl border border-border/70 bg-secondary/40 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer",
-            isCompact ? "justify-center p-2" : "w-full justify-between px-3 py-2",
-          )}
-        >
-          <span className="flex items-center gap-2">
-            {theme === "dark" ? (
-              <Sun className="h-3.5 w-3.5 text-amber-400" />
-            ) : (
-              <Moon className="h-3.5 w-3.5 text-foreground/80" />
-            )}
-            {!isCompact && <span>{theme === "dark" ? "Modo Claro" : "Modo Escuro"}</span>}
-          </span>
-          {!isCompact && (
-            <span className="rounded bg-background/80 px-1.5 py-0.5 text-[9px] font-bold uppercase">
-              {theme === "dark" ? "DARK" : "LIGHT"}
-            </span>
-          )}
-        </button>
-
         {!allowed && !isCompact && (
           <div className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[10px] font-semibold text-primary-soft">
             Acesso restrito a @konecta.com
@@ -479,7 +430,7 @@ export function AppShell({
 
         <div
           className={cn(
-            "flex items-center rounded-2xl border border-border/80 bg-secondary/45 transition-colors hover:bg-secondary/80",
+            "flex items-center rounded-2xl border border-border/80 bg-secondary transition-colors hover:bg-surface-hover",
             isCompact ? "justify-center p-1.5" : "justify-between gap-2 p-2",
           )}
         >
@@ -499,7 +450,7 @@ export function AppShell({
                 className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
               />
             ) : (
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-card text-xs font-extrabold text-foreground">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-accent text-xs font-extrabold text-foreground">
                 {initials || "KL"}
               </div>
             )}
@@ -520,7 +471,7 @@ export function AppShell({
               onClick={() => void signOutEverywhere(queryClient)}
               title="Sair"
               aria-label="Sair"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-background/80 hover:text-foreground cursor-pointer"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -533,8 +484,9 @@ export function AppShell({
   return (
     <div className="relative flex min-h-screen w-full">
       <aside
+        style={{ background: "var(--sidebar)" }}
         className={cn(
-          "relative hidden shrink-0 border-r border-border bg-sidebar/95 backdrop-blur-2xl transition-all duration-200 lg:block",
+          "relative hidden shrink-0 border-r border-border transition-all duration-200 lg:block",
           collapsed ? "w-[72px]" : "w-[252px]",
         )}
       >
@@ -546,7 +498,8 @@ export function AppShell({
           }}
           aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
           title={collapsed ? "Expandir" : "Recolher"}
-          className="absolute -right-3 top-6 z-30 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-md hover:text-foreground cursor-pointer transition-colors"
+          style={{ background: "var(--popover)" }}
+          className="absolute -right-3 top-6 z-30 flex h-6 w-6 items-center justify-center rounded-full border border-border text-muted-foreground shadow-md hover:text-foreground cursor-pointer transition-colors"
         >
           {collapsed ? (
             <ChevronRight className="h-3.5 w-3.5" />
@@ -571,11 +524,12 @@ export function AppShell({
 
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-50 flex bg-black/60 lg:hidden"
           onClick={() => setDrawerOpen(false)}
         >
           <aside
-            className="h-full w-[264px] border-r border-border bg-popover shadow-2xl"
+            style={{ background: "var(--popover)" }}
+            className="h-full w-[264px] border-r border-border shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-end border-b border-border px-3 py-2">
@@ -583,7 +537,7 @@ export function AppShell({
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Fechar menu"
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>

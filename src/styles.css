@@ -7,8 +7,6 @@
 @source not "../src/server/painel-data";
 @import "tw-animate-css";
 
-@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
-
 @source inline("md:grid-cols-{1,2,3}");
 
 @theme inline {
@@ -74,90 +72,13 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* ==================== TEMA CLARO (Padrão: LATAM Indigo #1B0088 + Coral #ED1550 + Glass) ==================== */
+/* ==================== LAYOUT ÚNICO LATAM (Índigo + Coral + Degradês Escuro -> Claro) ==================== */
 :root,
-:root.light,
-[data-theme="light"] {
+:root.dark,
+[data-theme="dark"] {
   --radius: 0.75rem;
   --ease-smooth: cubic-bezier(0.22, 0.7, 0.2, 1);
 
-  --latam-indigo: #1B0088;
-  --latam-indigo-dark: #12005C;
-  --latam-indigo-light: #9177F8;
-  --latam-coral: #ED1550;
-  --latam-coral-dark: #B40E3B;
-  --latam-coral-light: #FF5C87;
-
-  --app-base: #F3F4F8;
-  --background: rgba(243, 244, 248, 0.84);
-  --foreground: #171526;
-  --card: rgba(255, 255, 255, 0.80);
-  --card-foreground: #171526;
-  --popover: rgba(255, 255, 255, 0.96);
-  --popover-foreground: #171526;
-
-  --primary: #ED1550;
-  --primary-strong: #B40E3B;
-  --primary-soft: #1B0088;
-  --primary-foreground: #FFFFFF;
-  --brand-indigo: #1B0088;
-  --brand-violet: #4930C2;
-
-  --secondary: rgba(255, 255, 255, 0.86);
-  --secondary-foreground: #171526;
-  --surface-hover: rgba(240, 238, 252, 0.95);
-  --surface-deep: rgba(255, 255, 255, 0.90);
-  --success: #0A6E43;
-  --highlight: #1B0088;
-  --muted: rgba(236, 238, 245, 0.82);
-  --muted-foreground: #334155;
-  --accent: rgba(235, 232, 250, 0.92);
-  --accent-foreground: #1B0088;
-  --destructive: #C80E41;
-  --destructive-foreground: #FFFFFF;
-
-  --border: rgba(23, 21, 38, 0.14);
-  --input: #CBD5E1;
-  --ring: #1B0088;
-
-  --sidebar: rgba(27, 0, 136, 0.92);
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #ED1550;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(255, 255, 255, 0.16);
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: rgba(255, 255, 255, 0.18);
-  --sidebar-ring: #9177F8;
-
-  --chart-1: #1E293B;
-  --chart-2: #ED1550;
-  --chart-3: #0A6E43;
-  --chart-4: #9E5E00;
-  --chart-5: #334155;
-
-  --print-background: #FFFFFF;
-  --print-foreground: #171526;
-  --print-border: #DFE2EC;
-
-  --wallpaper-image: url("/src/assets/hero-wing-twilight.jpg");
-  --wallpaper-opacity: 0.20;
-  --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.08), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(27, 0, 136, 0.14), transparent 65%),
-    linear-gradient(180deg, rgba(243, 244, 248, 0.78) 0%, rgba(236, 238, 245, 0.88) 100%);
-  --gradient-brand: linear-gradient(135deg, #ED1550 0%, #B40E3B 100%);
-  --gradient-latam-brand: linear-gradient(90deg, #1B0088 0%, #ED1550 100%);
-  --gradient-hero-fade: linear-gradient(90deg, rgba(243, 244, 248, 0.92) 0%, rgba(243, 244, 248, 0.68) 48%, rgba(243, 244, 248, 0.22) 100%);
-  --shadow-glass: 0 12px 28px -14px rgba(23, 21, 38, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.82);
-  --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.34);
-  --skeleton-base: rgba(23, 21, 38, 0.07);
-  --skeleton-highlight: rgba(27, 0, 136, 0.12);
-  --date-icon-bg: #1B0088;
-}
-
-/* ==================== TEMA ESCURO (.dark e [data-theme="dark"]) ==================== */
-:root.dark,
-[data-theme="dark"] {
   --latam-indigo: #1B0088;
   --latam-indigo-dark: #0E0829;
   --latam-indigo-light: #9177F8;
@@ -166,11 +87,11 @@
   --latam-coral-light: #FF5C87;
 
   --app-base: #080417;
-  --background: rgba(8, 4, 23, 0.76);
+  --background: rgba(8, 4, 23, 0.56);
   --foreground: #F4F3FA;
-  --card: rgba(18, 12, 51, 0.72);
+  --card: linear-gradient(160deg, #0D0724 0%, #160D3E 58%, #22145A 100%);
   --card-foreground: #F4F3FA;
-  --popover: rgba(18, 12, 51, 0.94);
+  --popover: linear-gradient(165deg, #0B061E 0%, #180F44 100%);
   --popover-foreground: #F4F3FA;
 
   --primary: #ED1550;
@@ -180,30 +101,30 @@
   --brand-indigo: #9177F8;
   --brand-violet: #B8A6FF;
 
-  --secondary: rgba(24, 16, 66, 0.76);
+  --secondary: linear-gradient(135deg, #0E0829 0%, #1D1252 100%);
   --secondary-foreground: #F4F3FA;
-  --surface-hover: rgba(34, 23, 94, 0.86);
-  --surface-deep: rgba(13, 8, 36, 0.84);
+  --surface-hover: linear-gradient(135deg, #160D3E 0%, #28186E 100%);
+  --surface-deep: linear-gradient(180deg, #080417 0%, #120B33 100%);
   --success: #34D399;
   --highlight: #9177F8;
-  --muted: rgba(28, 19, 77, 0.72);
-  --muted-foreground: #A7A2C4;
-  --accent: rgba(30, 21, 82, 0.84);
-  --accent-foreground: #C7B9FF;
+  --muted: rgba(24, 15, 68, 0.72);
+  --muted-foreground: #B8B2D8;
+  --accent: linear-gradient(135deg, #160D3E 0%, #2B1975 100%);
+  --accent-foreground: #D8CEFF;
   --destructive: #FF6B93;
   --destructive-foreground: #FFFFFF;
 
-  --border: rgba(145, 119, 248, 0.22);
-  --input: rgba(145, 119, 248, 0.30);
+  --border: rgba(145, 119, 248, 0.25);
+  --input: rgba(145, 119, 248, 0.34);
   --ring: #9177F8;
 
-  --sidebar: rgba(14, 8, 41, 0.82);
+  --sidebar: linear-gradient(180deg, #070314 0%, #110933 55%, #1D0F54 100%);
   --sidebar-foreground: #F4F3FA;
   --sidebar-primary: #ED1550;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: rgba(30, 21, 82, 0.82);
+  --sidebar-accent: linear-gradient(90deg, #160D3E 0%, #2B1975 100%);
   --sidebar-accent-foreground: #F4F3FA;
-  --sidebar-border: rgba(145, 119, 248, 0.22);
+  --sidebar-border: rgba(145, 119, 248, 0.24);
   --sidebar-ring: #9177F8;
 
   --chart-1: #9177F8;
@@ -216,17 +137,16 @@
   --print-foreground: #171526;
   --print-border: #DFE2EC;
 
-  --wallpaper-image: url("/src/assets/hero-wing-twilight.jpg");
-  --wallpaper-opacity: 0.22;
+  --wallpaper-opacity: 0.78;
   --wallpaper-overlay:
-    radial-gradient(960px 580px at 88% -8%, rgba(237, 21, 80, 0.16), transparent 60%),
-    radial-gradient(920px 600px at -8% 18%, rgba(145, 119, 248, 0.24), transparent 65%),
-    linear-gradient(180deg, rgba(8, 4, 23, 0.74) 0%, rgba(8, 4, 23, 0.88) 100%);
-  --gradient-brand: linear-gradient(135deg, #ED1550 0%, #B40E3B 100%);
-  --gradient-latam-brand: linear-gradient(90deg, #9177F8 0%, #ED1550 100%);
-  --gradient-hero-fade: linear-gradient(90deg, rgba(8, 4, 23, 0.90) 0%, rgba(8, 4, 23, 0.62) 48%, rgba(8, 4, 23, 0.20) 100%);
-  --shadow-glass: 0 16px 38px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.50);
+    linear-gradient(180deg, rgba(8, 4, 23, 0.22) 0%, rgba(8, 4, 23, 0.45) 55%, rgba(8, 4, 23, 0.72) 100%);
+  --gradient-brand: linear-gradient(135deg, #8F092E 0%, #ED1550 65%, #FF4D7D 100%);
+  --gradient-latam-brand: linear-gradient(90deg, #4C2AD4 0%, #9177F8 52%, #ED1550 100%);
+  --gradient-module-surface: linear-gradient(155deg, #09051A 0%, #140B3A 55%, #23145E 100%);
+  --gradient-module-banner: linear-gradient(115deg, #09051A 0%, #180D47 48%, #3A0D38 100%);
+  --gradient-hero-fade: linear-gradient(90deg, rgba(8, 4, 23, 0.76) 0%, rgba(8, 4, 23, 0.35) 50%, rgba(8, 4, 23, 0.08) 100%);
+  --shadow-glass: 0 14px 32px -14px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-brand: 0 10px 24px -10px rgba(237, 21, 80, 0.55);
   --skeleton-base: rgba(255, 255, 255, 0.065);
   --skeleton-highlight: rgba(145, 119, 248, 0.16);
   --date-icon-bg: rgba(145, 119, 248, 0.28);
@@ -247,11 +167,10 @@
 
   body {
     min-height: 100vh;
-    background-color: var(--app-base);
+    background-color: transparent;
     color: var(--foreground);
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
-    transition: background-color 0.2s ease, color 0.2s ease;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -268,24 +187,31 @@
   }
 }
 
-/* ==================== WALLPAPER & GLASSMORFISMO ==================== */
+/* ==================== WALLPAPER SEM BLUR / SEM FOCO ESFUMADO ==================== */
 .app-wallpaper {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  background-image: var(--wallpaper-image);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-color: var(--app-base);
+}
+
+.app-wallpaper-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: none;
   opacity: var(--wallpaper-opacity);
+  pointer-events: none;
 }
 
 .app-wallpaper-tint {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 0;
   pointer-events: none;
   background: var(--wallpaper-overlay);
 }
@@ -299,6 +225,30 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Degradês direcionais (do mais escuro para o mais claro) nos módulos e componentes */
+.module-gradient-banner {
+  background: var(--gradient-module-banner);
+  position: relative;
+  overflow: hidden;
+}
+
+.module-gradient-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--gradient-latam-brand);
+  pointer-events: none;
+}
+
+.module-gradient-card {
+  background: var(--gradient-module-surface);
+}
+
+.module-gradient-strip {
+  background: linear-gradient(90deg, #09051A 0%, #170D42 55%, #271669 100%);
 }
 
 /* ==================== SKELETON SCREEN ==================== */
@@ -334,16 +284,12 @@
   border: 1px solid var(--border);
   border-radius: 1rem;
   box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
 }
 
 @utility glass-strong {
   background: var(--popover);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
 }
 
 @utility eyebrow {
@@ -362,7 +308,6 @@
   border-radius: 0.9rem;
   background: var(--surface-deep);
   border: 1px solid var(--border);
-  backdrop-filter: blur(12px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -425,8 +370,6 @@
   background: var(--secondary);
   color: var(--foreground);
   font-weight: 600;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   cursor: pointer;
   transition: background-color 150ms var(--ease-smooth), border-color 150ms var(--ease-smooth);
   &:hover {
@@ -453,190 +396,6 @@
   &:hover {
     filter: brightness(1.12);
   }
-}
-
-/* ==================== AJUSTES ESPECÍFICOS DO MODO CLARO ==================== */
-:root.light aside,
-[data-theme="light"] aside {
-  color: #FFFFFF;
-}
-
-:root.light aside a,
-:root.light aside button,
-[data-theme="light"] aside a,
-[data-theme="light"] aside button {
-  color: #FFFFFF;
-}
-
-:root.light aside .text-muted-foreground,
-[data-theme="light"] aside .text-muted-foreground {
-  color: rgba(255, 255, 255, 0.84) !important;
-}
-
-:root.light aside .bg-secondary\/90,
-:root.light aside .bg-secondary,
-[data-theme="light"] aside .bg-secondary\/90,
-[data-theme="light"] aside .bg-secondary {
-  background-color: rgba(255, 255, 255, 0.16) !important;
-  color: #FFFFFF !important;
-}
-
-:root.light aside .bg-secondary\/45,
-:root.light aside .bg-secondary\/40,
-[data-theme="light"] aside .bg-secondary\/45,
-[data-theme="light"] aside .bg-secondary\/40 {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  color: #FFFFFF !important;
-}
-
-:root.light aside .bg-card,
-[data-theme="light"] aside .bg-card {
-  background-color: rgba(255, 255, 255, 0.20) !important;
-  color: #FFFFFF !important;
-}
-
-:root.light #kpi-best-month,
-[data-theme="light"] #kpi-best-month {
-  color: #9E5E00;
-}
-
-:root.light #zone-card-aperf span.text-amber-400,
-:root.light #zone-card-aperf div.text-amber-400\/90,
-:root.light #zone-card-aperf span.text-amber-300,
-:root.light #zone-aperf-sub,
-[data-theme="light"] #zone-card-aperf span.text-amber-400,
-[data-theme="light"] #zone-card-aperf div.text-amber-400\/90,
-[data-theme="light"] #zone-card-aperf span.text-amber-300,
-[data-theme="light"] #zone-aperf-sub {
-  color: #9E5E00 !important;
-}
-
-:root.light #zone-card-crit span.text-rose-400,
-:root.light #zone-card-crit div.text-rose-400\/90,
-:root.light #zone-card-crit span.text-red-400,
-:root.light #zone-crit-sub,
-[data-theme="light"] #zone-card-crit span.text-rose-400,
-[data-theme="light"] #zone-card-crit div.text-rose-400\/90,
-[data-theme="light"] #zone-card-crit span.text-red-400,
-[data-theme="light"] #zone-crit-sub {
-  color: #C80E41 !important;
-}
-
-:root.light #filters-body label,
-:root.light #filters-body .field-label,
-[data-theme="light"] #filters-body label,
-[data-theme="light"] #filters-body .field-label {
-  color: #334155;
-}
-
-:root.light #filters-body button[onclick*="toggleDropdown"],
-:root.light #filters-body select,
-:root.light #filters-body input[type="text"],
-:root.light #filters-body input[type="date"],
-[data-theme="light"] #filters-body button[onclick*="toggleDropdown"],
-[data-theme="light"] #filters-body select,
-[data-theme="light"] #filters-body input[type="text"],
-[data-theme="light"] #filters-body input[type="date"] {
-  background-color: #FFFFFF;
-  border: 1px solid #CBD5E1;
-  color: #171526;
-}
-
-:root.light #filters-body button[onclick*="toggleDropdown"] span[id^="label-"],
-[data-theme="light"] #filters-body button[onclick*="toggleDropdown"] span[id^="label-"] {
-  color: #1E293B;
-  font-weight: 700;
-}
-
-:root.light #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down,
-[data-theme="light"] #filters-body button[onclick*="toggleDropdown"] i.fa-chevron-down {
-  color: #1E293B !important;
-}
-
-/* Pré-filtros e gráfico no modo claro */
-:root.light #main-content-area button[onclick*="applyPreFilter"],
-[data-theme="light"] #main-content-area button[onclick*="applyPreFilter"] {
-  color: #1E293B !important;
-  font-weight: 700;
-  border: 1px solid #CBD5E1;
-  background-color: #FFFFFF;
-}
-
-:root.light #main-content-area button[onclick*="applyPreFilter"].bg-primary,
-[data-theme="light"] #main-content-area button[onclick*="applyPreFilter"].bg-primary {
-  color: #FFFFFF !important;
-  border-color: #ED1550;
-  background-color: #ED1550;
-}
-
-:root.light #main-content-area h4,
-[data-theme="light"] #main-content-area h4 {
-  color: #1E293B !important;
-}
-
-/* Tabela MOTIVOS DE CONTATO no modo claro */
-:root.light #below-filters-tables-grid tbody tr td:first-child,
-[data-theme="light"] #below-filters-tables-grid tbody tr td:first-child {
-  color: #09090B !important;
-  font-weight: 700 !important;
-}
-
-:root.light #below-filters-tables-grid tbody tr td.text-gray-300,
-:root.light #below-filters-tables-grid tbody tr td.text-gray-400,
-:root.light #below-filters-tables-grid tbody tr td.text-white,
-[data-theme="light"] #below-filters-tables-grid tbody tr td.text-gray-300,
-[data-theme="light"] #below-filters-tables-grid tbody tr td.text-gray-400,
-[data-theme="light"] #below-filters-tables-grid tbody tr td.text-white {
-  color: #1E293B !important;
-  font-weight: 700 !important;
-}
-
-/* Tabela principal (SAG e colunas numéricas) no modo claro */
-:root.light #main-content-area tbody tr td:first-child,
-[data-theme="light"] #main-content-area tbody tr td:first-child {
-  color: #1E293B !important;
-  font-weight: 700 !important;
-}
-
-:root.light #main-content-area tbody tr td,
-:root.light #main-content-area tfoot tr td,
-[data-theme="light"] #main-content-area tbody tr td,
-[data-theme="light"] #main-content-area tfoot tr td {
-  font-weight: 800 !important;
-}
-
-:root.light #main-content-area tbody tr td.text-gray-300,
-:root.light #main-content-area tbody tr td.text-gray-400,
-:root.light #main-content-area tfoot tr td.text-gray-300,
-[data-theme="light"] #main-content-area tbody tr td.text-gray-300,
-[data-theme="light"] #main-content-area tbody tr td.text-gray-400,
-[data-theme="light"] #main-content-area tfoot tr td.text-gray-300 {
-  color: #1E293B !important;
-  font-weight: 800 !important;
-}
-
-:root.light #main-content-area tbody tr td.text-yellow-400,
-:root.light #main-content-area tfoot tr td.text-yellow-400,
-[data-theme="light"] #main-content-area tbody tr td.text-yellow-400,
-[data-theme="light"] #main-content-area tfoot tr td.text-yellow-400 {
-  color: #9E5E00 !important;
-  font-weight: 800 !important;
-}
-
-:root.light #main-content-area tbody tr td.text-red-400,
-:root.light #main-content-area tfoot tr td.text-red-400,
-[data-theme="light"] #main-content-area tbody tr td.text-red-400,
-[data-theme="light"] #main-content-area tfoot tr td.text-red-400 {
-  color: #C80E41 !important;
-  font-weight: 800 !important;
-}
-
-:root.light #main-content-area tbody tr td.text-green-400,
-:root.light #main-content-area tfoot tr td.text-green-400,
-[data-theme="light"] #main-content-area tbody tr td.text-green-400,
-[data-theme="light"] #main-content-area tfoot tr td.text-green-400 {
-  color: #0A6E43 !important;
-  font-weight: 800 !important;
 }
 
 /* ==================== FILTROS, RECOLHER/EXPANDIR E ÍCONE DE DATA ==================== */
@@ -678,9 +437,7 @@
   border-radius: 0.85rem;
   border: 1px solid var(--border);
   background: var(--popover);
-  box-shadow: 0 20px 44px -14px rgba(23, 21, 38, 0.24);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.72);
 }
 
 input[type="date"].field-input,
@@ -697,22 +454,11 @@ input[type="date"].field-input,
   transition: border-color 150ms var(--ease-smooth), box-shadow 150ms var(--ease-smooth), background-color 150ms var(--ease-smooth);
 }
 
-:root.light input[type="date"].field-input,
-:root.light #date-start,
-:root.light #date-end,
-[data-theme="light"] input[type="date"].field-input,
-[data-theme="light"] #date-start,
-[data-theme="light"] #date-end {
-  color-scheme: light;
-  background: #FFFFFF;
-  border-color: #CBD5E1;
-}
-
 input[type="date"].field-input:focus,
 #date-start:focus,
 #date-end:focus {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px rgba(27, 0, 136, 0.16);
+  border-color: var(--brand-indigo);
+  box-shadow: 0 0 0 3px rgba(145, 119, 248, 0.22);
 }
 
 input[type="date"].field-input::-webkit-calendar-picker-indicator,
@@ -775,7 +521,6 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
     color: var(--print-foreground) !important;
     border: 1px solid var(--print-border) !important;
     box-shadow: none !important;
-    backdrop-filter: none !important;
   }
 
   .enhanced-card h3,
