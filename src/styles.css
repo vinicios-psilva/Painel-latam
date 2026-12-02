@@ -551,3 +551,9 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
   margin-bottom: -1.25rem;
   border-width: 0;
 }
+
+.subtle-bg-blur {
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
+}
+
