@@ -10,12 +10,13 @@ import {
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Percent,
   PhoneForwarded,
   PhoneMissed,
   Sun,
   UserCheck,
-  UserCog,
   X,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -86,6 +87,7 @@ export function AppShell({
   const queryClient = useQueryClient();
 
   const [theme, setTheme] = useState<"dark" | "light">(readInitialTheme);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [indicadoresOpen, setIndicadoresOpen] = useState(true);
   const [analisesOpen, setAnalisesOpen] = useState(true);
@@ -150,7 +152,6 @@ export function AppShell({
 
   const onPainelRoute = location.pathname === "/painel";
   const onAnalisesRoute = location.pathname.startsWith("/analises");
-  const onContaRoute = location.pathname.startsWith("/conta");
 
   useEffect(() => {
     if (onPainelRoute) setIndicadoresOpen(true);
@@ -207,46 +208,67 @@ export function AppShell({
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between gap-4 p-4">
-      <div className="flex flex-col items-center gap-2.5 border-b border-border pb-4 text-center">
-        <button
-          type="button"
-          onClick={handleAvatarClick}
-          title="Ir para Minha conta"
-          aria-label="Ir para Minha conta"
-          className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer transition-transform duration-200 hover:scale-105"
-        >
-          {avatarUrl ? (
-            <img
-              src={avatarUrl}
-              alt={fullName}
-              className="h-14 w-14 rounded-full border border-border object-cover shadow-md group-hover:border-primary"
-            />
-          ) : (
-            <div className="grid h-14 w-14 place-items-center rounded-full border border-brand-indigo/40 bg-accent text-base font-extrabold text-primary-soft shadow-md group-hover:border-primary">
-              {initials || "KL"}
-            </div>
-          )}
-        </button>
+      <div>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+            Navegação
+          </span>
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            aria-label={sidebarCollapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
+            title={sidebarCollapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
+            className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border/80 bg-background/80 text-foreground hover:bg-surface-hover cursor-pointer transition-colors"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-3.5 w-3.5 text-primary-soft" />
+            ) : (
+              <PanelLeftClose className="h-3.5 w-3.5 text-primary-soft" />
+            )}
+          </button>
+        </div>
 
-        <div className="min-w-0 w-full">
+        <div className="flex flex-col items-center gap-2.5 border-b border-border pb-4 text-center">
           <button
             type="button"
             onClick={handleAvatarClick}
-            className="truncate text-xs font-extrabold uppercase tracking-wide text-foreground hover:text-primary transition-colors cursor-pointer"
+            title="Ir para Minha conta"
+            aria-label="Ir para Minha conta"
+            className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer transition-transform duration-200 hover:scale-105"
           >
-            {fullName}
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={fullName}
+                className="h-14 w-14 rounded-full border border-border object-cover shadow-md group-hover:border-primary"
+              />
+            ) : (
+              <div className="grid h-14 w-14 place-items-center rounded-full border border-brand-indigo/40 bg-accent text-base font-extrabold text-primary-soft shadow-md group-hover:border-primary">
+                {initials || "KL"}
+              </div>
+            )}
           </button>
-          <div className="truncate text-[11px] text-muted-foreground">{email}</div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => void signOutEverywhere(queryClient)}
-          className="btn-ghost-glass mt-1 px-3 py-1.5 text-[11px]"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          <span>Sair</span>
-        </button>
+          <div className="min-w-0 w-full">
+            <button
+              type="button"
+              onClick={handleAvatarClick}
+              className="truncate text-xs font-extrabold uppercase tracking-wide text-foreground hover:text-primary transition-colors cursor-pointer"
+            >
+              {fullName}
+            </button>
+            <div className="truncate text-[11px] text-muted-foreground">{email}</div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void signOutEverywhere(queryClient)}
+            className="btn-ghost-glass mt-1 px-3 py-1.5 text-[11px]"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sair</span>
+          </button>
+        </div>
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto pr-0.5 text-xs">
@@ -381,20 +403,6 @@ export function AppShell({
             )}
           </div>
         )}
-
-        <Link
-          to="/conta"
-          onClick={() => setDrawerOpen(false)}
-          className={cn(
-            "mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2 font-bold transition-colors",
-            onContaRoute
-              ? "bg-primary/15 text-primary"
-              : "text-foreground hover:bg-secondary",
-          )}
-        >
-          <UserCog className="h-4 w-4 shrink-0 text-primary-soft" />
-          <span>Minha conta</span>
-        </Link>
       </nav>
 
       <div className="flex flex-col gap-2.5 border-t border-border pt-3">
@@ -437,9 +445,25 @@ export function AppShell({
 
   return (
     <div className="relative flex min-h-screen w-full">
-      <aside className="hidden w-[264px] shrink-0 border-r border-border bg-sidebar backdrop-blur-2xl lg:block">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
-      </aside>
+      {!sidebarCollapsed && (
+        <aside className="hidden w-[264px] shrink-0 border-r border-border bg-sidebar backdrop-blur-2xl lg:block">
+          <div className="sticky top-0 h-screen">{sidebarContent}</div>
+        </aside>
+      )}
+
+      {sidebarCollapsed && (
+        <div className="hidden lg:block fixed top-3 left-3 z-40">
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(false)}
+            aria-label="Expandir barra lateral"
+            title="Expandir barra lateral"
+            className="btn-ghost-glass p-2.5 shadow-lg"
+          >
+            <PanelLeftOpen className="h-4 w-4 text-primary-soft" />
+          </button>
+        </div>
+      )}
 
       <div className="lg:hidden fixed top-3 left-3 z-50">
         <button
@@ -476,7 +500,9 @@ export function AppShell({
         </div>
       )}
 
-      <div className="min-w-0 flex-1 p-3 md:p-5">{children}</div>
+      <div className={cn("min-w-0 flex-1 p-3 md:p-5", sidebarCollapsed && "lg:pl-14")}>
+        {children}
+      </div>
     </div>
   );
 }
