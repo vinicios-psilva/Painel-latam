@@ -222,273 +222,230 @@ export function AppShell({
         if (isCompact) setFlyoutGroup(null);
       }}
     >
-      {/* Topo com marca/ícone */}
-      <div className="flex flex-col gap-3">
-        <div
-          className={cn(
-            "flex items-center px-1.5 pt-0.5",
-            isCompact ? "justify-center" : "justify-between",
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setDrawerOpen(false);
-              void navigate({ to: "/painel", search: {} });
-            }}
-            className="flex items-center gap-2 text-left cursor-pointer"
-            title="Painel Qualidade LATAM"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-foreground text-background shadow-sm">
-              <Gauge className="h-4 w-4" />
-            </span>
-            {!isCompact && (
-              <div className="leading-tight">
-                <div className="text-xs font-extrabold tracking-tight text-foreground">
-                  konecta
-                </div>
-                <div className="text-[10px] text-muted-foreground">feel the pulse</div>
-              </div>
-            )}
-          </button>
-        </div>
-
-        {/* Seção MAIN */}
-        <div className="mt-1 flex flex-col gap-1 text-xs">
-          <div
-            className={cn(
-              "px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground",
-              isCompact && "text-center px-0",
-            )}
-          >
-            MAIN
-          </div>
-
-          {canViewPainel && (
-            <div className="relative">
-              <div
-                className={cn(
-                  "flex items-center rounded-xl transition-colors",
-                  onPainelRoute
-                    ? "bg-secondary/90 font-semibold text-foreground"
-                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                  isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
-                )}
-              >
-                {isCompact ? (
+      <div className="flex flex-col gap-1 pt-2 text-xs">
+        {canViewPainel && (
+          <div className="relative">
+            <div
+              className={cn(
+                "flex items-center rounded-xl transition-colors",
+                onPainelRoute
+                  ? "bg-secondary/90 font-semibold text-foreground"
+                  : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
+              )}
+            >
+              {isCompact ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFlyoutGroup((prev) => (prev === "indicadores" ? null : "indicadores"))
+                  }
+                  title="Indicadores"
+                  className="flex items-center justify-center cursor-pointer"
+                >
+                  <BarChart3 className="h-4 w-4 text-foreground" />
+                </button>
+              ) : (
+                <>
+                  <Link
+                    to="/painel"
+                    search={{}}
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex flex-1 items-center gap-2.5 min-w-0"
+                  >
+                    <BarChart3 className="h-4 w-4 shrink-0 text-foreground/80" />
+                    <span className="truncate">Indicadores</span>
+                  </Link>
                   <button
                     type="button"
-                    onClick={() =>
-                      setFlyoutGroup((prev) => (prev === "indicadores" ? null : "indicadores"))
-                    }
-                    title="Indicadores"
-                    className="flex items-center justify-center cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIndicadoresOpen((v) => !v);
+                    }}
+                    aria-expanded={indicadoresOpen}
+                    aria-label={indicadoresOpen ? "Recolher indicadores" : "Expandir indicadores"}
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
                   >
-                    <BarChart3 className="h-4 w-4 text-foreground" />
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform duration-200",
+                        indicadoresOpen && "rotate-180",
+                      )}
+                    />
                   </button>
-                ) : (
-                  <>
-                    <Link
-                      to="/painel"
-                      search={{}}
-                      onClick={() => setDrawerOpen(false)}
-                      className="flex flex-1 items-center gap-2.5 min-w-0"
-                    >
-                      <BarChart3 className="h-4 w-4 shrink-0 text-foreground/80" />
-                      <span className="truncate">Indicadores</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIndicadoresOpen((v) => !v);
-                      }}
-                      aria-expanded={indicadoresOpen}
-                      aria-label={indicadoresOpen ? "Recolher indicadores" : "Expandir indicadores"}
-                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                    >
-                      <ChevronDown
-                        className={cn(
-                          "h-3.5 w-3.5 transition-transform duration-200",
-                          indicadoresOpen && "rotate-180",
-                        )}
-                      />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {!isCompact && indicadoresOpen && (
-                <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
-                  {PAINEL_TABS.map((tab) => {
-                    const Icon = TAB_ICONS[tab];
-                    const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
-                    return (
-                      <button
-                        key={tab}
-                        type="button"
-                        onClick={() => handleTabClick(tab)}
-                        className={cn(
-                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
-                          isCurrent
-                            ? "bg-secondary font-semibold text-foreground"
-                            : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                        <span>
-                          {tab === "Transferencia"
-                            ? "Transferência"
-                            : tab === "Corte"
-                              ? "% Corte"
-                              : tab}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                </>
               )}
+            </div>
 
-              {isCompact && flyoutGroup === "indicadores" && (
-                <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Indicadores
-                  </div>
-                  {PAINEL_TABS.map((tab) => {
-                    const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
-                    return (
-                      <button
-                        key={tab}
-                        type="button"
-                        onClick={() => handleTabClick(tab)}
-                        className={cn(
-                          "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
-                          isCurrent
-                            ? "bg-secondary font-semibold text-foreground"
-                            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                        )}
-                      >
+            {!isCompact && indicadoresOpen && (
+              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
+                {PAINEL_TABS.map((tab) => {
+                  const Icon = TAB_ICONS[tab];
+                  const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => handleTabClick(tab)}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
+                        isCurrent
+                          ? "bg-secondary font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                      <span>
                         {tab === "Transferencia"
                           ? "Transferência"
                           : tab === "Corte"
                             ? "% Corte"
                             : tab}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-          {canViewAnalises && (
-            <div className="relative mt-0.5">
-              <div
-                className={cn(
-                  "flex items-center rounded-xl transition-colors",
-                  onAnalisesRoute
-                    ? "bg-secondary/90 font-semibold text-foreground"
-                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                  isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
-                )}
-              >
-                {isCompact ? (
+            {isCompact && flyoutGroup === "indicadores" && (
+              <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Indicadores
+                </div>
+                {PAINEL_TABS.map((tab) => {
+                  const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => handleTabClick(tab)}
+                      className={cn(
+                        "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
+                        isCurrent
+                          ? "bg-secondary font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                      )}
+                    >
+                      {tab === "Transferencia"
+                        ? "Transferência"
+                        : tab === "Corte"
+                          ? "% Corte"
+                          : tab}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {canViewAnalises && (
+          <div className="relative mt-0.5">
+            <div
+              className={cn(
+                "flex items-center rounded-xl transition-colors",
+                onAnalisesRoute
+                  ? "bg-secondary/90 font-semibold text-foreground"
+                  : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
+              )}
+            >
+              {isCompact ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFlyoutGroup((prev) => (prev === "analises" ? null : "analises"))
+                  }
+                  title="Análises"
+                  className="flex items-center justify-center cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-4 w-4 text-foreground" />
+                </button>
+              ) : (
+                <>
+                  <a
+                    href="/analises?view=incluir"
+                    onClick={handleAnalisesRootClick}
+                    className="flex flex-1 items-center gap-2.5 min-w-0 cursor-pointer"
+                  >
+                    <FileSpreadsheet className="h-4 w-4 shrink-0 text-foreground/80" />
+                    <span className="truncate">Análises</span>
+                  </a>
                   <button
                     type="button"
-                    onClick={() =>
-                      setFlyoutGroup((prev) => (prev === "analises" ? null : "analises"))
-                    }
-                    title="Análises"
-                    className="flex items-center justify-center cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setAnalisesOpen((v) => !v);
+                    }}
+                    aria-expanded={analisesOpen}
+                    aria-label={analisesOpen ? "Recolher análises" : "Expandir análises"}
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
                   >
-                    <FileSpreadsheet className="h-4 w-4 text-foreground" />
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform duration-200",
+                        analisesOpen && "rotate-180",
+                      )}
+                    />
                   </button>
-                ) : (
-                  <>
-                    <a
-                      href="/analises?view=incluir"
-                      onClick={handleAnalisesRootClick}
-                      className="flex flex-1 items-center gap-2.5 min-w-0 cursor-pointer"
-                    >
-                      <FileSpreadsheet className="h-4 w-4 shrink-0 text-foreground/80" />
-                      <span className="truncate">Análises</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setAnalisesOpen((v) => !v);
-                      }}
-                      aria-expanded={analisesOpen}
-                      aria-label={analisesOpen ? "Recolher análises" : "Expandir análises"}
-                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                    >
-                      <ChevronDown
-                        className={cn(
-                          "h-3.5 w-3.5 transition-transform duration-200",
-                          analisesOpen && "rotate-180",
-                        )}
-                      />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {!isCompact && analisesOpen && (
-                <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
-                  {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
-                    const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleAnalisesViewClick(item.id)}
-                        className={cn(
-                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
-                          isCurrent
-                            ? "bg-secondary font-semibold text-foreground"
-                            : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
-                        )}
-                      >
-                        <Percent className="h-3 w-3 shrink-0 opacity-75" />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {isCompact && flyoutGroup === "analises" && (
-                <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Análises
-                  </div>
-                  {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
-                    const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleAnalisesViewClick(item.id)}
-                        className={cn(
-                          "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
-                          isCurrent
-                            ? "bg-secondary font-semibold text-foreground"
-                            : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                        )}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                </>
               )}
             </div>
-          )}
-        </div>
+
+            {!isCompact && analisesOpen && (
+              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
+                {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
+                  const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleAnalisesViewClick(item.id)}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
+                        isCurrent
+                          ? "bg-secondary font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
+                      )}
+                    >
+                      <Percent className="h-3 w-3 shrink-0 opacity-75" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {isCompact && flyoutGroup === "analises" && (
+              <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Análises
+                </div>
+                {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
+                  const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleAnalisesViewClick(item.id)}
+                      className={cn(
+                        "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
+                        isCurrent
+                          ? "bg-secondary font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Rodapé: tema + card do usuário (abre Minha conta) */}
       <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3">
         <button
           type="button"
@@ -575,7 +532,6 @@ export function AppShell({
 
   return (
     <div className="relative flex min-h-screen w-full">
-      {/* Sidebar Desktop com botão flutuante de recolher/expandir na borda */}
       <aside
         className={cn(
           "relative hidden shrink-0 border-r border-border bg-sidebar/95 backdrop-blur-2xl transition-all duration-200 lg:block",
@@ -602,7 +558,6 @@ export function AppShell({
         <div className="sticky top-0 h-screen">{sidebarContent(collapsed)}</div>
       </aside>
 
-      {/* Botão Mobile */}
       <div className="lg:hidden fixed top-3 left-3 z-50">
         <button
           type="button"
@@ -614,7 +569,6 @@ export function AppShell({
         </button>
       </div>
 
-      {/* Drawer Mobile */}
       {drawerOpen && (
         <div
           className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm lg:hidden"
