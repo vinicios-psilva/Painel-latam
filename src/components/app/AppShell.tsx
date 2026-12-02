@@ -163,6 +163,11 @@ export function AppShell({
     setTheme(next);
   }
 
+  function handleAvatarClick() {
+    setDrawerOpen(false);
+    void navigate({ to: "/conta" });
+  }
+
   function handleTabClick(tab: PainelTab) {
     setDrawerOpen(false);
     if (onPainelRoute) {
@@ -203,23 +208,37 @@ export function AppShell({
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between gap-4 p-4">
       <div className="flex flex-col items-center gap-2.5 border-b border-border pb-4 text-center">
-        {avatarUrl ? (
-          <img
-            src={avatarUrl}
-            alt={fullName}
-            className="h-14 w-14 rounded-full border border-border object-cover shadow-md"
-          />
-        ) : (
-          <div className="grid h-14 w-14 place-items-center rounded-full border border-brand-indigo/40 bg-accent text-base font-extrabold text-primary-soft shadow-md">
-            {initials || "KL"}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleAvatarClick}
+          title="Ir para Minha conta"
+          aria-label="Ir para Minha conta"
+          className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer transition-transform duration-200 hover:scale-105"
+        >
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={fullName}
+              className="h-14 w-14 rounded-full border border-border object-cover shadow-md group-hover:border-primary"
+            />
+          ) : (
+            <div className="grid h-14 w-14 place-items-center rounded-full border border-brand-indigo/40 bg-accent text-base font-extrabold text-primary-soft shadow-md group-hover:border-primary">
+              {initials || "KL"}
+            </div>
+          )}
+        </button>
+
         <div className="min-w-0 w-full">
-          <div className="truncate text-xs font-extrabold uppercase tracking-wide text-foreground">
+          <button
+            type="button"
+            onClick={handleAvatarClick}
+            className="truncate text-xs font-extrabold uppercase tracking-wide text-foreground hover:text-primary transition-colors cursor-pointer"
+          >
             {fullName}
-          </div>
+          </button>
           <div className="truncate text-[11px] text-muted-foreground">{email}</div>
         </div>
+
         <button
           type="button"
           onClick={() => void signOutEverywhere(queryClient)}
@@ -237,24 +256,29 @@ export function AppShell({
 
         {canViewPainel && (
           <div>
-            <div className="flex items-center justify-between rounded-xl px-2 py-1.5 font-bold text-foreground hover:bg-secondary">
+            <div className="flex items-center justify-between gap-1 rounded-xl px-2 py-1.5 font-bold text-foreground hover:bg-secondary">
               <Link
                 to="/painel"
                 search={{}}
                 onClick={() => setDrawerOpen(false)}
                 className={cn(
-                  "flex flex-1 items-center gap-2.5 py-0.5",
+                  "flex flex-1 items-center gap-2.5 py-0.5 min-w-0",
                   onPainelRoute && "text-primary",
                 )}
               >
                 <BarChart3 className="h-4 w-4 shrink-0 text-primary-soft" />
-                <span>Indicadores</span>
+                <span className="truncate">Indicadores</span>
               </Link>
               <button
                 type="button"
-                onClick={() => setIndicadoresOpen((v) => !v)}
-                aria-label="Expandir ou recolher indicadores"
-                className="rounded-lg p-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIndicadoresOpen((v) => !v);
+                }}
+                aria-expanded={indicadoresOpen}
+                aria-label={indicadoresOpen ? "Recolher indicadores" : "Expandir indicadores"}
+                title={indicadoresOpen ? "Recolher" : "Expandir"}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background/80 text-foreground hover:bg-surface-hover cursor-pointer transition-colors"
               >
                 <ChevronDown
                   className={cn(
@@ -300,23 +324,28 @@ export function AppShell({
 
         {canViewAnalises && (
           <div className="mt-1">
-            <div className="flex items-center justify-between rounded-xl px-2 py-1.5 font-bold text-foreground hover:bg-secondary">
+            <div className="flex items-center justify-between gap-1 rounded-xl px-2 py-1.5 font-bold text-foreground hover:bg-secondary">
               <a
                 href="/analises?view=incluir"
                 onClick={handleAnalisesRootClick}
                 className={cn(
-                  "flex flex-1 items-center gap-2.5 py-0.5 cursor-pointer",
+                  "flex flex-1 items-center gap-2.5 py-0.5 min-w-0 cursor-pointer",
                   onAnalisesRoute && "text-primary",
                 )}
               >
                 <FileSpreadsheet className="h-4 w-4 shrink-0 text-primary-soft" />
-                <span>Análises</span>
+                <span className="truncate">Análises</span>
               </a>
               <button
                 type="button"
-                onClick={() => setAnalisesOpen((v) => !v)}
-                aria-label="Expandir ou recolher análises"
-                className="rounded-lg p-1 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAnalisesOpen((v) => !v);
+                }}
+                aria-expanded={analisesOpen}
+                aria-label={analisesOpen ? "Recolher análises" : "Expandir análises"}
+                title={analisesOpen ? "Recolher" : "Expandir"}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-background/80 text-foreground hover:bg-surface-hover cursor-pointer transition-colors"
               >
                 <ChevronDown
                   className={cn(
