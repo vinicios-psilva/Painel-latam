@@ -1,553 +1,131 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
-  Activity,
-  BarChart3,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  FileSpreadsheet,
-  GitCompareArrows,
-  Gauge,
-  LogOut,
-  Menu,
-  Percent,
-  PhoneForwarded,
-  PhoneMissed,
-  UserCheck,
-  X,
-} from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+  HeadContent,
+  Outlet,
+  Scripts,
+  createRootRouteWithContext,
+  useRouter,
+} from "@tanstack/react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "sonner";
 
-import { selectPainelTab } from "@/components/painel/PainelDashboard";
-import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
-import { signOutEverywhere } from "@/lib/sign-out";
-import {
-  ANALISES_VIEWS,
-  type AnalisesView,
-  type AnalisesViewOption,
-} from "@/lib/analises-views";
-import { PAINEL_TABS, type PainelTab } from "@/lib/painel-tabs";
-import { isAllowedEmail, type AppRole } from "@/lib/access";
-import {
-  createDefaultPermissions,
-  isPageAllowed,
-  loadUserPermissions,
-  type UserAccessPermissions,
-} from "@/lib/user-access";
-import { cn } from "@/lib/utils";
+import heroWingImg from "@/assets/hero-wing-twilight.jpg";
+import { supabase } from "@/integrations/supabase/client";
+import type { AuthSessionState } from "@/lib/auth-session";
+import appCss from "../styles.css?url";
 
-const TAB_ICONS: Record<PainelTab, typeof Gauge> = {
-  NPS: Gauge,
-  FCR: UserCheck,
-  Corte: PhoneMissed,
-  Rechamada: PhoneForwarded,
-  Transferencia: GitCompareArrows,
-  Shortcall: Activity,
-};
+export interface RouterAppContext {
+  queryClient: QueryClient;
+  auth: AuthSessionState;
+}
 
-type Props = {
-  email: string;
-  activeTab?: PainelTab | undefined;
-  onSelectTab?: ((tab: PainelTab) => void) | undefined;
-  activeAnalisesView?: AnalisesView | undefined;
-  onSelectAnalisesView?: ((view: AnalisesView) => void) | undefined;
-  children: ReactNode;
-};
+const THEME_INIT_SCRIPT = `(function(){try{var r=document.documentElement;r.classList.remove('light');r.classList.add('dark');r.setAttribute('data-theme','dark');localStorage.removeItem('latam_theme');localStorage.removeItem('latam-painel-theme');localStorage.removeItem('latam-panel-theme');}catch(e){}})();`;
 
-export function AppShell({
-  email,
-  activeTab,
-  onSelectTab,
-  activeAnalisesView,
-  onSelectAnalisesView,
-  children,
-}: Props) {
-  const { user, profile } = AuthenticatedRoute.useRouteContext();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const queryClient = useQueryClient();
+export const Route = createRootRouteWithContext<RouterAppContext>()({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "Qualidade LATAM — Painel de Indicadores" },
+    ],
+    links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&family=Sora:wght@600;700;800&display=swap",
+      },
+      {
+        rel: "stylesheet",
+        href: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css",
+        crossOrigin: "anonymous",
+        referrerPolicy: "no-referrer",
+      },
+      { rel: "stylesheet", href: appCss },
+    ],
+  }),
+  component: RootComponent,
+});
 
-  const [collapsed, setCollapsed] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [indicadoresOpen, setIndicadoresOpen] = useState(true);
-  const [analisesOpen, setAnalisesOpen] = useState(true);
-  const [flyoutGroup, setFlyoutGroup] = useState<"indicadores" | "analises" | null>(null);
-  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
-  const [permissions, setPermissions] = useState<UserAccessPermissions>(() =>
-    createDefaultPermissions(false),
-  );
-
-  const role: AppRole | null = profile?.role ?? null;
-  const isAdmin = role === "admin";
-  const canViewPainel = isAdmin || isPageAllowed(permissions, "painel");
-  const canViewAnalises = isAdmin || isPageAllowed(permissions, "analises");
-
-  const allowed = isAllowedEmail(email);
-  const fullName: string = String(profile?.full_name?.trim() || email.split("@")[0] || "Usuário");
-  const rawAvatar = user?.user_metadata?.["avatar_url"];
-  const avatarUrl = typeof rawAvatar === "string" ? rawAvatar.trim() : "";
-  const initials = fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part: string) => part[0]?.toUpperCase() ?? "")
-    .join("");
+function RootComponent() {
+  const { queryClient, auth } = Route.useRouteContext();
+  const router = useRouter();
+  const [activeUserId, setActiveUserId] = useState<string | null>(auth?.user?.id ?? null);
 
   useEffect(() => {
-    if (!user?.id) {
-      setPermissionsLoaded(true);
-      return;
-    }
-    let active = true;
-    void loadUserPermissions(user.id).then((loaded) => {
-      if (!active) return;
-      setPermissions(loaded);
-      setPermissionsLoaded(true);
+    let mounted = true;
+    let currentId = auth?.user?.id ?? null;
+
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        const sessionUserId = data.session?.user?.id ?? null;
+        if (sessionUserId !== currentId) {
+          currentId = sessionUserId;
+          setActiveUserId(sessionUserId);
+          void router.invalidate();
+        }
+      })
+      .catch(() => {
+        // Ignora erro de sessão inicial no ambiente
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      const nextUserId = session?.user?.id ?? null;
+
+      if (event === "SIGNED_OUT") {
+        currentId = null;
+        setActiveUserId(null);
+        queryClient.clear();
+        void router.invalidate();
+        return;
+      }
+
+      if (nextUserId !== currentId) {
+        currentId = nextUserId;
+        setActiveUserId(nextUserId);
+        void queryClient.invalidateQueries({ queryKey: ["auth-session"] });
+        void router.invalidate();
+      }
     });
 
-    const onPermUpdate = (ev: Event) => {
-      const detail = (
-        ev as CustomEvent<{ userId?: string; permissions?: UserAccessPermissions }>
-      ).detail;
-      if (detail?.userId === user.id && detail.permissions) {
-        setPermissions(detail.permissions);
-        setPermissionsLoaded(true);
-      }
-    };
-    window.addEventListener("latam:permissions-updated", onPermUpdate);
     return () => {
-      active = false;
-      window.removeEventListener("latam:permissions-updated", onPermUpdate);
+      mounted = false;
+      subscription.unsubscribe();
     };
-  }, [user?.id]);
+  }, [auth?.user?.id, queryClient, router]);
 
-  useEffect(() => {
-    if (!permissionsLoaded || isAdmin) return;
-    const pathname = location.pathname;
-    if (pathname.startsWith("/painel") && !canViewPainel) {
-      void navigate({ to: "/conta" });
-    } else if (pathname.startsWith("/analises") && !canViewAnalises) {
-      void navigate({ to: "/conta" });
-    }
-  }, [permissionsLoaded, isAdmin, canViewPainel, canViewAnalises, location.pathname, navigate]);
-
-  const onPainelRoute = location.pathname === "/painel";
-  const onAnalisesRoute = location.pathname.startsWith("/analises");
-
-  useEffect(() => {
-    if (onPainelRoute) setIndicadoresOpen(true);
-    if (onAnalisesRoute) setAnalisesOpen(true);
-    setFlyoutGroup(null);
-  }, [onPainelRoute, onAnalisesRoute, location.pathname]);
-
-  function handleAvatarClick() {
-    setDrawerOpen(false);
-    setFlyoutGroup(null);
-    void navigate({ to: "/conta" });
-  }
-
-  function handleTabClick(tab: PainelTab) {
-    setDrawerOpen(false);
-    setFlyoutGroup(null);
-    if (onPainelRoute) {
-      if (onSelectTab) {
-        onSelectTab(tab);
-      } else {
-        selectPainelTab(tab);
-      }
-      return;
-    }
-    void navigate({
-      to: "/painel",
-      search: tab === "NPS" ? {} : { tab },
-    });
-  }
-
-  function navigateToAnalisesView(view: AnalisesView) {
-    setDrawerOpen(false);
-    setFlyoutGroup(null);
-    if (onAnalisesRoute && onSelectAnalisesView) {
-      onSelectAnalisesView(view);
-    }
-    void navigate({
-      to: "/analises",
-      search: { view },
-    });
-  }
-
-  function handleAnalisesRootClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    e.preventDefault();
-    if (collapsed) {
-      setFlyoutGroup((prev) => (prev === "analises" ? null : "analises"));
-      return;
-    }
-    const targetView: AnalisesView = activeAnalisesView ?? "incluir";
-    navigateToAnalisesView(targetView);
-  }
-
-  function handleAnalisesViewClick(view: AnalisesView) {
-    navigateToAnalisesView(view);
-  }
-
-  const sidebarContent = (isCompact: boolean) => (
-    <div
-      className="relative flex h-full flex-col justify-between gap-4 px-3 py-4"
-      onMouseLeave={() => {
-        if (isCompact) setFlyoutGroup(null);
-      }}
-    >
-      <div className="flex flex-col gap-1 pt-2 text-xs">
-        {canViewPainel && (
-          <div className="relative">
-            <div
-              className={cn(
-                "flex items-center rounded-xl transition-colors",
-                onPainelRoute
-                  ? "bg-secondary font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
-              )}
-            >
-              {isCompact ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFlyoutGroup((prev) => (prev === "indicadores" ? null : "indicadores"))
-                  }
-                  title="Indicadores"
-                  className="flex items-center justify-center cursor-pointer"
-                >
-                  <BarChart3 className="h-4 w-4 text-foreground" />
-                </button>
-              ) : (
-                <>
-                  <Link
-                    to="/painel"
-                    search={{}}
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex flex-1 items-center gap-2.5 min-w-0"
-                  >
-                    <BarChart3 className="h-4 w-4 shrink-0 text-foreground/80" />
-                    <span className="truncate">Indicadores</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIndicadoresOpen((v) => !v);
-                    }}
-                    aria-expanded={indicadoresOpen}
-                    aria-label={indicadoresOpen ? "Recolher indicadores" : "Expandir indicadores"}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "h-3.5 w-3.5 transition-transform duration-200",
-                        indicadoresOpen && "rotate-180",
-                      )}
-                    />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {!isCompact && indicadoresOpen && (
-              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
-                {PAINEL_TABS.map((tab) => {
-                  const Icon = TAB_ICONS[tab];
-                  const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
-                  return (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => handleTabClick(tab)}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                      <span>
-                        {tab === "Transferencia"
-                          ? "Transferência"
-                          : tab === "Corte"
-                            ? "% Corte"
-                            : tab}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {isCompact && flyoutGroup === "indicadores" && (
-              <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Indicadores
-                </div>
-                {PAINEL_TABS.map((tab) => {
-                  const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
-                  return (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => handleTabClick(tab)}
-                      className={cn(
-                        "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      {tab === "Transferencia"
-                        ? "Transferência"
-                        : tab === "Corte"
-                          ? "% Corte"
-                          : tab}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {canViewAnalises && (
-          <div className="relative mt-0.5">
-            <div
-              className={cn(
-                "flex items-center rounded-xl transition-colors",
-                onAnalisesRoute
-                  ? "bg-secondary font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
-              )}
-            >
-              {isCompact ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFlyoutGroup((prev) => (prev === "analises" ? null : "analises"))
-                  }
-                  title="Análises"
-                  className="flex items-center justify-center cursor-pointer"
-                >
-                  <FileSpreadsheet className="h-4 w-4 text-foreground" />
-                </button>
-              ) : (
-                <>
-                  <a
-                    href="/analises?view=incluir"
-                    onClick={handleAnalisesRootClick}
-                    className="flex flex-1 items-center gap-2.5 min-w-0 cursor-pointer"
-                  >
-                    <FileSpreadsheet className="h-4 w-4 shrink-0 text-foreground/80" />
-                    <span className="truncate">Análises</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setAnalisesOpen((v) => !v);
-                    }}
-                    aria-expanded={analisesOpen}
-                    aria-label={analisesOpen ? "Recolher análises" : "Expandir análises"}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "h-3.5 w-3.5 transition-transform duration-200",
-                        analisesOpen && "rotate-180",
-                      )}
-                    />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {!isCompact && analisesOpen && (
-              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
-                {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
-                  const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleAnalisesViewClick(item.id)}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      <Percent className="h-3 w-3 shrink-0 opacity-75" />
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {isCompact && flyoutGroup === "analises" && (
-              <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Análises
-                </div>
-                {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
-                  const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleAnalisesViewClick(item.id)}
-                      className={cn(
-                        "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3">
-        {!allowed && !isCompact && (
-          <div className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[10px] font-semibold text-primary-soft">
-            Acesso restrito a @konecta.com
-          </div>
-        )}
-
-        <div
-          className={cn(
-            "flex items-center rounded-2xl border border-border/80 bg-secondary transition-colors hover:bg-surface-hover",
-            isCompact ? "justify-center p-1.5" : "justify-between gap-2 p-2",
-          )}
-        >
-          <button
-            type="button"
-            onClick={handleAvatarClick}
-            title={`${fullName} · Abrir Minha conta`}
-            className={cn(
-              "flex items-center text-left min-w-0 cursor-pointer",
-              isCompact ? "justify-center" : "flex-1 gap-2.5",
-            )}
-          >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={fullName}
-                className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
-              />
-            ) : (
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-accent text-xs font-extrabold text-foreground">
-                {initials || "KL"}
-              </div>
-            )}
-
-            {!isCompact && (
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-xs font-bold text-foreground">{fullName}</div>
-                <div className="truncate text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {role ?? "usuário"}
-                </div>
-              </div>
-            )}
-          </button>
-
-          {!isCompact && (
-            <button
-              type="button"
-              onClick={() => void signOutEverywhere(queryClient)}
-              title="Sair"
-              aria-label="Sair"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  void activeUserId;
 
   return (
-    <div className="relative flex min-h-screen w-full">
-      <aside
-        style={{ background: "var(--sidebar)" }}
-        className={cn(
-          "relative hidden shrink-0 border-r border-border transition-all duration-200 lg:block",
-          collapsed ? "w-[72px]" : "w-[252px]",
-        )}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setFlyoutGroup(null);
-            setCollapsed((v) => !v);
-          }}
-          aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
-          title={collapsed ? "Expandir" : "Recolher"}
-          style={{ background: "var(--popover)" }}
-          className="absolute -right-3 top-6 z-30 flex h-6 w-6 items-center justify-center rounded-full border border-border text-muted-foreground shadow-md hover:text-foreground cursor-pointer transition-colors"
-        >
-          {collapsed ? (
-            <ChevronRight className="h-3.5 w-3.5" />
-          ) : (
-            <ChevronLeft className="h-3.5 w-3.5" />
-          )}
-        </button>
+    <QueryClientProvider client={queryClient}>
+      <RootDocument>
+        <Outlet />
+      </RootDocument>
+    </QueryClientProvider>
+  );
+}
 
-        <div className="sticky top-0 h-screen">{sidebarContent(collapsed)}</div>
-      </aside>
-
-      <div className="lg:hidden fixed top-3 left-3 z-50">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Abrir menu de navegação"
-          className="btn-ghost-glass p-2.5"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
-      </div>
-
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex bg-black/60 lg:hidden"
-          onClick={() => setDrawerOpen(false)}
-        >
-          <aside
-            style={{ background: "var(--popover)" }}
-            className="h-full w-[264px] border-r border-border shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-end border-b border-border px-3 py-2">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Fechar menu"
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="h-[calc(100%-45px)]">{sidebarContent(false)}</div>
-          </aside>
+function RootDocument({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="pt-BR" className="dark" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <HeadContent />
+      </head>
+      <body className="min-h-screen bg-transparent text-foreground antialiased selection:bg-primary/25 selection:text-foreground">
+        <div className="app-wallpaper" aria-hidden="true">
+          <img src={heroWingImg} alt="" className="app-wallpaper-img" />
+          <div className="app-wallpaper-tint" />
         </div>
-      )}
-
-      <div className="min-w-0 flex-1 p-3 md:p-5">{children}</div>
-    </div>
+        <div className="relative z-10 min-h-screen">{children}</div>
+        <Toaster richColors position="top-right" />
+        <Scripts />
+      </body>
+    </html>
   );
 }
