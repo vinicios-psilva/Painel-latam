@@ -363,14 +363,14 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
           <div
             ref={reportRef}
             className={cn(
-              "relative min-h-[500px] min-w-[620px] overflow-hidden rounded-xl bg-white py-6 pr-8 pl-[110px] text-[#182330] shadow-md",
+              "relative min-h-125 min-w-155 overflow-hidden rounded-xl bg-white py-6 pr-8 pl-27.5 text-[#182330] shadow-md",
               isRed ? "border border-[#bd7777]" : "border border-[#888888]",
             )}
             style={{ fontFamily: "Arial, sans-serif" }}
           >
             <div
               className={cn(
-                "absolute inset-y-0 left-0 z-0 w-[82px] rounded-r-[100px]",
+                "absolute inset-y-0 left-0 z-0 w-20.5 rounded-r-[100px]",
                 isRed ? "bg-[#990000]" : "bg-[#426c9e]",
               )}
             />

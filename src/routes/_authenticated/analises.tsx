@@ -1304,14 +1304,14 @@ function AnalisesPage() {
               <h2 className="text-sm font-bold text-foreground">
                 Base de Detratores — BASE NPS ({detratoresFiltrados.length})
               </h2>
-              <div className="relative min-w-[250px]">
+              <div className="relative min-w-62.5">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar ID, operador, BP, motivo..."
-                  className="field-input !pl-8"
+                  className="field-input pl-8!"
                 />
               </div>
             </div>

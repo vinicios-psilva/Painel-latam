@@ -201,7 +201,7 @@ function AuthPage() {
                   }))
                 }
                 className={cn(
-                  "h-full w-full object-cover object-center transition-transform duration-[7000ms] ease-linear",
+                  "h-full w-full object-cover object-center transition-transform duration-7000 ease-linear",
                   isCurrent ? "scale-105" : "scale-100",
                 )}
               />
@@ -236,7 +236,7 @@ function AuthPage() {
       </header>
 
       <main className="relative z-10 my-auto flex w-full flex-1 items-center justify-center py-6">
-        <div className="animate-cascade-2 w-full max-w-[430px] rounded-3xl bg-slate-950/32 p-8 text-center shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-10">
+        <div className="animate-cascade-2 w-full max-w-107.5 rounded-3xl bg-slate-950/32 p-8 text-center shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-10">
           <h1 className="animate-cascade-2 font-display text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,0.75)]">
             Login
           </h1>
@@ -278,7 +278,7 @@ function AuthPage() {
 
 function GoogleGlyph() {
   return (
-    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"

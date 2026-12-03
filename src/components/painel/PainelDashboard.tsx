@@ -426,7 +426,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
       {status === "loading" && <PainelSkeletonScreen />}
       {status === "error" && (
         <div
-          className="glass-strong fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 text-xs font-bold uppercase tracking-[0.1em] text-muted-foreground"
+          className="glass-strong fixed inset-0 z-70 flex flex-col items-center justify-center gap-4 text-xs font-bold uppercase tracking-widest text-muted-foreground"
           role="status"
           aria-live="polite"
         >

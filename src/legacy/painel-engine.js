@@ -18,6 +18,8 @@ let lockedChartWeek = null;
 let pinnedWeekForDailyView = null;
 let periodKeyMode = 'm';
 let isInsightsOpen = false;
+let isAnaliseOpen = false;
+let analiseColumnsChartInstance = null;
 let openFilterKey = null;
 let selectedQuartisTabela = ['Q1', 'Q2', 'Q3', 'Q4'];
 
@@ -1758,9 +1760,31 @@ function renderTable() {
         ` : '';
     }
 
+    const analiseColunasSection = `
+        ${activeTab === 'NPS' ? `
+        <div id="analise-colunas-container" class="${isAnaliseOpen ? '' : 'hidden'} p-3 rounded-xl border border-border/70 bg-surface-deep/55 flex flex-col gap-3 relative z-10">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-chart-column text-primary-soft text-xs"></i>
+                    <h4 id="analise-colunas-title" class="text-xs font-extrabold text-foreground tracking-wide">
+                        Comparativo NPS por Recorte
+                    </h4>
+                </div>
+                <button type="button" onclick="toggleAnaliseAccordion()" class="text-[10px] font-bold text-muted-foreground hover:text-foreground cursor-pointer">
+                    Fechar
+                </button>
+            </div>
+            <div class="relative h-64 w-full">
+                <canvas id="analiseColumnsCanvas"></canvas>
+            </div>
+        </div>
+        ` : ''}
+    `;
+
     mainArea.innerHTML = `
         <div class="flex flex-col gap-5 overflow-hidden relative z-10">
             ${weeklyChartSection}
+            ${analiseColunasSection}
 
             <div class="overflow-x-auto w-full rounded-xl bg-background/60 relative z-10">
                 <table class="w-full text-left text-sm whitespace-nowrap min-w-full">
@@ -1943,6 +1967,9 @@ function renderTable() {
         }
 
         setTimeout(renderWeeklyChart, 50);
+        if (isAnaliseOpen) {
+            setTimeout(renderAnaliseColunasChart, 70);
+        }
 
     } else if (activeTab === 'FCR') {
         const filtered = filterList(fcrData);

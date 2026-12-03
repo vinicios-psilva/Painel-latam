@@ -487,7 +487,7 @@ export function AppShell({
         style={{ background: "var(--sidebar)" }}
         className={cn(
           "relative hidden shrink-0 border-r border-border transition-all duration-200 lg:block",
-          collapsed ? "w-[72px]" : "w-[252px]",
+          collapsed ? "w-18" : "w-63",
         )}
       >
         <button
@@ -529,7 +529,7 @@ export function AppShell({
         >
           <aside
             style={{ background: "var(--popover)" }}
-            className="h-full w-[264px] border-r border-border shadow-2xl"
+            className="h-full w-66 border-r border-border shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-end border-b border-border px-3 py-2">
@@ -551,3 +551,4 @@ export function AppShell({
     </div>
   );
 }
+export type {AnalisesView} from "@/lib/analises-views"
