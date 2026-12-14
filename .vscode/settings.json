@@ -8,5 +8,8 @@
     "*.css": "tailwindcss"
   },
   "python-envs.defaultEnvManager": "ms-python.python:system",
-  "python.terminal.useEnvFile": true
+  "python.terminal.useEnvFile": true,
+  "terminal.integrated.env.windows": {
+    "PATH": "C:\\nodejs;${env:PATH}"
+  }
 }
