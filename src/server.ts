@@ -1,38 +1,67 @@
 import "./lib/error-capture";
 
+import handler from "@tanstack/react-start/server-entry";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
-type ServerEntry = {
-  fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
-};
+function applySecurityHeaders(headers: Headers, pathname: string): void {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  );
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
 
-let serverEntryPromise: Promise<ServerEntry> | undefined;
+  const isPrivateRoute =
+    pathname.startsWith("/painel") ||
+    pathname.startsWith("/analises") ||
+    pathname.startsWith("/conta");
 
-async function getServerEntry(): Promise<ServerEntry> {
-  if (!serverEntryPromise) {
-    serverEntryPromise = import("@tanstack/react-start/server-entry").then(
-      (m) => (m.default ?? m) as ServerEntry,
-    );
+  if (isPrivateRoute) {
+    headers.set("X-Robots-Tag", "noindex, nofollow, noai, noimageai");
   }
-  return serverEntryPromise;
 }
 
-// h3 swallows in-handler throws into a normal 500 Response with body
-// {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
-  if (response.status < 500) return response;
+function withSecurityHeaders(response: Response, requestUrl: string): Response {
+  const nextHeaders = new Headers(response.headers);
+  let pathname = "/";
+  try {
+    pathname = new URL(requestUrl).pathname;
+  } catch {
+    pathname = "/";
+  }
+  applySecurityHeaders(nextHeaders, pathname);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: nextHeaders,
+  });
+}
+
+async function normalizeCatastrophicSsrResponse(
+  response: Response,
+  requestUrl: string,
+): Promise<Response> {
+  if (response.status < 500) return withSecurityHeaders(response, requestUrl);
   const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("application/json")) return response;
+  if (!contentType.includes("application/json")) {
+    return withSecurityHeaders(response, requestUrl);
+  }
 
   const body = await response.clone().text();
-  if (!isH3SwallowedErrorBody(body)) return response;
+  if (!isH3SwallowedErrorBody(body)) {
+    return withSecurityHeaders(response, requestUrl);
+  }
 
   console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
-  return new Response(renderErrorPage(), {
-    status: 500,
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  return withSecurityHeaders(
+    new Response(renderErrorPage(), {
+      status: 500,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    }),
+    requestUrl,
+  );
 }
 
 function isH3SwallowedErrorBody(body: string): boolean {
@@ -44,21 +73,20 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-// Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
-// CompressionStream) or set content-encoding here or in a server route: the body gets encoded
-// twice and renders garbled.
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async fetch(request: Request) {
     try {
-      const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const response = await handler.fetch(request);
+      return await normalizeCatastrophicSsrResponse(response, request.url);
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return withSecurityHeaders(
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+        request.url,
+      );
     }
   },
 };

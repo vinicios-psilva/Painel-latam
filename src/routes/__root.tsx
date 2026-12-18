@@ -4,6 +4,7 @@ import {
   Outlet,
   Scripts,
   createRootRouteWithContext,
+  Link,
   useRouter,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -21,7 +22,32 @@ export interface RouterAppContext {
 
 const THEME_INIT_SCRIPT = `(function(){try{var r=document.documentElement;r.classList.remove('light');r.classList.add('dark');r.setAttribute('data-theme','dark');localStorage.removeItem('latam_theme');localStorage.removeItem('latam-painel-theme');localStorage.removeItem('latam-panel-theme');}catch(e){}})();`;
 
+function RootNotFoundComponent() {
+  return (
+    <div className="flex min-h-[70vh] items-center justify-center px-4">
+      <div className="glass-panel max-w-md rounded-3xl p-8 text-center">
+        <span className="eyebrow">Qualidade LATAM</span>
+        <h1 className="mt-2 text-2xl font-extrabold text-foreground">
+          Página não encontrada
+        </h1>
+        <p className="mt-2 text-xs text-muted-foreground">
+          O endereço acessado não existe ou foi movido.
+        </p>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <Link to="/painel" search={{}} className="btn-brand px-4 py-2 text-xs">
+            Ir para o painel
+          </Link>
+          <Link to="/auth" search={{}} className="btn-ghost-glass px-4 py-2 text-xs">
+            Login
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export const Route = createRootRouteWithContext<RouterAppContext>()({
+  notFoundComponent: RootNotFoundComponent,
   head: () => ({
     meta: [
       { charSet: "utf-8" },

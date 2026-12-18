@@ -583,6 +583,110 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["tratativas"]["Insert"]>
         Relationships: []
       }
+      qualitativa_detratores_lea: {
+        Row: {
+          row_key: string
+          row_hash: string
+          origem_aba: string
+          id_pesquisa: string | null
+          id_chamada: string | null
+          data_contato: string | null
+          canal: string | null
+          celula: string | null
+          canal_contato: string | null
+          operador: string | null
+          bp: string | null
+          supervisor: string | null
+          turno: string | null
+          senioridade: string | null
+          site: string | null
+          nota_nps: string | null
+          classe: string | null
+          motivo_contato_assunto: string | null
+          detalhe_motivo: string | null
+          cliente_resolvido: string | null
+          cliente_insatisfacao_marcada: string | null
+          cliente_qtd_ligacoes: string | null
+          lea_fcr: string | null
+          lea_x_cliente: string | null
+          lea_motivo_nao_fcr: string | null
+          lea_grupo_motivo: string | null
+          lea_nota: string | null
+          cliente_comentario_nps: string | null
+          cliente_comentario_adicional: string | null
+          lea_motivo_contato: string | null
+          lea_resolucao: string | null
+          lea_acao_operador: string | null
+          lea_comportamento_incomum: string | null
+          causa_principal_fcr: string | null
+          causa_secundaria_fcr: string | null
+          causa_principal_nps: string | null
+          causa_secundaria_nps: string | null
+          motivo_contato_avaliado: string | null
+          agente_considerou_bot: string | null
+          controlavel_konecta: string | null
+          lea_avaliou_certo: string | null
+          acao_melhoria: string | null
+          responsavel_acao: string | null
+          agente_fomentou_nps: string | null
+          observacao_analista: string | null
+          analista: string | null
+          data_analise: string | null
+          updated_at: string
+        }
+        Insert: {
+          row_key: string
+          row_hash: string
+          origem_aba?: string
+          id_pesquisa?: string | null
+          id_chamada?: string | null
+          data_contato?: string | null
+          canal?: string | null
+          celula?: string | null
+          canal_contato?: string | null
+          operador?: string | null
+          bp?: string | null
+          supervisor?: string | null
+          turno?: string | null
+          senioridade?: string | null
+          site?: string | null
+          nota_nps?: string | null
+          classe?: string | null
+          motivo_contato_assunto?: string | null
+          detalhe_motivo?: string | null
+          cliente_resolvido?: string | null
+          cliente_insatisfacao_marcada?: string | null
+          cliente_qtd_ligacoes?: string | null
+          lea_fcr?: string | null
+          lea_x_cliente?: string | null
+          lea_motivo_nao_fcr?: string | null
+          lea_grupo_motivo?: string | null
+          lea_nota?: string | null
+          cliente_comentario_nps?: string | null
+          cliente_comentario_adicional?: string | null
+          lea_motivo_contato?: string | null
+          lea_resolucao?: string | null
+          lea_acao_operador?: string | null
+          lea_comportamento_incomum?: string | null
+          causa_principal_fcr?: string | null
+          causa_secundaria_fcr?: string | null
+          causa_principal_nps?: string | null
+          causa_secundaria_nps?: string | null
+          motivo_contato_avaliado?: string | null
+          agente_considerou_bot?: string | null
+          controlavel_konecta?: string | null
+          lea_avaliou_certo?: string | null
+          acao_melhoria?: string | null
+          responsavel_acao?: string | null
+          agente_fomentou_nps?: string | null
+          observacao_analista?: string | null
+          analista?: string | null
+          data_analise?: string | null
+          updated_at?: string
+        }
+        Update: Partial<Database["public"]["Tables"]["qualitativa_detratores_lea"]["Insert"]>
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

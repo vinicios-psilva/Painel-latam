@@ -5,6 +5,7 @@ import { Lock, ShieldAlert } from "lucide-react";
 import shellHtml from "@/legacy/painel-shell.html?raw";
 import engineCode from "@/legacy/painel-engine.js?raw";
 import { PainelSkeletonScreen } from "@/components/ui/skeleton";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
   loadPainelData,
   syncPainelDataIncremental,
@@ -14,10 +15,7 @@ import { isPainelTab, type PainelTab } from "@/lib/painel-tabs";
 import { canUseFilters, type AppRole } from "@/lib/access";
 import {
   applyUserPermissionsToPainelDom,
-  createDefaultPermissions,
   isPageAllowed,
-  loadUserPermissions,
-  type UserAccessPermissions,
 } from "@/lib/user-access";
 import { supabase } from "@/integrations/supabase/client";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
@@ -175,9 +173,8 @@ type Props = {
 export function PainelDashboard({ initialTab, onTabChange }: Props) {
   const { user, profile } = AuthenticatedRoute.useRouteContext();
   const [userRole, setUserRole] = useState<AppRole | null>(profile?.role ?? null);
-  const [permissions, setPermissions] = useState<UserAccessPermissions>(() =>
-    createDefaultPermissions(false),
-  );
+  const { permissions, invalidate: invalidatePermissions } = useUserPermissions(user?.id);
+
   const allowFilters = canUseFilters(userRole);
   const painelBlockedForUser =
     userRole !== "admin" && !isPageAllowed(permissions, "painel");
@@ -189,26 +186,6 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   useEffect(() => {
     setUserRole(profile?.role ?? null);
   }, [profile?.role]);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    let active = true;
-    void loadUserPermissions(user.id).then((loaded) => {
-      if (active) setPermissions(loaded);
-    });
-
-    const onCustomUpdate = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ userId?: string; permissions?: UserAccessPermissions }>).detail;
-      if (detail?.userId === user.id && detail.permissions) {
-        setPermissions(detail.permissions);
-      }
-    };
-    window.addEventListener("latam:permissions-updated", onCustomUpdate);
-    return () => {
-      active = false;
-      window.removeEventListener("latam:permissions-updated", onCustomUpdate);
-    };
-  }, [user?.id]);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -246,6 +223,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           if (nextRole) {
             setUserRole(nextRole);
           }
+          void invalidatePermissions();
         },
       )
       .subscribe();
@@ -253,7 +231,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [user?.id]);
+  }, [user?.id, invalidatePermissions]);
 
   useEffect(() => {
     if (status !== "ready") return;

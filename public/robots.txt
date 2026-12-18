@@ -1,14 +1,23 @@
-User-agent: Googlebot
-Allow: /
+User-agent: GPTBot
+Disallow: /
 
-User-agent: Bingbot
-Allow: /
+User-agent: ClaudeBot
+Disallow: /
 
-User-agent: Twitterbot
-Allow: /
+User-agent: CCBot
+Disallow: /
 
-User-agent: facebookexternalhit
-Allow: /
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
 
 User-agent: *
-Allow: /
+Disallow: /painel
+Disallow: /analises
+Disallow: /conta
+Allow: /auth

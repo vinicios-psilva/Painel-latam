@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/app/AppShell";
+import { UserAvatar, getUserIdentity } from "@/components/app/UserAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { isAllowedEmail, type AppRole } from "@/lib/access";
@@ -30,6 +31,7 @@ import {
   ALL_PAGES,
   createDefaultPermissions,
   isPageAllowed,
+  extractPermissionsFromProfile,
   loadUserPermissions,
   saveUserPermissions,
   type FilterKey,
@@ -140,7 +142,11 @@ function ContaPage() {
       const rows = (data ?? []) as ProfileRow[];
       const enriched = await Promise.all(
         rows.map(async (row) => {
-          const perms = await loadUserPermissions(row.id);
+          const rawPerms = (row as ProfileRow & { permissions?: unknown }).permissions;
+          const perms =
+            rawPerms !== undefined && rawPerms !== null
+              ? extractPermissionsFromProfile(row.id, rawPerms)
+              : await loadUserPermissions(row.id);
           const safeRole: AppRole =
             row.role === "admin" || row.role === "gestor" || row.role === "analista"
               ? row.role

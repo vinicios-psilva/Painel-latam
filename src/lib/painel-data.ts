@@ -123,13 +123,19 @@ const EMPTY_FILTER_OPTIONS: FilterOptions = {
 const PAGE_SIZE = 1000;
 
 const NPS_SLIM_COLS =
-  "mes,tipo,estado,site,modelo,canal,canal_contato,turno,sag,safra,estado_chamada,supervisor,agente,bp_agente,agente_formatado,semana,data,motivo,d,n,p,q_nps_m";
+  "row_key,updated_at,mes,tipo,estado,site,modelo,canal,canal_contato,turno,sag,safra,estado_chamada,supervisor,agente,bp_agente,agente_formatado,semana,data,motivo,d,n,p,q_nps_m";
 
 const FCR_SLIM_COLS =
-  "mes,tipo,estado,site,modelo,canal,canal_contato,turno,sag,safra,estado_chamada,supervisor,agente,bp_agente,agente_formatado,semana,data,sim,nao,dur_voz_sum,dur_voz_n,dur_novoz_sum,dur_novoz_n";
+  "row_key,updated_at,mes,tipo,estado,site,modelo,canal,canal_contato,turno,sag,safra,estado_chamada,supervisor,agente,bp_agente,agente_formatado,semana,data,sim,nao,dur_voz_sum,dur_voz_n,dur_novoz_sum,dur_novoz_n";
 
 const QUARTIS_SLIM_COLS =
-  "mes,tipo,bp_agente,agente,agente_formatado,sag,supervisor,estado,site,modelo,canal,safra,estado_chamada,semana,data,corte_qtd,rechamada_qtd,transf_qtd,total_chamadas,q_corte_m,q_rechamada_m,q_transf_m,q_nps_m";
+  "row_key,updated_at,mes,tipo,bp_agente,agente,agente_formatado,sag,supervisor,estado,site,modelo,canal,safra,estado_chamada,semana,data,corte_qtd,rechamada_qtd,transf_qtd,total_chamadas,q_corte_m,q_rechamada_m,q_transf_m,q_nps_m";
+
+type SyncMetaInfo = {
+  versionTag: string;
+  deletedCount: number;
+  updatedAt: string;
+};
 
 function mapNpsRows(raw: Record<string, unknown>[]): NpsRow[] {
   return raw.map((r) => ({
@@ -214,80 +220,113 @@ function mapQuartisRows(raw: Record<string, unknown>[]): QuartisRow[] {
   }));
 }
 
-async function fetchSyncVersions(): Promise<Record<string, string>> {
-  const { data } = await supabase.from("painel_sync_meta").select("dataset, version, row_count");
-  const versions: Record<string, string> = {};
+async function fetchSyncMeta(): Promise<Record<string, SyncMetaInfo>> {
+  const { data } = await supabase
+    .from("painel_sync_meta")
+    .select("dataset, version, row_count, deleted_count, updated_at");
+  const meta: Record<string, SyncMetaInfo> = {};
   for (const row of data ?? []) {
-    versions[row.dataset] = `${row.version}:${row.row_count}`;
+    meta[row.dataset] = {
+      versionTag: `${row.version}:${row.row_count}`,
+      deletedCount: Number(row.deleted_count ?? 0),
+      updatedAt: String(row.updated_at ?? ""),
+    };
   }
-  return versions;
+  return meta;
 }
 
-async function fetchTableSlice(
+function toVersionRecord(meta: Record<string, SyncMetaInfo>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(meta)) {
+    out[k] = v.versionTag;
+  }
+  return out;
+}
+
+async function fetchByCursor(
   tableOrView: string,
   columns: string,
-  mesFilter?: string,
+  updatedSince?: string,
 ): Promise<Record<string, unknown>[]> {
   const rows: Record<string, unknown>[] = [];
-  let from = 0;
+  let lastKey = "";
 
   while (true) {
     let query = supabase
       .from(tableOrView as "nps_records")
       .select(columns)
-      .range(from, from + PAGE_SIZE - 1);
+      .order("row_key", { ascending: true })
+      .limit(PAGE_SIZE);
 
-    if (mesFilter) {
-      query = query.eq("mes", mesFilter);
+    if (lastKey) {
+      query = query.gt("row_key", lastKey);
+    }
+    if (updatedSince) {
+      query = query.gte("updated_at", updatedSince);
     }
 
     const { data, error } = await query;
     if (error) throw error;
     if (!data || data.length === 0) break;
 
-    rows.push(...(data as unknown as Record<string, unknown>[]));
-    if (data.length < PAGE_SIZE) break;
-    from += data.length;
+    const batch = data as unknown as Record<string, unknown>[];
+    rows.push(...batch);
+
+    const tailKey = String(batch[batch.length - 1]?.["row_key"] ?? "");
+    if (batch.length < PAGE_SIZE || !tailKey || tailKey === lastKey) break;
+    lastKey = tailKey;
   }
 
   return rows;
 }
 
-async function fetchPartitionedByMonth(
-  tableOrView: string,
-  columns: string,
-  meses: string[],
-): Promise<Record<string, unknown>[]> {
-  if (!meses || meses.length === 0) {
-    return fetchTableSlice(tableOrView, columns);
+async function fetchNpsCursor(updatedSince?: string): Promise<Record<string, unknown>[]> {
+  try {
+    return await fetchByCursor("vw_painel_nps_slim", NPS_SLIM_COLS, updatedSince);
+  } catch {
+    return await fetchByCursor("nps_records", NPS_SLIM_COLS, updatedSince);
   }
-  const results: Record<string, unknown>[] = [];
-  const concurrency = 4;
-  for (let i = 0; i < meses.length; i += concurrency) {
-    const chunk = meses.slice(i, i + concurrency);
-    const chunkPages = await Promise.all(
-      chunk.map((m) => fetchTableSlice(tableOrView, columns, m)),
-    );
-    for (const page of chunkPages) {
-      results.push(...page);
-    }
-  }
-  return results;
 }
 
-async function fetchNpsWithViewFallback(meses: string[]): Promise<Record<string, unknown>[]> {
-  try {
-    return await fetchPartitionedByMonth("vw_painel_nps_slim", NPS_SLIM_COLS, meses);
-  } catch {
-    return await fetchPartitionedByMonth("nps_records", NPS_SLIM_COLS, meses);
+function mergeDeltaRows(
+  baseRows: Record<string, unknown>[],
+  deltaRows: Record<string, unknown>[],
+): Record<string, unknown>[] {
+  if (deltaRows.length === 0) return baseRows;
+  const byKey = new Map<string, Record<string, unknown>>();
+  for (const r of baseRows) {
+    const k = String(r["row_key"] ?? "");
+    if (k) byKey.set(k, r);
   }
+  for (const d of deltaRows) {
+    const k = String(d["row_key"] ?? "");
+    if (k) byKey.set(k, d);
+  }
+  return Array.from(byKey.values());
 }
+
+function getMaxUpdatedAt(rows: Record<string, unknown>[]): string | undefined {
+  let maxIso = "";
+  for (const r of rows) {
+    const ts = String(r["updated_at"] ?? "");
+    if (ts > maxIso) maxIso = ts;
+  }
+  if (!maxIso) return undefined;
+  const ms = Date.parse(maxIso);
+  return Number.isFinite(ms) ? new Date(ms - 30_000).toISOString() : undefined;
+}
+
+let lastRawCache: {
+  nps: Record<string, unknown>[];
+  fcr: Record<string, unknown>[];
+  quartis: Record<string, unknown>[];
+} | null = null;
 
 export async function loadPainelData(): Promise<PainelDataPayload> {
   try {
-    const versions = await fetchSyncVersions();
+    const meta = await fetchSyncMeta();
+    const versions = toVersionRecord(meta);
 
-    // 1. Filter Options (IndexedDB + Supabase)
     const optVer = versions["filterOptions"] ?? "v1";
     let filterOptions = await readCachedDataset<FilterOptions>("filterOptions", optVer);
     if (!filterOptions) {
@@ -298,15 +337,11 @@ export async function loadPainelData(): Promise<PainelDataPayload> {
         .maybeSingle();
 
       filterOptions = (optRow?.options as FilterOptions | undefined) ?? EMPTY_FILTER_OPTIONS;
-
       if (optRow?.options) {
         await writeCachedDataset("filterOptions", optVer, filterOptions);
       }
     }
 
-    const mesesAtivos = filterOptions.mes ?? [];
-
-    // 2. Consulta Cache IndexedDB para os 3 datasets
     const npsVer = versions["npsData"] ?? "v1";
     const fcrVer = versions["fcrData"] ?? "v1";
     const quartisVer = versions["quartisData"] ?? "v1";
@@ -317,27 +352,25 @@ export async function loadPainelData(): Promise<PainelDataPayload> {
       readCachedDataset<Record<string, unknown>[]>("quartisData", quartisVer),
     ]);
 
-    // 3. Baixa apenas o que não estiver atualizado no cache local, em paralelo
-    const [npsRaw, fcrRaw, quartisRaw] = await Promise.all([
-      cachedNps
-        ? Promise.resolve(cachedNps)
-        : fetchNpsWithViewFallback(mesesAtivos).then(async (rows) => {
-            if (rows.length > 0) await writeCachedDataset("npsData", npsVer, rows);
-            return rows;
-          }),
-      cachedFcr
-        ? Promise.resolve(cachedFcr)
-        : fetchPartitionedByMonth("fcr_records", FCR_SLIM_COLS, mesesAtivos).then(async (rows) => {
-            if (rows.length > 0) await writeCachedDataset("fcrData", fcrVer, rows);
-            return rows;
-          }),
-      cachedQuartis
-        ? Promise.resolve(cachedQuartis)
-        : fetchTableSlice("quartis_records", QUARTIS_SLIM_COLS).then(async (rows) => {
-            if (rows.length > 0) await writeCachedDataset("quartisData", quartisVer, rows);
-            return rows;
-          }),
-    ]);
+    let npsRaw = cachedNps;
+    if (!npsRaw) {
+      npsRaw = await fetchNpsCursor();
+      if (npsRaw.length > 0) await writeCachedDataset("npsData", npsVer, npsRaw);
+    }
+
+    let fcrRaw = cachedFcr;
+    if (!fcrRaw) {
+      fcrRaw = await fetchByCursor("fcr_records", FCR_SLIM_COLS);
+      if (fcrRaw.length > 0) await writeCachedDataset("fcrData", fcrVer, fcrRaw);
+    }
+
+    let quartisRaw = cachedQuartis;
+    if (!quartisRaw) {
+      quartisRaw = await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS);
+      if (quartisRaw.length > 0) await writeCachedDataset("quartisData", quartisVer, quartisRaw);
+    }
+
+    lastRawCache = { nps: npsRaw, fcr: fcrRaw, quartis: quartisRaw };
 
     return {
       npsData: mapNpsRows(npsRaw),
@@ -361,15 +394,20 @@ export async function syncPainelDataIncremental(
   current: PainelDataPayload,
 ): Promise<PainelDataPayload> {
   try {
-    const versions = await fetchSyncVersions();
+    await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2500));
+
+    const meta = await fetchSyncMeta();
+    const versions = toVersionRecord(meta);
     const prevVersions = current.versions ?? {};
 
-    const npsChanged = versions["npsData"] && versions["npsData"] !== prevVersions["npsData"];
-    const fcrChanged = versions["fcrData"] && versions["fcrData"] !== prevVersions["fcrData"];
-    const quartisChanged =
-      versions["quartisData"] && versions["quartisData"] !== prevVersions["quartisData"];
-    const optChanged =
-      versions["filterOptions"] && versions["filterOptions"] !== prevVersions["filterOptions"];
+    const npsChanged = Boolean(versions["npsData"] && versions["npsData"] !== prevVersions["npsData"]);
+    const fcrChanged = Boolean(versions["fcrData"] && versions["fcrData"] !== prevVersions["fcrData"]);
+    const quartisChanged = Boolean(
+      versions["quartisData"] && versions["quartisData"] !== prevVersions["quartisData"],
+    );
+    const optChanged = Boolean(
+      versions["filterOptions"] && versions["filterOptions"] !== prevVersions["filterOptions"],
+    );
 
     if (!npsChanged && !fcrChanged && !quartisChanged && !optChanged) {
       return current;
@@ -388,29 +426,47 @@ export async function syncPainelDataIncremental(
       }
     }
 
-    const mesesAtivos = filterOptions.mes ?? [];
+    let npsData = current.npsData;
+    if (npsChanged) {
+      const baseNps = lastRawCache?.nps ?? [];
+      const canDelta = (meta["npsData"]?.deletedCount ?? 0) === 0 && baseNps.length > 0;
+      const sinceIso = canDelta ? getMaxUpdatedAt(baseNps) : undefined;
+      const fetched = await fetchNpsCursor(sinceIso);
+      const merged = sinceIso ? mergeDeltaRows(baseNps, fetched) : fetched;
+      if (merged.length > 0) {
+        if (lastRawCache) lastRawCache.nps = merged;
+        await writeCachedDataset("npsData", versions["npsData"]!, merged);
+        npsData = mapNpsRows(merged);
+      }
+    }
 
-    const [npsData, fcrData, quartisData] = await Promise.all([
-      npsChanged
-        ? fetchNpsWithViewFallback(mesesAtivos).then(async (rows) => {
-            if (rows.length > 0) await writeCachedDataset("npsData", versions["npsData"]!, rows);
-            return rows.length > 0 ? mapNpsRows(rows) : current.npsData;
-          })
-        : Promise.resolve(current.npsData),
-      fcrChanged
-        ? fetchPartitionedByMonth("fcr_records", FCR_SLIM_COLS, mesesAtivos).then(async (rows) => {
-            if (rows.length > 0) await writeCachedDataset("fcrData", versions["fcrData"]!, rows);
-            return rows.length > 0 ? mapFcrRows(rows) : current.fcrData;
-          })
-        : Promise.resolve(current.fcrData),
-      quartisChanged
-        ? fetchTableSlice("quartis_records", QUARTIS_SLIM_COLS).then(async (rows) => {
-            if (rows.length > 0)
-              await writeCachedDataset("quartisData", versions["quartisData"]!, rows);
-            return rows.length > 0 ? mapQuartisRows(rows) : current.quartisData;
-          })
-        : Promise.resolve(current.quartisData),
-    ]);
+    let fcrData = current.fcrData;
+    if (fcrChanged) {
+      const baseFcr = lastRawCache?.fcr ?? [];
+      const canDelta = (meta["fcrData"]?.deletedCount ?? 0) === 0 && baseFcr.length > 0;
+      const sinceIso = canDelta ? getMaxUpdatedAt(baseFcr) : undefined;
+      const fetched = await fetchByCursor("fcr_records", FCR_SLIM_COLS, sinceIso);
+      const merged = sinceIso ? mergeDeltaRows(baseFcr, fetched) : fetched;
+      if (merged.length > 0) {
+        if (lastRawCache) lastRawCache.fcr = merged;
+        await writeCachedDataset("fcrData", versions["fcrData"]!, merged);
+        fcrData = mapFcrRows(merged);
+      }
+    }
+
+    let quartisData = current.quartisData;
+    if (quartisChanged) {
+      const baseQuartis = lastRawCache?.quartis ?? [];
+      const canDelta = (meta["quartisData"]?.deletedCount ?? 0) === 0 && baseQuartis.length > 0;
+      const sinceIso = canDelta ? getMaxUpdatedAt(baseQuartis) : undefined;
+      const fetched = await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS, sinceIso);
+      const merged = sinceIso ? mergeDeltaRows(baseQuartis, fetched) : fetched;
+      if (merged.length > 0) {
+        if (lastRawCache) lastRawCache.quartis = merged;
+        await writeCachedDataset("quartisData", versions["quartisData"]!, merged);
+        quartisData = mapQuartisRows(merged);
+      }
+    }
 
     return {
       npsData,

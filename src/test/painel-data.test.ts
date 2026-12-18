@@ -3,10 +3,38 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { isAllowedEmail } from "@/lib/access";
-import { decodeColumnar, type ColumnarTable } from "@/lib/painel-data";
+
+type ColumnarCol =
+  | { name: string; type: "dict"; dict: string[]; values: number[] }
+  | { name: string; type: "int"; values: (number | null)[] }
+  | { name: string; type: string; values: unknown[] };
+
+type ColumnarTable = {
+  n: number;
+  cols: ColumnarCol[];
+};
+
+function decodeColumnar(table: ColumnarTable): Record<string, unknown>[] {
+  const rows: Record<string, unknown>[] = [];
+  for (let i = 0; i < table.n; i += 1) {
+    const row: Record<string, unknown> = {};
+    for (const col of table.cols) {
+      if (col.type === "dict" && "dict" in col) {
+        const idx = col.values[i] as number;
+        row[col.name] = col.dict[idx] ?? null;
+      } else {
+        row[col.name] = col.values[i] ?? null;
+      }
+    }
+    rows.push(row);
+  }
+  return rows;
+}
 
 const readTable = (name: string) =>
-  JSON.parse(readFileSync(resolve(__dirname, "../server/painel-data", `${name}.json`), "utf-8")) as ColumnarTable;
+  JSON.parse(
+    readFileSync(resolve(__dirname, "../server/painel-data", `${name}.json`), "utf-8"),
+  ) as ColumnarTable;
 
 describe("painel data files", () => {
   it("decodes dictionary and integer columns back into row objects", () => {

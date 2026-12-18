@@ -20,6 +20,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 
 import { selectPainelTab } from "@/components/painel/PainelDashboard";
+import { UserAvatar, getUserIdentity } from "@/components/app/UserAvatar";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 import { signOutEverywhere } from "@/lib/sign-out";
 import {
@@ -27,15 +29,12 @@ import {
   type AnalisesView,
   type AnalisesViewOption,
 } from "@/lib/analises-views";
-import { PAINEL_TABS, type PainelTab } from "@/lib/painel-tabs";
+import { PAINEL_TABS, PAINEL_TAB_LABELS, type PainelTab } from "@/lib/painel-tabs";
 import { isAllowedEmail, type AppRole } from "@/lib/access";
-import {
-  createDefaultPermissions,
-  isPageAllowed,
-  loadUserPermissions,
-  type UserAccessPermissions,
-} from "@/lib/user-access";
+import { isPageAllowed } from "@/lib/user-access";
 import { cn } from "@/lib/utils";
+
+export type { AnalisesView };
 
 const TAB_ICONS: Record<PainelTab, typeof Gauge> = {
   NPS: Gauge,
@@ -73,10 +72,9 @@ export function AppShell({
   const [indicadoresOpen, setIndicadoresOpen] = useState(true);
   const [analisesOpen, setAnalisesOpen] = useState(true);
   const [flyoutGroup, setFlyoutGroup] = useState<"indicadores" | "analises" | null>(null);
-  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
-  const [permissions, setPermissions] = useState<UserAccessPermissions>(() =>
-    createDefaultPermissions(false),
-  );
+
+  const { permissions, isLoading: permissionsLoading } = useUserPermissions(user?.id);
+  const permissionsLoaded = !user?.id || !permissionsLoading;
 
   const role: AppRole | null = profile?.role ?? null;
   const isAdmin = role === "admin";
@@ -84,43 +82,9 @@ export function AppShell({
   const canViewAnalises = isAdmin || isPageAllowed(permissions, "analises");
 
   const allowed = isAllowedEmail(email);
-  const fullName: string = String(profile?.full_name?.trim() || email.split("@")[0] || "Usuário");
+  const { displayName: fullName } = getUserIdentity(profile?.full_name, email);
   const rawAvatar = user?.user_metadata?.["avatar_url"];
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar.trim() : "";
-  const initials = fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part: string) => part[0]?.toUpperCase() ?? "")
-    .join("");
-
-  useEffect(() => {
-    if (!user?.id) {
-      setPermissionsLoaded(true);
-      return;
-    }
-    let active = true;
-    void loadUserPermissions(user.id).then((loaded) => {
-      if (!active) return;
-      setPermissions(loaded);
-      setPermissionsLoaded(true);
-    });
-
-    const onPermUpdate = (ev: Event) => {
-      const detail = (
-        ev as CustomEvent<{ userId?: string; permissions?: UserAccessPermissions }>
-      ).detail;
-      if (detail?.userId === user.id && detail.permissions) {
-        setPermissions(detail.permissions);
-        setPermissionsLoaded(true);
-      }
-    };
-    window.addEventListener("latam:permissions-updated", onPermUpdate);
-    return () => {
-      active = false;
-      window.removeEventListener("latam:permissions-updated", onPermUpdate);
-    };
-  }, [user?.id]);
 
   useEffect(() => {
     if (!permissionsLoaded || isAdmin) return;
@@ -270,13 +234,7 @@ export function AppShell({
                       )}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                      <span>
-                        {tab === "Transferencia"
-                          ? "Transferência"
-                          : tab === "Corte"
-                            ? "% Corte"
-                            : tab}
-                      </span>
+                      <span>{PAINEL_TAB_LABELS[tab].label}</span>
                     </button>
                   );
                 })}
@@ -302,11 +260,7 @@ export function AppShell({
                           : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
                       )}
                     >
-                      {tab === "Transferencia"
-                        ? "Transferência"
-                        : tab === "Corte"
-                          ? "% Corte"
-                          : tab}
+                      {PAINEL_TAB_LABELS[tab].label}
                     </button>
                   );
                 })}
@@ -443,17 +397,12 @@ export function AppShell({
               isCompact ? "justify-center" : "flex-1 gap-2.5",
             )}
           >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={fullName}
-                className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
-              />
-            ) : (
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-accent text-xs font-extrabold text-foreground">
-                {initials || "KL"}
-              </div>
-            )}
+            <UserAvatar
+              name={profile?.full_name}
+              email={email}
+              avatarUrl={avatarUrl}
+              size="md"
+            />
 
             {!isCompact && (
               <div className="min-w-0 flex-1 leading-tight">
@@ -551,4 +500,3 @@ export function AppShell({
     </div>
   );
 }
-export type {AnalisesView} from "@/lib/analises-views"

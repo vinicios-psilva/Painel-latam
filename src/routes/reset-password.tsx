@@ -86,7 +86,7 @@ function ResetPasswordPage() {
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">
                 Abra este endereço pelo link enviado ao seu e-mail.{" "}
-                <Link to="/auth" search={{ mode: "forgot" }} className="font-bold text-primary-soft">Pedir um novo link</Link>
+                <Link to="/auth" search={{}} className="font-bold text-primary-soft"> Pedir um novo link </Link>
               </p>
             )}
           </div>

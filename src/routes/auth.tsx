@@ -12,6 +12,7 @@ import slide6LatamE195Ground from "@/assets/login-slides/e195-e2_latam_ground_10
 import { BrandMark } from "@/components/brand/BrandMark";
 import { supabase } from "@/integrations/supabase/client";
 import { isAllowedEmail } from "@/lib/access";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { cn } from "@/lib/utils";
 
 type AuthSearch = {
@@ -28,39 +29,6 @@ const LATAM_FLEET_SLIDES: string[] = [
   slide6LatamE195Ground,
 ];
 
-function getSafeRedirectTarget(raw?: string): string {
-  if (!raw || raw === "#" || raw === "/#") return "/painel";
-
-  let candidate = raw.trim();
-  if (!candidate) return "/painel";
-
-  if (candidate.startsWith("http://") || candidate.startsWith("https://")) {
-    try {
-      const parsed = new URL(candidate);
-      candidate = `${parsed.pathname}${parsed.search}`;
-    } catch {
-      return "/painel";
-    }
-  }
-
-  // Remove eventual hash fragment (#access_token=... ou #)
-  const hashIdx = candidate.indexOf("#");
-  if (hashIdx !== -1) {
-    candidate = candidate.slice(0, hashIdx);
-  }
-
-  if (!candidate || candidate === "/") return "/painel";
-  if (!candidate.startsWith("/")) {
-    candidate = `/${candidate}`;
-  }
-
-  if (candidate.startsWith("/auth")) {
-    return "/painel";
-  }
-
-  return candidate;
-}
-
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({
     redirect: typeof search["redirect"] === "string" ? search["redirect"] : undefined,
@@ -71,7 +39,7 @@ export const Route = createFileRoute("/auth")({
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
     if (user && isAllowedEmail(user.email)) {
-      throw redirect({ to: getSafeRedirectTarget(search.redirect) });
+      throw redirect({ to: safeRedirectPath(search.redirect) });
     }
   },
   component: AuthPage,
@@ -90,7 +58,7 @@ function AuthPage() {
       : null,
   );
 
-  const targetPath = getSafeRedirectTarget(redirectTo);
+  const targetPath = safeRedirectPath(redirectTo);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
