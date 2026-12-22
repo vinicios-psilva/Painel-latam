@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Database, Lock, ShieldCheck, UserCheck } from "lucide-react";
+import { ShieldCheck, ArrowLeft, Lock, Database, Users } from "lucide-react";
 
 export const Route = createFileRoute("/privacidade")({
   head: () => ({
@@ -8,16 +8,8 @@ export const Route = createFileRoute("/privacidade")({
       {
         name: "description",
         content:
-          "Informações sobre coleta, finalidade e proteção de dados no painel de qualidade LATAM.",
+          "Política de Privacidade do painel de indicadores de qualidade da operação LATAM.",
       },
-      { property: "og:title", content: "Política de Privacidade — Qualidade LATAM" },
-      {
-        property: "og:description",
-        content:
-          "Autenticação e controle de acesso ao painel de indicadores de qualidade da operação LATAM.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "robots", content: "index, follow" },
     ],
   }),
   component: PrivacidadePage,
@@ -25,74 +17,75 @@ export const Route = createFileRoute("/privacidade")({
 
 function PrivacidadePage() {
   return (
-    <main className="min-h-screen bg-surface-deep px-4 py-10 text-foreground">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-        <header className="glass-panel flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+    <main className="min-h-screen bg-surface-deep text-foreground px-4 py-10">
+      <div className="mx-auto max-w-3xl glass-panel p-6 md:p-10 flex flex-col gap-6">
+        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <div>
-            <span className="eyebrow flex items-center gap-1.5">
+            <span className="eyebrow inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              Transparência · Operação LATAM
+              Conformidade &amp; Transparência
             </span>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
               Política de Privacidade
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Página pública informativa do painel de indicadores de qualidade LATAM.
+              Operação LATAM · Atualizada em dezembro de 2026
             </p>
           </div>
 
-          <Link to="/auth" className="btn-ghost-glass shrink-0 px-4 py-2.5 text-xs">
+          <Link to="/auth" className="btn-ghost-glass px-3.5 py-2 text-xs shrink-0">
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Voltar ao login</span>
           </Link>
-        </header>
+        </div>
 
-        <section className="glass-panel flex flex-col gap-3 p-6 text-sm leading-relaxed">
-          <div className="flex items-center gap-2 text-base font-bold">
-            <UserCheck className="h-4 w-4 text-primary" />
-            <h2>1. Dados coletados</h2>
-          </div>
+        <section className="flex flex-col gap-2 text-sm leading-relaxed">
+          <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+            <Users className="h-4 w-4 text-primary-soft" />
+            1. Dados coletados
+          </h2>
           <p className="text-muted-foreground">
-            Ao realizar a autenticação via Google OAuth, o sistema coleta exclusivamente os
-            seguintes dados básicos da conta:
+            Por meio da autenticação via <strong>Google OAuth</strong>, o sistema coleta
+            exclusivamente:
           </p>
-          <ul className="list-disc space-y-1.5 pl-5 text-muted-foreground">
-            <li>Nome completo exibido no perfil.</li>
-            <li>E-mail corporativo @konecta.com.</li>
-            <li>Foto de perfil associada à conta Google.</li>
+          <ul className="list-disc pl-5 text-muted-foreground space-y-1">
+            <li>Nome completo do usuário;</li>
+            <li>E-mail corporativo <strong>@konecta.com</strong>;</li>
+            <li>Foto de perfil associada à conta.</li>
           </ul>
         </section>
 
-        <section className="glass-panel flex flex-col gap-3 p-6 text-sm leading-relaxed">
-          <div className="flex items-center gap-2 text-base font-bold">
-            <Lock className="h-4 w-4 text-primary" />
-            <h2>2. Finalidade do uso</h2>
-          </div>
+        <section className="flex flex-col gap-2 text-sm leading-relaxed">
+          <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+            <Lock className="h-4 w-4 text-primary-soft" />
+            2. Finalidade do uso
+          </h2>
           <p className="text-muted-foreground">
-            Essas informações são utilizadas estritamente para autenticação, validação de domínio
-            corporativo e controle de acesso (perfis, permissões e auditoria interna) ao painel de
-            indicadores de qualidade da operação LATAM.
+            Esses dados são utilizados unicamente para <strong>autenticação</strong>,
+            identificação do avaliador/analista e <strong>controle de acesso</strong> ao
+            painel de indicadores de qualidade da operação LATAM, incluindo auditoria de
+            monitorias e permissões por perfil.
           </p>
         </section>
 
-        <section className="glass-panel flex flex-col gap-3 p-6 text-sm leading-relaxed">
-          <div className="flex items-center gap-2 text-base font-bold">
-            <Database className="h-4 w-4 text-primary" />
-            <h2>3. Armazenamento e compartilhamento</h2>
-          </div>
+        <section className="flex flex-col gap-2 text-sm leading-relaxed">
+          <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+            <Database className="h-4 w-4 text-primary-soft" />
+            3. Armazenamento e compartilhamento
+          </h2>
           <p className="text-muted-foreground">
-            Os dados de conta e sessão são armazenados na infraestrutura configurada para a
-            aplicação (incluindo autenticação e banco gerenciado) apenas enquanto necessários para
-            a operação. Os dados <strong>não são vendidos</strong> nem compartilhados com terceiros
-            fora da operação LATAM, exceto quando exigido por obrigação legal ou controle de
-            segurança da própria infraestrutura.
+            Os dados de perfil e controle de acesso são armazenados em infraestrutura
+            configurada para a operação (Supabase / ambiente da aplicação) com controles
+            de acesso. <strong>Os dados não são vendidos, alugados ou compartilhados com
+            terceiros fora da operação LATAM</strong>, exceto quando exigido por obrigação
+            legal ou determinação de autoridade competente.
           </p>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+        <footer className="border-t border-border pt-4 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
           <span>Qualidade LATAM · Uso interno operacional</span>
-          <Link to="/painel" className="underline hover:text-foreground">
-            Acessar painel (requer login)
+          <Link to="/auth" className="underline hover:text-foreground">
+            Acessar o painel
           </Link>
         </footer>
       </div>
