@@ -142,7 +142,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
-        <meta name="google-site-verification" content="Ll5m0vSRl9_XhoGn3sH1iFOFijQAL-oUnEHF2PgSQgQ" />
+        <meta name="google-site-verification" content="irDN8eHfnLwk42hOqVQcgH8j56f1Q106DPm9wmRvVOI" />
       </head>
       <body className="min-h-screen bg-transparent text-foreground antialiased selection:bg-primary/25 selection:text-foreground">
         <div className="app-wallpaper" aria-hidden="true">
