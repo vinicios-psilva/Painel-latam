@@ -39,6 +39,19 @@ type LegacyWindow = Window & {
   XLSX?: unknown;
 };
 
+type SyncMetaPayloadRow = {
+  dataset?: string;
+  version?: number | string;
+  row_count?: number;
+};
+
+const PAINEL_DATASETS_SET = new Set([
+  "npsData",
+  "fcrData",
+  "quartisData",
+  "filterOptions",
+]);
+
 let bootPromise: Promise<"fresh" | "reused"> | null = null;
 let lastAppliedTab: PainelTab | null = null;
 
@@ -182,27 +195,48 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const permissionsRef = useRef(permissions);
+  permissionsRef.current = permissions;
 
   useEffect(() => {
     setUserRole(profile?.role ?? null);
   }, [profile?.role]);
 
+  // Observador único com debounce para reaplicar acesso/permissões em mutações do DOM legado
   useEffect(() => {
     if (status !== "ready") return;
-    applyUserPermissionsToPainelDom(permissions, userRole);
 
-    const mainArea = document.getElementById("main-content-area");
-    const filtersContainer = document.getElementById("filters-container");
-    const targets = [mainArea, filtersContainer].filter((n): n is HTMLElement => Boolean(n));
+    const applyDomGuards = () => {
+      const w = window as LegacyWindow;
+      const roleForGuards = w.__USER_ROLE__ ?? userRole ?? null;
+      applyAllFiltersAccess(canUseFilters(roleForGuards));
+      applyUserPermissionsToPainelDom(permissionsRef.current, roleForGuards);
+    };
+
+    applyDomGuards();
+
+    const targets = [
+      document.getElementById("main-content-area"),
+      document.getElementById("filters-container"),
+      document.getElementById("filters-body"),
+    ].filter((n): n is HTMLElement => Boolean(n));
+
     if (targets.length === 0) return;
 
+    let debounceTimer: number | undefined;
     const observer = new MutationObserver(() => {
-      applyUserPermissionsToPainelDom(permissions, userRole);
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(applyDomGuards, 150);
     });
+
     for (const target of targets) {
       observer.observe(target, { childList: true, subtree: true });
     }
-    return () => observer.disconnect();
+
+    return () => {
+      window.clearTimeout(debounceTimer);
+      observer.disconnect();
+    };
   }, [permissions, userRole, status]);
 
   useEffect(() => {
@@ -245,17 +279,34 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
           schema: "public",
           table: "painel_sync_meta",
         },
-        () => {
+        (payload) => {
+          const nextRow = (payload.new as SyncMetaPayloadRow | null) ?? null;
+          const dataset = nextRow?.dataset;
+          if (dataset && !PAINEL_DATASETS_SET.has(dataset)) {
+            return;
+          }
+
+          const w = window as LegacyWindow;
+          const prevTag = dataset ? w.__PAINEL_DATA__?.versions?.[dataset] : undefined;
+          if (dataset && nextRow?.version !== undefined && prevTag) {
+            const nextPrefix = `${String(nextRow.version)}:`;
+            if (prevTag.startsWith(nextPrefix)) {
+              return;
+            }
+          }
+
           syncQueueRef.current = syncQueueRef.current.then(async () => {
             try {
-              const w = window as LegacyWindow;
               const currentPayload = w.__PAINEL_DATA__ ?? (await loadPainelData());
               const updatedData = await syncPainelDataIncremental(currentPayload);
+              if (updatedData === currentPayload) return;
+
               w.__PAINEL_DATA__ = updatedData;
               w.renderTable?.();
               attachDebouncedSearch();
-              applyAllFiltersAccess(canUseFilters(w.__USER_ROLE__));
-              applyUserPermissionsToPainelDom(permissions, w.__USER_ROLE__ ?? null);
+              const roleNow = w.__USER_ROLE__ ?? null;
+              applyAllFiltersAccess(canUseFilters(roleNow));
+              applyUserPermissionsToPainelDom(permissionsRef.current, roleNow);
             } catch (err) {
               console.error("[Painel Realtime] Falha ao sincronizar delta:", err);
             }
@@ -267,7 +318,7 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     return () => {
       void supabase.removeChannel(syncChannel);
     };
-  }, [status, permissions]);
+  }, [status]);
 
   useEffect(() => {
     const onTab = (e: Event) => {
@@ -286,17 +337,6 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     w.__USER_ROLE__ = userRole;
     applyAllFiltersAccess(allowFilters);
     applyUserPermissionsToPainelDom(permissions, userRole);
-
-    const filtersBody = document.getElementById("filters-body");
-    if (!filtersBody) return;
-
-    const observer = new MutationObserver(() => {
-      applyAllFiltersAccess(allowFilters);
-      applyUserPermissionsToPainelDom(permissions, userRole);
-    });
-    observer.observe(filtersBody, { childList: true, subtree: true });
-
-    return () => observer.disconnect();
   }, [userRole, allowFilters, status, permissions]);
 
   const runEngineInit = useCallback(

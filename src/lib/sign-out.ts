@@ -1,34 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
-
 import { supabase } from "@/integrations/supabase/client";
+import { clearPainelCache } from "@/lib/painel-cache";
+import { recoverFromInvalidRefreshToken } from "@/integrations/supabase/auth-resilience";
 
+export async function signOutEverywhere(queryClient?: QueryClient): Promise<void> {
+  await clearPainelCache();
+  await recoverFromInvalidRefreshToken(queryClient, "/auth");
 
-function clearBrowserArtifacts(): void {
-  if (typeof window === "undefined") return;
   try {
-    window.sessionStorage.clear();
+    await supabase.auth.signOut({ scope: "global" });
   } catch {
-    // Ignora falha de acesso ao sessionStorage
+    // Sessão local já foi limpa
   }
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i += 1) {
-      const k = window.localStorage.key(i);
-      if (k && k.startsWith("latam_user_permissions_")) {
-        keysToRemove.push(k);
-      }
-    }
-    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
-  } catch {
-    // Ignora falha de acesso ao localStorage
-  }
-}
-
-export async function signOutEverywhere(queryClient: QueryClient) {
-  await queryClient.cancelQueries();
-  queryClient.clear();
-  clearBrowserArtifacts();
-  await supabase.auth.signOut();
-  // Full reload clears the dashboard engine and its in-memory records.
-  window.location.replace("/auth");
 }

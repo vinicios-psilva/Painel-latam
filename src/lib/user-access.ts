@@ -60,7 +60,9 @@ export const ALL_FILTERS: { key: FilterKey; label: string }[] = [
 ];
 
 const STORAGE_PREFIX = "latam_user_permissions_v1_";
+const PERM_TTL_MS = 5 * 60 * 1000;
 let permissionsColumnUnsupported = false;
+const inflightLoads = new Map<string, Promise<UserAccessPermissions>>();
 
 function isMissingColumnError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
@@ -108,20 +110,14 @@ export function normalizePermissions(raw: unknown): UserAccessPermissions {
   if (!raw || typeof raw !== "object") return base;
 
   const obj = raw as Partial<UserAccessPermissions>;
-  if (
-    obj.blocked_all === undefined &&
-    obj.pages === undefined &&
-    obj.filters === undefined
-  ) {
+  if (obj.blocked_all === undefined && obj.pages === undefined && obj.filters === undefined) {
     return base;
   }
 
   const blockedAll = Boolean(obj.blocked_all);
   const pages = {
-    painel:
-      typeof obj.pages?.painel === "boolean" ? obj.pages.painel : !blockedAll,
-    analises:
-      typeof obj.pages?.analises === "boolean" ? obj.pages.analises : !blockedAll,
+    painel: typeof obj.pages?.painel === "boolean" ? obj.pages.painel : !blockedAll,
+    analises: typeof obj.pages?.analises === "boolean" ? obj.pages.analises : !blockedAll,
     conta: typeof obj.pages?.conta === "boolean" ? obj.pages.conta : true,
   };
 
@@ -141,21 +137,36 @@ export function normalizePermissions(raw: unknown): UserAccessPermissions {
   };
 }
 
-export function getLocalUserPermissions(userId: string): UserAccessPermissions {
+type StoredPermEnvelope = {
+  savedAt: number;
+  permissions: UserAccessPermissions;
+};
+
+function readPermEnvelope(userId: string): StoredPermEnvelope | null {
   try {
     const saved = window.localStorage.getItem(`${STORAGE_PREFIX}${userId}`);
-    if (saved) {
-      return normalizePermissions(JSON.parse(saved));
+    if (!saved) return null;
+    const parsed = JSON.parse(saved) as Partial<StoredPermEnvelope>;
+    if (parsed && typeof parsed === "object" && "permissions" in parsed) {
+      return {
+        savedAt: typeof parsed.savedAt === "number" ? parsed.savedAt : 0,
+        permissions: normalizePermissions(parsed.permissions),
+      };
     }
+    return { savedAt: 0, permissions: normalizePermissions(parsed) };
   } catch {
-    // Ignora falha de storage
+    return null;
   }
-  return createDefaultPermissions(false);
+}
+
+export function getLocalUserPermissions(userId: string): UserAccessPermissions {
+  return readPermEnvelope(userId)?.permissions ?? createDefaultPermissions(false);
 }
 
 export function setLocalUserPermissions(userId: string, perms: UserAccessPermissions): void {
   try {
-    window.localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify(perms));
+    const envelope: StoredPermEnvelope = { savedAt: Date.now(), permissions: perms };
+    window.localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify(envelope));
     window.dispatchEvent(
       new CustomEvent("latam:permissions-updated", { detail: { userId, permissions: perms } }),
     );
@@ -174,37 +185,51 @@ export function extractPermissionsFromProfile(
 }
 
 export async function loadUserPermissions(userId: string): Promise<UserAccessPermissions> {
-  const localPerms = getLocalUserPermissions(userId);
+  const envelope = readPermEnvelope(userId);
+  const localPerms = envelope?.permissions ?? createDefaultPermissions(false);
   if (!userId || permissionsColumnUnsupported) {
     return localPerms;
   }
+  if (envelope && Date.now() - envelope.savedAt < PERM_TTL_MS) {
+    return localPerms;
+  }
 
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("permissions")
-      .eq("id", userId)
-      .maybeSingle();
+  const existing = inflightLoads.get(userId);
+  if (existing) return existing;
 
-    if (error) {
-      if (isMissingColumnError(error)) {
+  const promise = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("permissions")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (error) {
+        if (isMissingColumnError(error)) {
+          permissionsColumnUnsupported = true;
+        }
+        return localPerms;
+      }
+
+      if (data && typeof data === "object" && "permissions" in data) {
+        return extractPermissionsFromProfile(
+          userId,
+          (data as { permissions?: unknown }).permissions,
+        );
+      }
+    } catch (err) {
+      if (isMissingColumnError(err)) {
         permissionsColumnUnsupported = true;
       }
-      return localPerms;
     }
+    return localPerms;
+  })().finally(() => {
+    inflightLoads.delete(userId);
+  });
 
-    if (data && typeof data === "object" && "permissions" in data) {
-      return extractPermissionsFromProfile(
-        userId,
-        (data as { permissions?: unknown }).permissions,
-      );
-    }
-  } catch (err) {
-    if (isMissingColumnError(err)) {
-      permissionsColumnUnsupported = true;
-    }
-  }
-  return localPerms;
+  inflightLoads.set(userId, promise);
+  return promise;
 }
 
 export async function saveUserPermissions(

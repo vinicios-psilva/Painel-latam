@@ -1,10 +1,11 @@
-// Server-only: the dashboard records are bundled with the server and never shipped as public files.
-import filterOptions from "./painel-data/filterOptions.json?raw";
-import npsData from "./painel-data/npsData.json?raw";
-import fcrData from "./painel-data/fcrData.json?raw";
-import quartisData from "./painel-data/quartisData.json?raw";
+// Server-only: datasets are served from Supabase; static ?raw bundles are omitted to reduce build/SSR memory.
+export const PAINEL_DATASETS = {
+  filterOptions: "{}",
+  npsData: "[]",
+  fcrData: "[]",
+  quartisData: "[]",
+} as const;
 
-export const PAINEL_DATASETS = { filterOptions, npsData, fcrData, quartisData } as const;
 export type PainelDatasetName = keyof typeof PAINEL_DATASETS;
 
 export function readPainelDataset(name: PainelDatasetName): string {

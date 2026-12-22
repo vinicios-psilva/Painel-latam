@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { selectPainelTab } from "@/components/painel/PainelDashboard";
+import { selectPainelTab } from "@/lib/painel-bridge";
 import { UserAvatar, getUserIdentity } from "@/components/app/UserAvatar";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";

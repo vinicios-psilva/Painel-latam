@@ -262,7 +262,7 @@ async function fetchByCursor(
       query = query.gt("row_key", lastKey);
     }
     if (updatedSince) {
-      query = query.gte("updated_at", updatedSince);
+      query = query.gt("updated_at", updatedSince);
     }
 
     const { data, error } = await query;
@@ -280,12 +280,19 @@ async function fetchByCursor(
   return rows;
 }
 
+let npsSlimViewSupported: boolean | null = null;
+
 async function fetchNpsCursor(updatedSince?: string): Promise<Record<string, unknown>[]> {
-  try {
-    return await fetchByCursor("vw_painel_nps_slim", NPS_SLIM_COLS, updatedSince);
-  } catch {
-    return await fetchByCursor("nps_records", NPS_SLIM_COLS, updatedSince);
+  if (npsSlimViewSupported !== false) {
+    try {
+      const rows = await fetchByCursor("vw_painel_nps_slim", NPS_SLIM_COLS, updatedSince);
+      npsSlimViewSupported = true;
+      return rows;
+    } catch {
+      npsSlimViewSupported = false;
+    }
   }
+  return await fetchByCursor("nps_records", NPS_SLIM_COLS, updatedSince);
 }
 
 function mergeDeltaRows(
@@ -313,7 +320,7 @@ function getMaxUpdatedAt(rows: Record<string, unknown>[]): string | undefined {
   }
   if (!maxIso) return undefined;
   const ms = Date.parse(maxIso);
-  return Number.isFinite(ms) ? new Date(ms - 30_000).toISOString() : undefined;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
 }
 
 let lastRawCache: {
@@ -321,6 +328,28 @@ let lastRawCache: {
   fcr: Record<string, unknown>[];
   quartis: Record<string, unknown>[];
 } | null = null;
+
+async function getBaseRawForDelta(
+  key: "nps" | "fcr" | "quartis",
+  version?: string,
+): Promise<Record<string, unknown>[]> {
+  if (lastRawCache?.[key]?.length) {
+    return lastRawCache[key];
+  }
+  const cached = await readCachedDataset<Record<string, unknown>[]>(
+    key === "nps" ? "npsData" : key === "fcr" ? "fcrData" : "quartisData",
+    version,
+  );
+  if (cached?.length) {
+    lastRawCache = {
+      nps: key === "nps" ? cached : lastRawCache?.nps ?? [],
+      fcr: key === "fcr" ? cached : lastRawCache?.fcr ?? [],
+      quartis: key === "quartis" ? cached : lastRawCache?.quartis ?? [],
+    };
+    return cached;
+  }
+  return [];
+}
 
 export async function loadPainelData(): Promise<PainelDataPayload> {
   try {
@@ -352,22 +381,15 @@ export async function loadPainelData(): Promise<PainelDataPayload> {
       readCachedDataset<Record<string, unknown>[]>("quartisData", quartisVer),
     ]);
 
-    let npsRaw = cachedNps;
-    if (!npsRaw) {
-      npsRaw = await fetchNpsCursor();
-      if (npsRaw.length > 0) await writeCachedDataset("npsData", npsVer, npsRaw);
-    }
+    const npsRaw = cachedNps ?? (await fetchNpsCursor());
+    if (!cachedNps && npsRaw.length > 0) await writeCachedDataset("npsData", npsVer, npsRaw);
 
-    let fcrRaw = cachedFcr;
-    if (!fcrRaw) {
-      fcrRaw = await fetchByCursor("fcr_records", FCR_SLIM_COLS);
-      if (fcrRaw.length > 0) await writeCachedDataset("fcrData", fcrVer, fcrRaw);
-    }
+    const fcrRaw = cachedFcr ?? (await fetchByCursor("fcr_records", FCR_SLIM_COLS));
+    if (!cachedFcr && fcrRaw.length > 0) await writeCachedDataset("fcrData", fcrVer, fcrRaw);
 
-    let quartisRaw = cachedQuartis;
-    if (!quartisRaw) {
-      quartisRaw = await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS);
-      if (quartisRaw.length > 0) await writeCachedDataset("quartisData", quartisVer, quartisRaw);
+    const quartisRaw = cachedQuartis ?? (await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS));
+    if (!cachedQuartis && quartisRaw.length > 0) {
+      await writeCachedDataset("quartisData", quartisVer, quartisRaw);
     }
 
     lastRawCache = { nps: npsRaw, fcr: fcrRaw, quartis: quartisRaw };
@@ -394,8 +416,6 @@ export async function syncPainelDataIncremental(
   current: PainelDataPayload,
 ): Promise<PainelDataPayload> {
   try {
-    await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2500));
-
     const meta = await fetchSyncMeta();
     const versions = toVersionRecord(meta);
     const prevVersions = current.versions ?? {};
@@ -428,7 +448,7 @@ export async function syncPainelDataIncremental(
 
     let npsData = current.npsData;
     if (npsChanged) {
-      const baseNps = lastRawCache?.nps ?? [];
+      const baseNps = await getBaseRawForDelta("nps", prevVersions["npsData"]);
       const canDelta = (meta["npsData"]?.deletedCount ?? 0) === 0 && baseNps.length > 0;
       const sinceIso = canDelta ? getMaxUpdatedAt(baseNps) : undefined;
       const fetched = await fetchNpsCursor(sinceIso);
@@ -442,7 +462,7 @@ export async function syncPainelDataIncremental(
 
     let fcrData = current.fcrData;
     if (fcrChanged) {
-      const baseFcr = lastRawCache?.fcr ?? [];
+      const baseFcr = await getBaseRawForDelta("fcr", prevVersions["fcrData"]);
       const canDelta = (meta["fcrData"]?.deletedCount ?? 0) === 0 && baseFcr.length > 0;
       const sinceIso = canDelta ? getMaxUpdatedAt(baseFcr) : undefined;
       const fetched = await fetchByCursor("fcr_records", FCR_SLIM_COLS, sinceIso);
@@ -456,7 +476,7 @@ export async function syncPainelDataIncremental(
 
     let quartisData = current.quartisData;
     if (quartisChanged) {
-      const baseQuartis = lastRawCache?.quartis ?? [];
+      const baseQuartis = await getBaseRawForDelta("quartis", prevVersions["quartisData"]);
       const canDelta = (meta["quartisData"]?.deletedCount ?? 0) === 0 && baseQuartis.length > 0;
       const sinceIso = canDelta ? getMaxUpdatedAt(baseQuartis) : undefined;
       const fetched = await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS, sinceIso);

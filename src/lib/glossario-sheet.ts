@@ -10,6 +10,25 @@ export type GlossarioItem = {
 export type GlossarioMap = Record<string, GlossarioItem[]>;
 
 const STORAGE_KEY = "latam-painel-glossario-v2";
+const HASH_STORAGE_KEY = "latam-painel-glossario-hash-v2";
+let remoteGlossarioCheckedInSession = false;
+
+function computeGlossarioHash(glossario: GlossarioMap): string {
+  const canonical = JSON.stringify(
+    Object.keys(glossario)
+      .sort()
+      .reduce<GlossarioMap>((acc, k) => {
+        acc[k] = glossario[k] ?? [];
+        return acc;
+      }, {}),
+  );
+  let hash = 2166136261;
+  for (let i = 0; i < canonical.length; i++) {
+    hash ^= canonical.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `fnv1a_${(hash >>> 0).toString(16)}`;
+}
 
 export async function parseGlossarioFromExcelFile(file: File): Promise<GlossarioMap> {
   const XLSX = await import("xlsx");
@@ -131,8 +150,14 @@ export function loadSavedGlossario(): GlossarioMap {
 }
 
 export async function saveGlossarioEverywhere(glossario: GlossarioMap): Promise<void> {
+  const nextHash = computeGlossarioHash(glossario);
+
   if (typeof window !== "undefined") {
+    const prevHash = window.localStorage.getItem(HASH_STORAGE_KEY);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(glossario));
+    if (prevHash === nextHash) {
+      return;
+    }
   }
 
   try {
@@ -140,29 +165,42 @@ export async function saveGlossarioEverywhere(glossario: GlossarioMap): Promise<
       {
         id: 1,
         glossario: glossario as unknown as Json,
-        glossario_hash: `GLOSSARIO_${Date.now()}`,
+        glossario_hash: nextHash,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "id" },
     );
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(HASH_STORAGE_KEY, nextHash);
+    }
   } catch {
     // Mantém salvo localmente caso RLS bloqueie escrita
   }
 }
 
-export async function fetchRemoteGlossario(): Promise<GlossarioMap | null> {
+export async function fetchRemoteGlossario(force = false): Promise<GlossarioMap | null> {
+  if (!force && remoteGlossarioCheckedInSession) {
+    return null;
+  }
+  remoteGlossarioCheckedInSession = true;
+
   try {
+    const localHash =
+      typeof window !== "undefined" ? window.localStorage.getItem(HASH_STORAGE_KEY) : null;
+
     const { data, error } = await supabase
       .from("painel_glossario")
-      .select("glossario")
+      .select("glossario, glossario_hash")
       .eq("id", 1)
       .maybeSingle();
 
     if (!error && data?.glossario && typeof data.glossario === "object" && !Array.isArray(data.glossario)) {
       const remote = data.glossario as unknown as GlossarioMap;
       if (Object.keys(remote).length > 0) {
-        if (typeof window !== "undefined") {
+        const remoteHash = data.glossario_hash || computeGlossarioHash(remote);
+        if (typeof window !== "undefined" && remoteHash !== localHash) {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
+          window.localStorage.setItem(HASH_STORAGE_KEY, remoteHash);
         }
         return remote;
       }

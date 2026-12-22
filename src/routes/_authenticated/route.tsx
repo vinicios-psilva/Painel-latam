@@ -1,5 +1,12 @@
+import { useEffect } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  attachAuthErrorListeners,
+  recoverFromInvalidRefreshToken,
+} from "@/integrations/supabase/auth-resilience";
+import { isAuthRefreshError } from "@/lib/security";
 
 type CachedProfile = {
   id: string;
@@ -13,16 +20,23 @@ let cachedProfile: { userId: string; data: CachedProfile | null; at: number } | 
 const PROFILE_CACHE_TTL_MS = 60_000;
 
 async function resolveAuthenticatedUser() {
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError && isAuthRefreshError(sessionError)) {
+    await recoverFromInvalidRefreshToken(undefined, "/auth");
+    return null;
+  }
   if (sessionData.session?.user) {
     return sessionData.session.user;
   }
 
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) {
+  if (error) {
+    if (isAuthRefreshError(error)) {
+      await recoverFromInvalidRefreshToken(undefined, "/auth");
+    }
     return null;
   }
-  return data.user;
+  return data.user ?? null;
 }
 
 export const Route = createFileRoute("/_authenticated")({
@@ -62,5 +76,15 @@ export const Route = createFileRoute("/_authenticated")({
       profile,
     };
   },
-  component: () => <Outlet />,
+  component: AuthenticatedLayout,
 });
+
+function AuthenticatedLayout() {
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    return attachAuthErrorListeners(queryClient);
+  }, [queryClient]);
+
+  return <Outlet />;
+}

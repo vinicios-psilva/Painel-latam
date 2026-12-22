@@ -16,6 +16,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { sanitizeSearchId } from "@/lib/security";
 
 import { AppShell } from "@/components/app/AppShell";
 import type { AnalisesView } from "@/lib/analises-views";
@@ -41,6 +42,12 @@ type NpsRecordRow = Database["public"]["Tables"]["nps_records"]["Row"];
 type QualitativaLeaRow = Database["public"]["Tables"]["qualitativa_detratores_lea"]["Row"];
 
 const VALID_VIEWS: AnalisesView[] = ["incluir", "detratores", "analises", "inadmissiveis"];
+
+const TRATATIVAS_LIST_COLS =
+  "id,row_key,row_hash,origem,created_by,created_at,updated_at,analista_responsavel,data_registro,id_chamada,bp_agente,supervisor,pilar_impacto,inadmissivel,resumo,numero_pnr,sag_skill,data_contato,rk,nome_operador,coordenador,sag_agente,estado_atuacao,canal,turno,senioridade,motivo_base_nps,motivo_contato,abertura_motivo_contato,kpi_analisado,data_resposta_nps,nota_nps,sag_pesquisa,categoria_cliente,motivo_insatisfacao,verbatim_1,verbatim_2,qtd_atendimentos_jornada,agente_considerou_bot,pilar_nps,sub_motivo_1,sub_motivo_2,agente_fomentou_nps,oportunidades_processo,mencoes_odc,possibilidade_rechamada,cordialidade_empatia,esgotou_possibilidades,diferencial_atendimento";
+
+const DETRATORES_LIST_COLS =
+  "row_key,row_hash,origem_aba,id_pesquisa,id_chamada,data_contato,canal,celula,canal_contato,operador,bp,supervisor,turno,senioridade,site,nota_nps,classe,motivo_contato_assunto,detalhe_motivo,cliente_resolvido,cliente_insatisfacao_marcada,cliente_qtd_ligacoes,lea_fcr,lea_x_cliente,lea_motivo_nao_fcr,lea_grupo_motivo,lea_nota,cliente_comentario_nps,cliente_comentario_adicional,lea_motivo_contato,lea_resolucao,lea_acao_operador,lea_comportamento_incomum,causa_principal_fcr,causa_secundaria_fcr,causa_principal_nps,causa_secundaria_nps,motivo_contato_avaliado,agente_considerou_bot,controlavel_konecta,lea_avaliou_certo,acao_melhoria,responsavel_acao,agente_fomentou_nps,observacao_analista,analista,data_analise,updated_at";
 
 const MOTIVOS_CONTATO_OPCOES = [
   "Não identificado",
@@ -310,16 +317,21 @@ function AnalisesPage() {
     }
   };
 
-  const buscarDadosBaseNps = async (idBusca: string) => {
-    const clean = idBusca.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-    if (!clean) return;
+const buscarDadosBaseNps = async (idBusca: string) => {
+  const clean = sanitizeSearchId(idBusca);
+  if (!clean) {
+    if (idBusca.trim()) {
+      toast.warning("ID inválido. Use apenas letras, números, '-' ou '_'.");
+    }
+    return;
+  }
 
-    setBuscandoId(true);
-    const { data, error } = await supabase
+  setBuscandoId(true);
+  const { data, error } = await supabase
     .from("nps_records")
     .select(
-    "row_key,bp_agente,rk,nota_nps,d,p,n,categoria_cliente,tipo,motivo_insatisfacao,q_nps_m,supervisor,data,agente,sag,estado,canal,turno,safra,motivo,data_resposta,verbatim_1,verbatim_2,duracao_ultima_chamada",
-  )
+      "row_key,bp_agente,rk,nota_nps,d,p,n,categoria_cliente,tipo,motivo_insatisfacao,q_nps_m,supervisor,data,agente,sag,estado,canal,turno,safra,motivo,data_resposta,verbatim_1,verbatim_2,duracao_ultima_chamada",
+    )
     .or(`id_chamada.eq.${clean},id_busca.eq.${clean},row_key.eq.${clean}`)
     .limit(1)
     .maybeSingle();
@@ -401,19 +413,19 @@ function AnalisesPage() {
     setInadmissivel(valor);
   };
 
-const carregarTratativas = async () => {
-  setLoading(true);
-  const { data, error } = await supabase
-    .from("tratativas")
-    .select("*")
-    .order("data_registro", { ascending: false })
-    .limit(1000);
+  const carregarTratativas = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("tratativas")
+      .select(TRATATIVAS_LIST_COLS)
+      .order("data_registro", { ascending: false })
+      .limit(500);
 
     if (error) {
       console.error("Erro ao carregar tratativas:", error);
       toast.error("Não foi possível carregar o histórico de análises.");
     } else {
-      setRegistros(data ?? []);
+      setRegistros((data ?? []) as unknown as TratativaRow[]);
     }
     setLoading(false);
   };
@@ -422,7 +434,7 @@ const carregarTratativas = async () => {
     setLoadingDetratores(true);
     const { data, error } = await supabase
       .from("qualitativa_detratores_lea")
-      .select("*")
+      .select(DETRATORES_LIST_COLS)
       .order("data_contato", { ascending: false })
       .limit(300);
 
@@ -430,42 +442,69 @@ const carregarTratativas = async () => {
       console.error("Erro ao carregar qualitativa_detratores_lea:", error);
       toast.error("Não foi possível carregar a base qualitativa NPS x LEA.");
     } else {
-      setDetratores(data ?? []);
+      setDetratores((data ?? []) as unknown as QualitativaLeaRow[]);
     }
     setLoadingDetratores(false);
   };
 
   useEffect(() => {
-  const precisaTratativas =
-    effectiveView === "analises" || effectiveView === "inadmissiveis";
+    const precisaTratativas =
+      effectiveView === "analises" || effectiveView === "inadmissiveis";
 
-  if (precisaTratativas) {
-    void carregarTratativas();
-  } else {
-    setLoading(false);
-  }
+    if (precisaTratativas) {
+      void carregarTratativas();
+    } else {
+      setLoading(false);
+    }
 
-  if (effectiveView === "detratores") {
-    void carregarBaseDetratores();
-  }
+    if (effectiveView === "detratores") {
+      void carregarBaseDetratores();
+    }
 
-  if (!precisaTratativas) return;
+    if (!precisaTratativas) return;
 
-  const channel = supabase
-    .channel("tratativas-realtime-sync")
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "tratativas" },
-      () => {
-        void carregarTratativas();
-      },
-    )
-    .subscribe();
+    let debounceTimer: number | undefined;
+    const channel = supabase
+      .channel("tratativas-realtime-sync")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tratativas" },
+        (payload) => {
+          if (payload.eventType === "INSERT" && payload.new) {
+            const novo = payload.new as TratativaRow;
+            setRegistros((prev) => {
+              if (prev.some((r) => r.row_key === novo.row_key)) return prev;
+              return [novo, ...prev].slice(0, 500);
+            });
+            return;
+          }
+          if (payload.eventType === "UPDATE" && payload.new) {
+            const atualizado = payload.new as TratativaRow;
+            setRegistros((prev) =>
+              prev.map((r) => (r.row_key === atualizado.row_key ? atualizado : r)),
+            );
+            return;
+          }
+          if (payload.eventType === "DELETE" && payload.old) {
+            const removido = payload.old as Partial<TratativaRow>;
+            if (removido.row_key) {
+              setRegistros((prev) => prev.filter((r) => r.row_key !== removido.row_key));
+              return;
+            }
+          }
+          window.clearTimeout(debounceTimer);
+          debounceTimer = window.setTimeout(() => {
+            void carregarTratativas();
+          }, 1200);
+        },
+      )
+      .subscribe();
 
-  return () => {
-    void supabase.removeChannel(channel);
-  };
-}, [effectiveView]);
+    return () => {
+      window.clearTimeout(debounceTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [effectiveView]);
 
   const handleSalvar = async (e: FormEvent) => {
     e.preventDefault();
@@ -1530,6 +1569,90 @@ const carregarTratativas = async () => {
                           </tr>
                         );
                       })
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </section>
+        )}
+
+        {(effectiveView === "analises" || effectiveView === "inadmissiveis") && (
+          <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 module-gradient-strip rounded-xl px-3 py-2.5">
+              <h2 className="text-sm font-bold text-foreground">
+                {effectiveView === "inadmissiveis"
+                  ? `Inadmissíveis (${registrosFiltrados.length})`
+                  : `Histórico de Análises (${registrosFiltrados.length})`}
+              </h2>
+              <div className="relative min-w-62.5">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar ID, BP, operador, supervisor, pilar..."
+                  className="field-input pl-8!"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-border bg-surface-deep/85 shadow-inner">
+              {loading ? (
+                <TableRowsSkeleton rows={6} cols={8} />
+              ) : (
+                <table className="enhanced-table whitespace-nowrap text-xs">
+                  <thead>
+                    <tr>
+                      <th>DATA ANÁLISE</th>
+                      <th>ID CHAMADA</th>
+                      <th>BP</th>
+                      <th>OPERADOR</th>
+                      <th>SUPERVISOR</th>
+                      <th>PILAR / IMPACTO</th>
+                      <th>INADMISSÍVEL</th>
+                      <th>ANALISTA</th>
+                      <th>RESUMO</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/40">
+                    {registrosFiltrados.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                          Nenhum registro encontrado.
+                        </td>
+                      </tr>
+                    ) : (
+                      registrosFiltrados.map((r) => (
+                        <tr key={r.row_key} className="hover:bg-surface-hover/50 transition-colors">
+                          <td className="font-mono text-[11px]">{r.data_registro || "-"}</td>
+                          <td className="font-mono text-[11px] font-bold">{r.id_chamada || "-"}</td>
+                          <td className="font-mono">{r.bp_agente || "-"}</td>
+                          <td>{r.nome_operador || "-"}</td>
+                          <td>{r.supervisor || "-"}</td>
+                          <td className="max-w-64 truncate" title={r.pilar_impacto || "-"}>
+                            {r.pilar_impacto || "-"}
+                          </td>
+                          <td>
+                            <span
+                              className={cn(
+                                "rounded-md border px-2 py-0.5 text-[10px] font-black",
+                                r.inadmissivel === "SIM"
+                                  ? "border-destructive/40 bg-destructive/15 text-destructive"
+                                  : "border-success/40 bg-success/15 text-success",
+                              )}
+                            >
+                              {r.inadmissivel || "-"}
+                            </span>
+                          </td>
+                          <td className="max-w-48 truncate" title={r.analista_responsavel || "-"}>
+                            {r.analista_responsavel || "-"}
+                          </td>
+                          <td className="max-w-72 truncate" title={r.resumo || "-"}>
+                            {r.resumo || "-"}
+                          </td>
+                        </tr>
+                      ))
                     )}
                   </tbody>
                 </table>
