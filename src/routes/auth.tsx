@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isAllowedEmail } from "@/lib/access";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { cn } from "@/lib/utils";
+import { PublicFooter } from "@/components/app/PublicFooter";
 
 type AuthSearch = {
   redirect?: string | undefined;
@@ -240,7 +241,10 @@ function AuthPage() {
           </div>
         </div>
       </main>
+      <PublicFooter/>
     </div>
+
+    
   );
 }
 
