@@ -12,6 +12,7 @@ import {
 import heroImage from "@/assets/hero-wing-twilight.jpg";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { PAINEL_TABS, PAINEL_TAB_LABELS } from "@/lib/painel-tabs";
+import { PublicFooter } from "@/components/app/PublicFooter";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -156,6 +157,7 @@ function Landing() {
           ))}
         </div>
       </section>
+      <PublicFooter/>
     </div>
   );
 }
