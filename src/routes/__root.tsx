@@ -142,6 +142,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
+        export const Route = createRootRoute({
+          head: () => ({
+            meta: [
+              name: "google-site-verification",
+              content: <meta name="google-site-verification" content="Ll5m0vSRl9_XhoGn3sH1iFOFijQAL-oUnEHF2PgSQgQ" />
+            ]
+          })
+        })
       </head>
       <body className="min-h-screen bg-transparent text-foreground antialiased selection:bg-primary/25 selection:text-foreground">
         <div className="app-wallpaper" aria-hidden="true">
