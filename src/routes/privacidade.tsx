@@ -75,7 +75,7 @@ function PrivacidadePage() {
           </h2>
           <p className="text-muted-foreground">
             Os dados de perfil e controle de acesso são armazenados em infraestrutura
-            configurada para a operação (Supabase / ambiente da aplicação) com controles
+            configurada para a operação com controles
             de acesso. <strong>Os dados não são vendidos, alugados ou compartilhados com
             terceiros fora da operação LATAM</strong>, exceto quando exigido por obrigação
             legal ou determinação de autoridade competente.
