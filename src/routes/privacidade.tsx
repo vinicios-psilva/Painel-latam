@@ -83,7 +83,7 @@ function PrivacidadePage() {
         </section>
 
         <footer className="border-t border-border pt-4 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-2">
-          <span>Qualidade LATAM · Uso exclusivamente interno.</span>
+          <span>Uso exclusivamente interno.</span>
           <Link to="/auth" className="underline hover:text-foreground">
             Acessar o painel
           </Link>
