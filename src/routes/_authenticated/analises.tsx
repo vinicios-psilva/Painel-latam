@@ -54,7 +54,7 @@ type QualitativaLeaRow = Omit<QualitativaLeaDbRow, "row_key" | "row_hash" | "ori
 };
 
 const VALID_VIEWS: AnalisesView[] = ["incluir", "detratores", "analises", "inadmissiveis"];
-const DETRATORES_PAGE_SIZE = 100;
+const DETRATORES_PAGE_SIZE = 20;
 
 const TRATATIVAS_LIST_COLS = [
   "id",
