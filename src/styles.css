@@ -557,3 +557,16 @@ input[type="date"].field-input::-webkit-calendar-picker-indicator:hover,
   -webkit-backdrop-filter: blur(8px) saturate(135%);
 }
 
+.enhanced-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto;
+}
+
+.enhanced-table th,
+.enhanced-table td {
+  padding: 0.55rem 0.85rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}

@@ -1,5 +1,12 @@
-import { ReportDesvioCard, type ReportDesvioData } from "@/routes/_authenticated/ReportDesvioCard";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { ReportDesvioCard, type ReportDesvioData } from "@/routes/_authenticated/-ReportDesvioCard";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   CheckCircle2,
@@ -39,15 +46,101 @@ import { cn } from "@/lib/utils";
 
 type TratativaRow = Database["public"]["Tables"]["tratativas"]["Row"];
 type NpsRecordRow = Database["public"]["Tables"]["nps_records"]["Row"];
-type QualitativaLeaRow = Database["public"]["Tables"]["qualitativa_detratores_lea"]["Row"];
+type QualitativaLeaDbRow = Database["public"]["Tables"]["qualitativa_detratores_lea"]["Row"];
+
+type QualitativaLeaRow = Omit<QualitativaLeaDbRow, "row_key" | "row_hash" | "origem_aba"> & {
+  status_cruzamento?: string | null;
+  aba_fcr_origem?: string | null;
+};
 
 const VALID_VIEWS: AnalisesView[] = ["incluir", "detratores", "analises", "inadmissiveis"];
+const DETRATORES_PAGE_SIZE = 100;
 
-const TRATATIVAS_LIST_COLS =
-  "id,row_key,row_hash,origem,created_by,created_at,updated_at,analista_responsavel,data_registro,id_chamada,bp_agente,supervisor,pilar_impacto,inadmissivel,resumo,numero_pnr,sag_skill,data_contato,rk,nome_operador,coordenador,sag_agente,estado_atuacao,canal,turno,senioridade,motivo_base_nps,motivo_contato,abertura_motivo_contato,kpi_analisado,data_resposta_nps,nota_nps,sag_pesquisa,categoria_cliente,motivo_insatisfacao,verbatim_1,verbatim_2,qtd_atendimentos_jornada,agente_considerou_bot,pilar_nps,sub_motivo_1,sub_motivo_2,agente_fomentou_nps,oportunidades_processo,mencoes_odc,possibilidade_rechamada,cordialidade_empatia,esgotou_possibilidades,diferencial_atendimento";
+const TRATATIVAS_LIST_COLS = [
+  "id",
+  "row_key",
+  "row_hash",
+  "origem",
+  "inadmissivel",
+  "id_pesquisa",
+  "id_chamada",
+  "data_contato",
+  "canal",
+  "canal_detalhado",
+  "ultima_habilidade",
+  "operador",
+  "bp",
+  "turno",
+  "senioridade",
+  "site",
+  "supervisor",
+  "nota_nps",
+  "classe",
+  "motivo_do_contato_assunto",
+  "detalhe_do_motivo",
+  "cliente_insatisfacao_marcada",
+  "cliente_comentario_nps",
+  "cliente_comentario_adicional",
+  "cliente_n_de_ligacoes",
+  "cliente_resolvido_medallia",
+  "lea_fcr",
+  "lea_x_medallia",
+  "lea_motivo_nao_fcr",
+  "lea_nota_precisao",
+  "lea_motivo_do_contato",
+  "lea_resolucao",
+  "lea_acao_do_operador",
+  "lea_comportamento_incomum",
+  "causa_principal_do_fcr",
+  "causa_secundaria_fcr",
+  "causa_principal_do_nps",
+  "causa_secundaria_nps",
+  "motivo_de_contato_avaliado",
+  "avaliacao_agente_considerou_bot",
+  "controlavel_pela_konecta",
+  "o_lea_avaliou_certo",
+  "acao_de_melhoria",
+  "responsavel_pela_acao",
+  "agente_fomentou_nps",
+  "observacao_do_analista",
+  "analista",
+  "data_da_analise",
+  "updated_at",
+].join(",");
 
-const DETRATORES_LIST_COLS =
-  "row_key,row_hash,origem_aba,id_pesquisa,id_chamada,data_contato,canal,celula,canal_contato,operador,bp,supervisor,turno,senioridade,site,nota_nps,classe,motivo_contato_assunto,detalhe_motivo,cliente_resolvido,cliente_insatisfacao_marcada,cliente_qtd_ligacoes,lea_fcr,lea_x_cliente,lea_motivo_nao_fcr,lea_grupo_motivo,lea_nota,cliente_comentario_nps,cliente_comentario_adicional,lea_motivo_contato,lea_resolucao,lea_acao_operador,lea_comportamento_incomum,causa_principal_fcr,causa_secundaria_fcr,causa_principal_nps,causa_secundaria_nps,motivo_contato_avaliado,agente_considerou_bot,controlavel_konecta,lea_avaliou_certo,acao_melhoria,responsavel_acao,agente_fomentou_nps,observacao_analista,analista,data_analise,updated_at";
+const DETRATORES_LIST_COLS = [
+  "id_pesquisa",
+  "id_chamada",
+  "data_contato",
+  "canal",
+  "celula",
+  "canal_contato",
+  "operador",
+  "bp",
+  "supervisor",
+  "turno",
+  "senioridade",
+  "site",
+  "nota_nps",
+  "classe",
+  "motivo_contato_assunto",
+  "detalhe_motivo",
+  "cliente_resolvido",
+  "cliente_insatisfacao_marcada",
+  "cliente_qtd_ligacoes",
+  "lea_fcr",
+  "lea_motivo_nao_fcr",
+  "lea_nota",
+  "cliente_comentario_nps",
+  "cliente_comentario_adicional",
+  "lea_motivo_contato",
+  "lea_resolucao",
+  "lea_acao_operador",
+  "lea_comportamento_incomum",
+  "status_cruzamento",
+  "aba_fcr_origem",
+  "updated_at",
+].join(",");
 
 const MOTIVOS_CONTATO_OPCOES = [
   "Não identificado",
@@ -88,7 +181,7 @@ function createInitialReportData(): ReportDesvioData {
     modelo: "blue",
     agente: "",
     rkBp: "",
-    celula: "PV2 LUA",
+    celula: "",
     supervisor: "",
     data: "",
     duracao: "00:00:00",
@@ -97,7 +190,7 @@ function createInitialReportData(): ReportDesvioData {
     notaNps: "",
     resumo: "",
     oportunidade: "",
-    acao: "Feedback individual",
+    acao: "",
     retorno: "24 horas",
     responsavel: "",
   };
@@ -132,6 +225,13 @@ function AnalisesPage() {
   const navigate = useNavigate();
   const userRole = profile?.role ?? "analista";
 
+  const [detratoresPage, setDetratoresPage] = useState(1);
+  const [detratoresTotalCount, setDetratoresTotalCount] = useState(0);
+  const [detratoresCountLoaded, setDetratoresCountLoaded] = useState(false);
+  const [dataAnaliseFmt] = useState(() => new Date().toLocaleString("pt-BR"));
+
+  const detratoresCacheRef = useRef(new Map<number, QualitativaLeaRow[]>());
+
   const canViewBaseAnalises = hasMinRole(userRole, "gestor");
   const canViewInadmissiveis = hasMinRole(userRole, "gestor");
 
@@ -156,7 +256,8 @@ function AnalisesPage() {
 
   const [registros, setRegistros] = useState<TratativaRow[]>([]);
   const [detratores, setDetratores] = useState<QualitativaLeaRow[]>([]);
-  const [emailsMap, setEmailsMap] = useState<Record<string, { email: string; coordenador: string }>>({});
+  const [detalheSelecionado, setDetalheSelecionado] = useState<QualitativaLeaRow | null>(null);
+  const [emailsMap, setEmailsMap] = useState<Record<string, { email: string; cargo: string }>>({});
   const [loading, setLoading] = useState(true);
   const [loadingDetratores, setLoadingDetratores] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -229,14 +330,14 @@ function AnalisesPage() {
 
     void supabase
       .from("supervisores_emails")
-      .select("supervisor,email,coordenador")
+      .select("nome,cargo,e_mail")
       .then(({ data }) => {
         if (!data) return;
-        const map: Record<string, { email: string; coordenador: string }> = {};
+        const map: Record<string, { email: string; cargo: string }> = {};
         for (const item of data) {
-          map[item.supervisor.trim().toUpperCase()] = {
-            email: item.email,
-            coordenador: item.coordenador,
+          map[item.nome.trim().toUpperCase()] = {
+            email: item.e_mail,
+            cargo: item.cargo,
           };
         }
         setEmailsMap(map);
@@ -288,6 +389,19 @@ function AnalisesPage() {
     [glossario, pilarImpacto, subMotivo1],
   );
 
+  const detratoresTotalPages = Math.max(
+    1,
+    Math.ceil(detratoresTotalCount / DETRATORES_PAGE_SIZE),
+  );
+  const detratoresRangeStart =
+    detratoresTotalCount === 0
+      ? 0
+      : (detratoresPage - 1) * DETRATORES_PAGE_SIZE + 1;
+  const detratoresRangeEnd = Math.min(
+    detratoresTotalCount,
+    detratoresPage * DETRATORES_PAGE_SIZE,
+  );
+
   const exemploGlossarioAtual = useMemo(() => {
     if (!pilarImpacto || !subMotivo1) return null;
     const match = submotivos2Disponiveis.find((item) => item.submotivo2 === subMotivo2);
@@ -317,24 +431,24 @@ function AnalisesPage() {
     }
   };
 
-const buscarDadosBaseNps = async (idBusca: string) => {
-  const clean = sanitizeSearchId(idBusca);
-  if (!clean) {
-    if (idBusca.trim()) {
-      toast.warning("ID inválido. Use apenas letras, números, '-' ou '_'.");
+  const buscarDadosBaseNps = async (idBusca: string) => {
+    const clean = sanitizeSearchId(idBusca);
+    if (!clean) {
+      if (idBusca.trim()) {
+        toast.warning("ID inválido. Use apenas letras, números, '-' ou '_'.");
+      }
+      return;
     }
-    return;
-  }
 
-  setBuscandoId(true);
-  const { data, error } = await supabase
-    .from("nps_records")
-    .select(
-      "row_key,bp_agente,rk,nota_nps,d,p,n,categoria_cliente,tipo,motivo_insatisfacao,q_nps_m,supervisor,data,agente,sag,estado,canal,turno,safra,motivo,data_resposta,verbatim_1,verbatim_2,duracao_ultima_chamada",
-    )
-    .or(`id_chamada.eq.${clean},id_busca.eq.${clean},row_key.eq.${clean}`)
-    .limit(1)
-    .maybeSingle();
+    setBuscandoId(true);
+    const { data, error } = await supabase
+      .from("nps_records")
+      .select(
+        "row_key,bp_agente,rk,nota_nps,d,p,n,categoria_cliente,tipo,motivo_insatisfacao,q_nps_m,supervisor,data,agente,sag,estado,canal,turno,safra,motivo,data_resposta,verbatim_1,verbatim_2,duracao_ultima_chamada",
+      )
+      .or(`id_chamada.eq.${clean},id_busca.eq.${clean},row_key.eq.${clean}`)
+      .limit(1)
+      .maybeSingle();
 
     setBuscandoId(false);
 
@@ -375,7 +489,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
           : "-";
 
     const supUpper = (data.supervisor ?? "").trim().toUpperCase();
-    const coordFromEmailBase = emailsMap[supUpper]?.coordenador;
+    const cargoFromEmailBase = emailsMap[supUpper]?.cargo;
 
     setNpsInfo(data);
     setBaseNpsBloqueada(true);
@@ -384,8 +498,8 @@ const buscarDadosBaseNps = async (idBusca: string) => {
     setRkAgente(rkVal);
     setNomeOperador(data.agente ?? "");
     setSupervisor(data.supervisor ?? "");
-    if (coordFromEmailBase && coordFromEmailBase !== "-") {
-      setCoordenador(coordFromEmailBase);
+    if (cargoFromEmailBase && cargoFromEmailBase !== "-") {
+      setCoordenador(cargoFromEmailBase);
     }
     setSagSkill(data.sag ?? "");
     setSagAgente(data.sag ?? "");
@@ -418,7 +532,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
     const { data, error } = await supabase
       .from("tratativas")
       .select(TRATATIVAS_LIST_COLS)
-      .order("data_registro", { ascending: false })
+      .order("data_da_analise", { ascending: false })
       .limit(500);
 
     if (error) {
@@ -430,19 +544,52 @@ const buscarDadosBaseNps = async (idBusca: string) => {
     setLoading(false);
   };
 
-  const carregarBaseDetratores = async () => {
+  const carregarBaseDetratores = async (
+    targetPage = detratoresPage,
+    options?: { forceRefresh?: boolean; forceCount?: boolean },
+  ) => {
+    const safePage = Math.max(1, targetPage);
+    const forceRefresh = options?.forceRefresh ?? false;
+    const shouldCount = options?.forceCount ?? !detratoresCountLoaded;
+
+    if (forceRefresh) {
+      detratoresCacheRef.current.clear();
+      setDetratoresCountLoaded(false);
+    }
+
+    const cachedRows = detratoresCacheRef.current.get(safePage);
+    if (cachedRows && !forceRefresh) {
+      setDetratores(cachedRows);
+      setDetratoresPage(safePage);
+      return;
+    }
+
+    const from = (safePage - 1) * DETRATORES_PAGE_SIZE;
+    const to = from + DETRATORES_PAGE_SIZE - 1;
+
     setLoadingDetratores(true);
-    const { data, error } = await supabase
+    const query = supabase
       .from("qualitativa_detratores_lea")
-      .select(DETRATORES_LIST_COLS)
+      .select(DETRATORES_LIST_COLS, shouldCount ? { count: "planned" } : undefined)
+      .eq("classe", "DETRATORES")
+      .eq("status_cruzamento", "MATCH FCR")
       .order("data_contato", { ascending: false })
-      .limit(300);
+      .range(from, to);
+
+    const { data, error, count } = await query;
 
     if (error) {
       console.error("Erro ao carregar qualitativa_detratores_lea:", error);
       toast.error("Não foi possível carregar a base qualitativa NPS x LEA.");
     } else {
-      setDetratores((data ?? []) as unknown as QualitativaLeaRow[]);
+      const rows = (data ?? []) as unknown as QualitativaLeaRow[];
+      detratoresCacheRef.current.set(safePage, rows);
+      setDetratores(rows);
+      setDetratoresPage(safePage);
+      if (shouldCount) {
+        setDetratoresCountLoaded(true);
+        setDetratoresTotalCount(count ?? rows.length);
+      }
     }
     setLoadingDetratores(false);
   };
@@ -458,7 +605,8 @@ const buscarDadosBaseNps = async (idBusca: string) => {
     }
 
     if (effectiveView === "detratores") {
-      void carregarBaseDetratores();
+      setDetalheSelecionado(null);
+      void carregarBaseDetratores(1, { forceCount: !detratoresCountLoaded });
     }
 
     if (!precisaTratativas) return;
@@ -512,59 +660,64 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
     setSaving(true);
     const now = new Date();
-    const dataFmt = now.toISOString().replace("T", " ").substring(0, 19);
+    const dataFmt = now.toISOString().slice(0, 10);
     const cleanId = idChamada.trim();
     const cleanBp = bpAgente.trim().toUpperCase();
     const cleanSup = supervisor.trim().toUpperCase();
 
-    const pilarCompleto = [pilarImpacto, subMotivo1, subMotivo2].filter(Boolean).join(" > ");
-
     const rowKey = `WEB_${Date.now()}_${cleanId.slice(0, 16)}`;
-    const rowHash = `${cleanSup}|${pilarCompleto}|${inadmissivel}|${analystEmail}`.slice(0, 24);
+    const rowHash = `${cleanSup}|${pilarImpacto}|${subMotivo1}|${inadmissivel}|${analystEmail}`.slice(0, 24);
 
     const { error } = await supabase.from("tratativas").insert({
       row_key: rowKey,
       row_hash: rowHash,
       origem: "WEB",
       created_by: user.id,
-      analista_responsavel: analystSignature,
-      data_registro: dataFmt,
-      id_chamada: cleanId || "-",
-      bp_agente: cleanBp || "-",
-      supervisor: cleanSup || "-",
-      pilar_impacto: pilarCompleto,
       inadmissivel,
-      resumo: resumo.trim() || "-",
-      numero_pnr: numeroPnr.trim(),
-      sag_skill: sagSkill || "-",
+      id_pesquisa: numeroPnr.trim() || "-",
+      id_chamada: cleanId || "-",
       data_contato: dataContato || "-",
-      rk: rkAgente || "-",
-      nome_operador: nomeOperador || "-",
-      coordenador: coordenador || "-",
-      sag_agente: sagAgente || "-",
-      estado_atuacao: estadoAtuacao || "-",
       canal: canal || "-",
+      canal_detalhado: canal || "-",
+      ultima_habilidade: sagSkill || "-",
+      operador: nomeOperador || "-",
+      bp: cleanBp || "-",
       turno: turno || "-",
       senioridade: senioridade || "-",
-      motivo_base_nps: motivoBaseNps || "-",
-      motivo_contato: motivoContato || "-",
-      abertura_motivo_contato: submotivoContato || "-",
-      kpi_analisado: "NPS",
-      data_resposta_nps: dataRespostaNps || "-",
+      site: estadoAtuacao || "-",
+      supervisor: cleanSup || "-",
       nota_nps: notaNps || "-",
-      sag_pesquisa: sagPesquisa || "-",
-      categoria_cliente: categoriaCliente || "-",
-      motivo_insatisfacao: motivoInsatisfacao || "-",
-      verbatim_1: verbatim1 || "-",
-      verbatim_2: verbatim2 || "-",
-      qtd_atendimentos_jornada: qtdAtendimentosJornada || "-",
-      agente_considerou_bot: mostrarCampoBot && agenteConsiderouBot ? agenteConsiderouBot : "-",
-      pilar_nps: pilarImpacto,
-      sub_motivo_1: subMotivo1,
-      sub_motivo_2: subMotivo2 || "-",
+      classe: "DETRATOR",
+      motivo_do_contato_assunto: motivoContato || "-",
+      detalhe_do_motivo: submotivoContato || "-",
+      cliente_insatisfacao_marcada: motivoInsatisfacao || "-",
+      cliente_comentario_nps: verbatim1 || "-",
+      cliente_comentario_adicional: verbatim2 || "-",
+      cliente_n_de_ligacoes: qtdAtendimentosJornada || "-",
+      cliente_resolvido_medallia: possibilidadeRechamada || "-",
+      lea_fcr: "-",
+      lea_x_medallia: "-",
+      lea_motivo_nao_fcr: "-",
+      lea_nota_precisao: "-",
+      lea_motivo_do_contato: "-",
+      lea_resolucao: "-",
+      lea_acao_do_operador: "-",
+      lea_comportamento_incomum: "-",
+      causa_principal_do_fcr: "-",
+      causa_secundaria_fcr: "-",
+      causa_principal_do_nps: pilarImpacto,
+      causa_secundaria_nps: subMotivo1,
+      motivo_de_contato_avaliado: subMotivo2 || "-",
+      avaliacao_agente_considerou_bot:
+        mostrarCampoBot && agenteConsiderouBot ? agenteConsiderouBot : "-",
+      controlavel_pela_konecta: "-",
+      o_lea_avaliou_certo: "-",
+      acao_de_melhoria: reportData.oportunidade.trim() || "-",
+      responsavel_pela_acao: cleanSup || "-",
       agente_fomentou_nps: agenteFomentouNps || "-",
-      oportunidades_processo: reportData.oportunidade.trim() || "-",
-      possibilidade_rechamada: possibilidadeRechamada || "-",
+      observacao_do_analista: resumo.trim() || "-",
+      analista: analystSignature,
+      data_da_analise: dataFmt,
     });
 
     if (error) {
@@ -603,7 +756,6 @@ const buscarDadosBaseNps = async (idBusca: string) => {
     });
 
     setSaving(false);
-
     toast.success("Análise e Report de Desvio salvos com sucesso!");
     setIdChamada("");
     setNpsInfo(null);
@@ -651,16 +803,20 @@ const buscarDadosBaseNps = async (idBusca: string) => {
         : registros;
 
     if (!q) return base;
-    return base.filter(
-      (item) =>
-        item.id_chamada.toLowerCase().includes(q) ||
-        item.bp_agente.toLowerCase().includes(q) ||
-        item.nome_operador.toLowerCase().includes(q) ||
-        item.supervisor.toLowerCase().includes(q) ||
-        item.pilar_impacto.toLowerCase().includes(q) ||
-        (item.analista_responsavel ?? "").toLowerCase().includes(q) ||
-        item.resumo.toLowerCase().includes(q),
-    );
+    return base.filter((item) => {
+      const campos = [
+        item.id_pesquisa,
+        item.id_chamada,
+        item.bp,
+        item.operador,
+        item.supervisor,
+        item.causa_principal_do_nps,
+        item.causa_secundaria_nps,
+        item.analista,
+        item.observacao_do_analista,
+      ];
+      return campos.some((val) => (val ?? "").toLowerCase().includes(q));
+    });
   }, [registros, search, effectiveView]);
 
   const detratoresFiltrados = useMemo(() => {
@@ -668,6 +824,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
     if (!q) return detratores;
     return detratores.filter((d) => {
       const campos = [
+        d.id_pesquisa,
         d.id_chamada,
         d.data_contato,
         d.canal,
@@ -680,20 +837,23 @@ const buscarDadosBaseNps = async (idBusca: string) => {
         d.site,
         d.supervisor,
         d.nota_nps,
+        d.classe,
         d.motivo_contato_assunto,
         d.detalhe_motivo,
         d.cliente_insatisfacao_marcada,
         d.cliente_comentario_nps,
         d.cliente_comentario_adicional,
         d.cliente_resolvido,
+        d.cliente_qtd_ligacoes,
         d.lea_fcr,
-        d.lea_x_cliente,
         d.lea_motivo_nao_fcr,
         d.lea_nota,
         d.lea_motivo_contato,
         d.lea_resolucao,
         d.lea_acao_operador,
         d.lea_comportamento_incomum,
+        d.status_cruzamento,
+        d.aba_fcr_origem,
       ];
       return campos.some((val) => (val ?? "").toLowerCase().includes(q));
     });
@@ -706,46 +866,43 @@ const buscarDadosBaseNps = async (idBusca: string) => {
     }
 
     const rows = registrosFiltrados.map((r) => ({
-      AVALIADOR: r.analista_responsavel,
-      "DATA DA ANÁLISE": r.data_registro,
-      "NÚMERO DA PNR": r.numero_pnr,
-      "ID (BASE NPS)": r.id_chamada,
+      "ID PESQUISA": r.id_pesquisa,
+      "ID CHAMADA": r.id_chamada,
       "DATA DO CONTATO": r.data_contato,
-      "BP (BASE NPS)": r.bp_agente,
-      "RK (BASE NPS)": r.rk,
-      "NOME DO OPERADOR": r.nome_operador,
-      "SUPERVISÃO DO OPERADOR": r.supervisor,
-      COORDENADOR: r.coordenador,
-      SAG: r.sag_agente,
       CANAL: r.canal,
+      "CANAL DETALHADO": r.canal_detalhado,
+      "ULTIMA HABILIDADE": r.ultima_habilidade,
+      OPERADOR: r.operador,
+      BP: r.bp,
+      TURNO: r.turno,
+      SENIORIDADE: r.senioridade,
+      SITE: r.site,
+      SUPERVISOR: r.supervisor,
       "NOTA NPS": r.nota_nps,
-      "CATEGORIA CLIENTE": r.categoria_cliente,
-      "MOTIVO INSATISFAÇÃO": r.motivo_insatisfacao,
-      "MOTIVO CONTATO": r.motivo_contato,
-      "ABERTURA MOTIVO": r.abertura_motivo_contato,
-      "PILAR NPS": r.pilar_nps,
-      "SUBMOTIVO 1": r.sub_motivo_1,
-      "SUBMOTIVO 2": r.sub_motivo_2,
+      CLASSE: r.classe,
+      "MOTIVO DO CONTATO (ASSUNTO)": r.motivo_do_contato_assunto,
+      "DETALHE DO MOTIVO": r.detalhe_do_motivo,
+      "LEA: FCR": r.lea_fcr,
+      "CAUSA PRINCIPAL DO NPS": r.causa_principal_do_nps,
+      "CAUSA SECUNDÁRIA NPS": r.causa_secundaria_nps,
       INADMISSÍVEL: r.inadmissivel,
-      "FOMENTOU NPS": r.agente_fomentou_nps,
-      "POSSIBILIDADE RECHAMADA": r.possibilidade_rechamada,
-      "RESUMO DO ATENDIMENTO": r.resumo,
+      "OBSERVAÇÃO DO ANALISTA": r.observacao_do_analista,
+      ANALISTA: r.analista,
+      "DATA DA ANÁLISE": r.data_da_analise,
     }));
 
-    await exportRowsToXlsx(
-      rows,
-      "Base_Monitorias_e_Qualidade_LATAM",
-      "Análises",
-      {
-        exportedBy: analystSignature,
-        exportedAt: new Date().toISOString(),
-        sourceName: effectiveView === "inadmissiveis" ? "tratativas_inadmissiveis" : "tratativas",
-      },
-    );
+    await exportRowsToXlsx(rows, "Base_Monitorias_e_Qualidade_LATAM", "Análises", {
+      exportedBy: analystSignature,
+      exportedAt: new Date().toISOString(),
+      sourceName: effectiveView === "inadmissiveis" ? "tratativas_inadmissiveis" : "tratativas",
+    });
   };
 
   const lockedInputCls =
     "field-input bg-surface-deep/75 font-medium text-muted-foreground cursor-not-allowed";
+
+  const hasSearch = Boolean(search.trim());
+  const detratoresHeaderCount = hasSearch ? detratoresFiltrados.length : detratoresTotalCount;
 
   return (
     <AppShell email={analystEmail} activeAnalisesView={effectiveView}>
@@ -759,7 +916,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
               <ClipboardCheck className="h-6 w-6 text-primary" />
               <span>
                 {effectiveView === "incluir" && "Incluir Análise"}
-                {effectiveView === "detratores" && "Base de Detratores (BASE NPS)"}
+                {effectiveView === "detratores" && "Base de Detratores (NPS x FCR)"}
                 {effectiveView === "analises" && "Base de Análises"}
                 {effectiveView === "inadmissiveis" && "Inadmissíveis"}
               </span>
@@ -784,7 +941,6 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                   type="button"
                   onClick={() => glossarioInputRef.current?.click()}
                   className="btn-ghost-glass px-3.5 py-2.5 text-xs"
-                  title="Atualiza Pilares e Subpilares lendo diretamente a aba Glossário da planilha Excel"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5 text-primary-soft" />
                   <span>Atualizar Glossário (.xlsx)</span>
@@ -807,12 +963,17 @@ const buscarDadosBaseNps = async (idBusca: string) => {
               type="button"
               onClick={() =>
                 void (effectiveView === "detratores"
-                  ? carregarBaseDetratores()
+                  ? carregarBaseDetratores(detratoresPage, {
+                      forceRefresh: true,
+                      forceCount: true,
+                    })
                   : carregarTratativas())
               }
               className="btn-ghost-glass px-3.5 py-2.5 text-xs"
             >
-              <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", (loading || loadingDetratores) && "animate-spin")}
+              />
               <span>Atualizar</span>
             </button>
           </div>
@@ -849,7 +1010,6 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                       disabled={buscandoId || !idChamada.trim()}
                       onClick={() => void buscarDadosBaseNps(idChamada)}
                       className="btn-ghost-glass shrink-0 px-3"
-                      title="Buscar informações na BASE NPS"
                     >
                       <Search className={cn("h-4 w-4", buscandoId && "animate-spin")} />
                     </button>
@@ -865,19 +1025,18 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="field-label">NÚMERO DA PNR</label>
+                    <label className="field-label">NÚMERO DA PNR / ID PESQUISA</label>
                     <input
                       type="text"
                       value={numeroPnr}
                       onChange={(e) => setNumeroPnr(e.target.value.toUpperCase())}
-                      placeholder="Ex: OAAHSHB"
                       className="field-input font-mono"
                     />
                   </div>
                   <div>
                     <label className="field-label flex items-center gap-1">
                       {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>DATA DO CONTATO (BASE NPS)</span>
+                      <span>DATA DO CONTATO</span>
                     </label>
                     <input
                       type="text"
@@ -893,7 +1052,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                   <div>
                     <label className="field-label flex items-center gap-1">
                       {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>BP (BASE NPS) *</span>
+                      <span>BP *</span>
                     </label>
                     <input
                       type="text"
@@ -903,34 +1062,25 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                       onChange={(e) => {
                         const v = e.target.value;
                         setBpAgente(v);
-                        if (!baseNpsBloqueada) {
-                          setRkAgente(formatRkFromBp(v));
-                        }
+                        if (!baseNpsBloqueada) setRkAgente(formatRkFromBp(v));
                       }}
                       className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
                     />
                   </div>
                   <div>
-                    <label className="field-label flex items-center gap-1">
-                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>RK (BASE NPS)</span>
-                    </label>
+                    <label className="field-label">RK</label>
                     <input
                       type="text"
                       readOnly={baseNpsBloqueada}
                       value={rkAgente}
                       onChange={(e) => setRkAgente(e.target.value)}
-                      placeholder="Preenchido automaticamente..."
                       className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>NOME DO OPERADOR (BASE NPS) *</span>
-                  </label>
+                  <label className="field-label">OPERADOR *</label>
                   <input
                     type="text"
                     required
@@ -942,10 +1092,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 </div>
 
                 <div>
-                  <label className="field-label flex items-center gap-1">
-                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                    <span>SUPERVISÃO DO OPERADOR (BASE NPS) *</span>
-                  </label>
+                  <label className="field-label">SUPERVISOR *</label>
                   <input
                     type="text"
                     required
@@ -958,30 +1105,22 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="field-label flex items-center gap-1">
-                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>CANAL (BASE NPS)</span>
-                    </label>
+                    <label className="field-label">CANAL</label>
                     <input
                       type="text"
                       readOnly={baseNpsBloqueada}
                       value={canal}
                       onChange={(e) => setCanal(e.target.value)}
-                      placeholder="Ex: VOZ ou CHAT"
                       className={baseNpsBloqueada ? lockedInputCls : "field-input"}
                     />
                   </div>
                   <div>
-                    <label className="field-label flex items-center gap-1">
-                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>NOTA NPS (BASE NPS)</span>
-                    </label>
+                    <label className="field-label">NOTA NPS</label>
                     <input
                       type="text"
                       readOnly={baseNpsBloqueada}
                       value={notaNps}
                       onChange={(e) => setNotaNps(e.target.value)}
-                      placeholder="Ex: 0 a 10"
                       className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
                     />
                   </div>
@@ -989,10 +1128,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="field-label flex items-center gap-1">
-                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>CATEGORIA DO CLIENTE (BASE NPS)</span>
-                    </label>
+                    <label className="field-label">CATEGORIA</label>
                     <input
                       type="text"
                       readOnly={baseNpsBloqueada}
@@ -1002,10 +1138,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                     />
                   </div>
                   <div>
-                    <label className="field-label flex items-center gap-1">
-                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>MOTIVO DA INSATISFAÇÃO (BASE NPS)</span>
-                    </label>
+                    <label className="field-label">INSATISFAÇÃO</label>
                     <input
                       type="text"
                       readOnly={baseNpsBloqueada}
@@ -1017,7 +1150,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 </div>
 
                 <div>
-                  <label className="field-label">COORDENADOR DO OPERADOR</label>
+                  <label className="field-label">CARGO / COORDENAÇÃO</label>
                   <input
                     type="text"
                     value={coordenador}
@@ -1029,40 +1162,28 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 <div className="space-y-2 rounded-xl border border-border bg-surface-deep/75 p-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
                     <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
-                    <span>Verbatins do Cliente — Leitura do Monitor (BASE NPS)</span>
+                    <span>Verbatins do Cliente</span>
                   </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-muted-foreground">
-                      Verbatim 1 (BASE NPS)
-                    </span>
-                    <textarea
-                      rows={2}
-                      readOnly={baseNpsBloqueada}
-                      value={verbatim1}
-                      onChange={(e) => setVerbatim1(e.target.value)}
-                      placeholder="Sem verbatim 1 na base..."
-                      className={cn(
-                        "mt-1 w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px] text-foreground/90",
-                        baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
-                      )}
-                    />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-muted-foreground">
-                      Verbatim 2 (BASE NPS)
-                    </span>
-                    <textarea
-                      rows={2}
-                      readOnly={baseNpsBloqueada}
-                      value={verbatim2}
-                      onChange={(e) => setVerbatim2(e.target.value)}
-                      placeholder="Sem verbatim 2 na base..."
-                      className={cn(
-                        "mt-1 w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px] text-foreground/90",
-                        baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
-                      )}
-                    />
-                  </div>
+                  <textarea
+                    rows={2}
+                    readOnly={baseNpsBloqueada}
+                    value={verbatim1}
+                    onChange={(e) => setVerbatim1(e.target.value)}
+                    className={cn(
+                      "w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px]",
+                      baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
+                    )}
+                  />
+                  <textarea
+                    rows={2}
+                    readOnly={baseNpsBloqueada}
+                    value={verbatim2}
+                    onChange={(e) => setVerbatim2(e.target.value)}
+                    className={cn(
+                      "w-full resize-none rounded-lg border border-border bg-surface-deep p-2 text-[11px]",
+                      baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
+                    )}
+                  />
                 </div>
               </section>
 
@@ -1086,7 +1207,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                     className="field-input"
                   >
                     <option value="" disabled>
-                      Selecione o motivo do contato...
+                      Selecione...
                     </option>
                     {MOTIVOS_CONTATO_OPCOES.map((m) => (
                       <option key={m} value={m}>
@@ -1098,7 +1219,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
                 <div>
                   <label htmlFor="submotivo_contato" className="field-label">
-                    Submotivo do contato *
+                    Detalhe do motivo *
                   </label>
                   <input
                     id="submotivo_contato"
@@ -1106,14 +1227,13 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                     required
                     value={submotivoContato}
                     onChange={(e) => setSubmotivoContato(e.target.value)}
-                    placeholder="Detalhe / abertura do motivo do contato..."
                     className="field-input"
                   />
                 </div>
 
                 <div>
                   <label htmlFor="pilar_impacto" className="field-label">
-                    Pilar de Impacto NPS (Glossário) *
+                    Causa Principal NPS (Glossário) *
                   </label>
                   <select
                     id="pilar_impacto"
@@ -1127,7 +1247,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                     className="field-input"
                   >
                     <option value="" disabled>
-                      Selecione o pilar...
+                      Selecione...
                     </option>
                     {pilaresDisponiveis.map((pilar) => (
                       <option key={pilar} value={pilar}>
@@ -1139,7 +1259,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
                 <div>
                   <label htmlFor="submotivo_1" className="field-label">
-                    Submotivo 1 (Vinculado ao Pilar) *
+                    Causa Secundária NPS *
                   </label>
                   <select
                     id="submotivo_1"
@@ -1159,7 +1279,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                     className="field-input disabled:opacity-50"
                   >
                     <option value="" disabled>
-                      {pilarImpacto ? "Selecione o submotivo 1..." : "Escolha o Pilar primeiro"}
+                      {pilarImpacto ? "Selecione..." : "Escolha a causa principal"}
                     </option>
                     {submotivos1Disponiveis.map((sub) => (
                       <option key={sub} value={sub}>
@@ -1172,7 +1292,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 {submotivos2Disponiveis.some((item) => item.submotivo2) && (
                   <div>
                     <label htmlFor="submotivo_2" className="field-label">
-                      Submotivo 2 (Glossário) *
+                      Motivo avaliado *
                     </label>
                     <select
                       id="submotivo_2"
@@ -1192,16 +1312,14 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
                 {exemploGlossarioAtual && (
                   <div className="rounded-xl border border-border/80 bg-surface-deep/70 p-2.5 text-[11px] text-muted-foreground">
-                    <span className="font-semibold text-foreground">
-                      Exemplo de cenário (Glossário):
-                    </span>{" "}
+                    <span className="font-semibold text-foreground">Exemplo:</span>{" "}
                     <em>&ldquo;{exemploGlossarioAtual}&rdquo;</em>
                   </div>
                 )}
 
                 <div>
                   <label htmlFor="qtd_jornada" className="field-label">
-                    Quantidade de atendimentos na jornada do passageiro *
+                    Qtd. ligações *
                   </label>
                   <select
                     id="qtd_jornada"
@@ -1211,7 +1329,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                     className="field-input"
                   >
                     <option value="" disabled>
-                      Selecione a quantidade...
+                      Selecione...
                     </option>
                     <option value="1">1</option>
                     <option value="2">2</option>
@@ -1223,7 +1341,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
                 {mostrarCampoBot && (
                   <div>
-                    <span className="field-label">Agente considerou o Bot? (No Voz) *</span>
+                    <span className="field-label">Agente considerou o Bot? *</span>
                     <div className="grid grid-cols-2 gap-2">
                       {(["Sim", "Não"] as const).map((opt) => (
                         <button
@@ -1234,7 +1352,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                             "rounded-lg border p-2 text-xs font-bold transition-all",
                             agenteConsiderouBot === opt
                               ? "border-primary bg-primary/20 text-primary-soft"
-                              : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
+                              : "border-border bg-surface-deep text-muted-foreground",
                           )}
                         >
                           {opt}
@@ -1245,7 +1363,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 )}
 
                 <div>
-                  <span className="field-label">AGENTE FOMENTOU A PESQUISA DE NPS? *</span>
+                  <span className="field-label">Fomentou NPS? *</span>
                   <div className="grid grid-cols-2 gap-2">
                     {(["Sim", "Não"] as const).map((opt) => (
                       <button
@@ -1256,7 +1374,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                           "rounded-lg border p-2 text-xs font-bold transition-all",
                           agenteFomentouNps === opt
                             ? "border-primary bg-primary/20 text-primary-soft"
-                            : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
+                            : "border-border bg-surface-deep text-muted-foreground",
                         )}
                       >
                         {opt}
@@ -1266,9 +1384,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 </div>
 
                 <div>
-                  <span className="field-label">
-                    TEM POSSIBILIDADE DE RECHAMADA NESSE CONTATO? *
-                  </span>
+                  <span className="field-label">Resolvido (Medallia)? *</span>
                   <div className="grid grid-cols-2 gap-2">
                     {(["Sim", "Não"] as const).map((opt) => (
                       <button
@@ -1279,7 +1395,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                           "rounded-lg border p-2 text-xs font-bold transition-all",
                           possibilidadeRechamada === opt
                             ? "border-primary bg-primary/20 text-primary-soft"
-                            : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
+                            : "border-border bg-surface-deep text-muted-foreground",
                         )}
                       >
                         {opt}
@@ -1295,10 +1411,10 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                       type="button"
                       onClick={() => handleSelectInadmissivel("SIM")}
                       className={cn(
-                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold transition-all",
+                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold",
                         inadmissivel === "SIM"
                           ? "border-destructive bg-destructive/20 text-destructive"
-                          : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
+                          : "border-border bg-surface-deep text-muted-foreground",
                       )}
                     >
                       <ShieldAlert className="h-3.5 w-3.5" /> SIM
@@ -1307,10 +1423,10 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                       type="button"
                       onClick={() => handleSelectInadmissivel("NÃO")}
                       className={cn(
-                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold transition-all",
+                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold",
                         inadmissivel === "NÃO"
                           ? "border-success bg-success/20 text-success"
-                          : "border-border bg-surface-deep text-muted-foreground hover:text-foreground",
+                          : "border-border bg-surface-deep text-muted-foreground",
                       )}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" /> NÃO
@@ -1331,32 +1447,27 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                   <div>
                     <label className="field-label flex items-center gap-1.5">
                       <UserCheck className="h-3.5 w-3.5 text-primary" />
-                      <span>Analista Responsável (Logado)</span>
+                      <span>Analista</span>
                     </label>
-                    <input
-                      type="text"
-                      readOnly
-                      value={analystSignature}
-                      className={lockedInputCls}
-                    />
+                    <input type="text" readOnly value={analystSignature} className={lockedInputCls} />
                   </div>
 
                   <div>
                     <label className="field-label flex items-center gap-1.5">
                       <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>Data da Análise (Automática)</span>
+                      <span>Data da Análise</span>
                     </label>
                     <input
                       type="text"
                       readOnly
-                      value={new Date().toLocaleString("pt-BR")}
+                      value={dataAnaliseFmt}
                       className={cn(lockedInputCls, "font-mono")}
                     />
                   </div>
 
                   <div>
                     <label htmlFor="resumo" className="field-label">
-                      Resumo do Atendimento *
+                      Observação do Analista *
                     </label>
                     <textarea
                       id="resumo"
@@ -1364,7 +1475,6 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                       required
                       value={resumo}
                       onChange={(e) => setResumo(e.target.value)}
-                      placeholder="Estrutura: Solicitação do passageiro + o que foi realizado pelo operador + o que deveria ter feito em casos de oportunidades."
                       className="field-input resize-none"
                     />
                   </div>
@@ -1391,180 +1501,96 @@ const buscarDadosBaseNps = async (idBusca: string) => {
 
         {effectiveView === "detratores" && (
           <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-4 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 module-gradient-strip rounded-xl px-3 py-2.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-sm font-bold text-foreground">
-                  Base de Detratores — NPS x LEA / CASOS 2 ({detratoresFiltrados.length})
-                </h2>
-                <div className="hidden md:flex items-center gap-1.5 text-[10px] font-bold">
-                  <span className="rounded-md border border-brand-indigo/40 bg-accent/70 px-2 py-0.5 text-primary-soft">
-                    B–M · Contato &amp; Operação
-                  </span>
-                  <span className="rounded-md border border-border bg-surface-deep/90 px-2 py-0.5 text-foreground">
-                    O–S · Motivo &amp; Cliente
-                  </span>
-                  <span className="rounded-md border border-primary/35 bg-primary/15 px-2 py-0.5 text-primary">
-                    U–AC · Resolução &amp; LEA
-                  </span>
-                </div>
-              </div>
-              <div className="relative min-w-62.5">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 module-gradient-strip rounded-xl px-4 py-3">
+              <h2 className="text-sm font-bold text-foreground">
+                Base de Detratores — Cruzamento NPS x FCR ({detratoresHeaderCount})
+              </h2>
+              <div className="relative min-w-72">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar ID, operador, BP, motivo, LEA..."
-                  className="field-input pl-8!"
+                  className="field-input pl-9!"
                 />
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-border bg-surface-deep/85 shadow-inner">
+            <div className="overflow-x-auto rounded-xl border border-border bg-surface-deep/90 shadow-inner">
               {loadingDetratores ? (
                 <TableRowsSkeleton rows={6} cols={10} />
               ) : (
-                <table className="enhanced-table whitespace-nowrap text-xs">
+                <table className="enhanced-table text-xs">
                   <thead>
-                    <tr className="bg-surface-deep text-[10px] uppercase tracking-wider">
-                      <th colSpan={12} className="border-b border-r border-border/70 bg-accent/50 px-3 py-1.5 text-left font-extrabold text-primary-soft">
-                        B–M · Dados do Contato &amp; Operação
-                      </th>
-                      <th colSpan={5} className="border-b border-r border-border/70 bg-surface-hover/70 px-3 py-1.5 text-left font-extrabold text-foreground">
-                        O–S · Motivo &amp; Voz do Cliente
-                      </th>
-                      <th colSpan={9} className="border-b border-r border-border/70 bg-primary/10 px-3 py-1.5 text-left font-extrabold text-primary">
-                        U–AC · Resolução &amp; Avaliação LEA
-                      </th>
-                      <th className="border-b border-border/70 bg-surface-deep px-3 py-1.5 text-center font-extrabold text-muted-foreground">
-                        Ação
-                      </th>
-                    </tr>
-                    <tr>
+                    <tr className="bg-surface-deep/95 text-[11px] font-bold text-muted-foreground">
+                      <th>ID PESQUISA</th>
                       <th>ID CHAMADA</th>
-                      <th>DATA DO CONTATO</th>
+                      <th>DATA CONTATO</th>
                       <th>CANAL</th>
-                      <th>CANAL DETALHADO</th>
-                      <th>ULTIMA HABILIDADE</th>
+                      <th>CÉLULA / SAG</th>
                       <th>OPERADOR</th>
                       <th>BP</th>
-                      <th>TURNO</th>
-                      <th>SENIORIDADE</th>
-                      <th>SITE</th>
                       <th>SUPERVISOR</th>
-                      <th className="border-r border-border/70 text-center">NOTA NPS</th>
-
-                      <th>MOTIVO DO CONTATO (ASSUNTO)</th>
-                      <th>DETALHE DO MOTIVO</th>
-                      <th>CLIENTE: INSATISFAÇÃO MARCADA</th>
-                      <th>CLIENTE: COMENTÁRIO NPS</th>
-                      <th className="border-r border-border/70">CLIENTE: COMENTÁRIO ADICIONAL</th>
-
-                      <th>CLIENTE: RESOLVIDO? (Medallia)</th>
-                      <th>LEA: FCR</th>
-                      <th>LEA x MEDALLIA</th>
-                      <th>LEA: MOTIVO NÃO FCR</th>
-                      <th>LEA: NOTA PRECISÃO</th>
-                      <th>LEA: MOTIVO DO CONTATO</th>
-                      <th>LEA: RESOLUÇÃO</th>
-                      <th>LEA: AÇÃO DO OPERADOR</th>
-                      <th className="border-r border-border/70">LEA: COMPORTAMENTO INCOMUM</th>
-
-                      <th className="text-center">Ação</th>
+                      <th className="text-center">NOTA NPS</th>
+                      <th className="text-center">CLASSE</th>
+                      <th>MOTIVO ASSUNTO</th>
+                      <th>DETALHE MOTIVO</th>
+                      <th className="text-center">LEA FCR</th>
+                      <th className="text-center">STATUS</th>
+                      <th className="text-center">Ações</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/40">
+                  <tbody className="divide-y divide-border/50">
                     {detratoresFiltrados.length === 0 ? (
                       <tr>
-                        <td colSpan={27} className="p-8 text-center text-muted-foreground">
-                          Nenhum registro encontrado na base qualitativa NPS x LEA (CASOS 2).
+                        <td colSpan={15} className="p-8 text-center text-muted-foreground">
+                          Nenhum registro encontrado em qualitativa_detratores_lea.
                         </td>
                       </tr>
                     ) : (
-                      detratoresFiltrados.map((d) => {
+                      detratoresFiltrados.map((d, idx) => {
                         const idAlvo =
-                          d.id_chamada && d.id_chamada !== "-" ? d.id_chamada : d.row_key;
-                        const notaNum = Number(d.nota_nps);
-                        const notaCritica = Number.isFinite(notaNum) && notaNum <= 6;
-
+                          d.id_chamada && d.id_chamada !== "-" ? d.id_chamada : d.id_pesquisa || "-";
                         return (
-                          <tr key={d.row_key} className="hover:bg-surface-hover/50 transition-colors">
-                            <td className="font-mono text-[11px] font-bold text-foreground">{idAlvo}</td>
-                            <td className="font-mono text-[11px] text-muted-foreground">{d.data_contato || "-"}</td>
+                          <tr key={`${idAlvo}-${idx}`} className="hover:bg-surface-hover/50">
+                            <td className="font-mono text-[11px]">{d.id_pesquisa || "-"}</td>
+                            <td className="font-mono text-[11px] font-bold">{d.id_chamada || "-"}</td>
+                            <td className="font-mono text-[11px]">{d.data_contato || "-"}</td>
                             <td>{d.canal || "-"}</td>
-                            <td>{d.canal_contato || "-"}</td>
-                            <td className="font-semibold text-primary-soft">{d.celula || "-"}</td>
-                            <td className="font-semibold text-foreground">{d.operador || "-"}</td>
+                            <td>{d.celula || "-"}</td>
+                            <td className="font-semibold">{d.operador || "-"}</td>
                             <td className="font-mono">{d.bp || "-"}</td>
-                            <td>{d.turno || "-"}</td>
-                            <td>{d.senioridade || "-"}</td>
-                            <td>{d.site || "-"}</td>
                             <td>{d.supervisor || "-"}</td>
-                            <td className="border-r border-border/60 text-center">
-                              <span
-                                className={cn(
-                                  "rounded-md border px-2 py-0.5 font-mono text-[11px] font-black",
-                                  notaCritica
-                                    ? "border-destructive/40 bg-destructive/15 text-destructive"
-                                    : "border-border bg-surface-deep text-foreground",
-                                )}
-                              >
-                                {d.nota_nps || "-"}
-                              </span>
-                            </td>
-
-                            <td className="max-w-52 truncate font-medium" title={d.motivo_contato_assunto || "-"}>
-                              {d.motivo_contato_assunto || "-"}
-                            </td>
-                            <td className="max-w-52 truncate text-muted-foreground" title={d.detalhe_motivo || "-"}>
-                              {d.detalhe_motivo || "-"}
-                            </td>
-                            <td className="max-w-48 truncate" title={d.cliente_insatisfacao_marcada || "-"}>
-                              {d.cliente_insatisfacao_marcada || "-"}
-                            </td>
-                            <td className="max-w-64 truncate" title={d.cliente_comentario_nps || "-"}>
-                              {d.cliente_comentario_nps || "-"}
-                            </td>
-                            <td className="max-w-64 truncate border-r border-border/60" title={d.cliente_comentario_adicional || "-"}>
-                              {d.cliente_comentario_adicional || "-"}
-                            </td>
-
-                            <td className="text-center font-bold">{d.cliente_resolvido || "-"}</td>
+                            <td className="text-center font-mono font-bold">{d.nota_nps || "-"}</td>
+                            <td className="text-center font-bold">{d.classe || "-"}</td>
+                            <td className="max-w-52 truncate">{d.motivo_contato_assunto || "-"}</td>
+                            <td className="max-w-56 truncate">{d.detalhe_motivo || "-"}</td>
                             <td className="text-center font-bold">{d.lea_fcr || "-"}</td>
-                            <td>
-                              <span className="rounded-md border border-border bg-accent/60 px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
-                                {d.lea_x_cliente || "-"}
-                              </span>
-                            </td>
-                            <td className="max-w-44 truncate" title={d.lea_motivo_nao_fcr || "-"}>
-                              {d.lea_motivo_nao_fcr || "-"}
-                            </td>
-                            <td className="font-mono text-center">{d.lea_nota || "-"}</td>
-                            <td className="max-w-44 truncate" title={d.lea_motivo_contato || "-"}>
-                              {d.lea_motivo_contato || "-"}
-                            </td>
-                            <td className="max-w-72 truncate" title={d.lea_resolucao || "-"}>
-                              {d.lea_resolucao || "-"}
-                            </td>
-                            <td className="max-w-72 truncate" title={d.lea_acao_operador || "-"}>
-                              {d.lea_acao_operador || "-"}
-                            </td>
-                            <td className="max-w-72 truncate border-r border-border/60" title={d.lea_comportamento_incomum || "-"}>
-                              {d.lea_comportamento_incomum || "-"}
-                            </td>
-
+                            <td className="text-center">{d.status_cruzamento || "-"}</td>
                             <td className="text-center">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setIdChamada(idAlvo);
-                                  void buscarDadosBaseNps(idAlvo);
-                                  void navigate({ to: "/analises", search: { view: "incluir" } });
-                                }}
-                                className="rounded-lg border border-primary/35 bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/25 transition-colors cursor-pointer"
-                              >
-                                Analisar ID
-                              </button>
+                              <div className="flex items-center justify-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setDetalheSelecionado(d)}
+                                  className="rounded-lg border border-border bg-surface-hover px-2.5 py-1 text-[11px]"
+                                >
+                                  Detalhes
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (idAlvo !== "-") {
+                                      setIdChamada(idAlvo);
+                                      void buscarDadosBaseNps(idAlvo);
+                                    }
+                                    void navigate({ to: "/analises", search: { view: "incluir" } });
+                                  }}
+                                  className="rounded-lg border border-primary/35 bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-primary"
+                                >
+                                  Analisar ID
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -1574,6 +1600,67 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 </table>
               )}
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
+              <span>
+                Mostrando{" "}
+                <strong className="text-foreground">
+                  {hasSearch ? detratoresFiltrados.length : detratoresRangeStart}
+                </strong>
+                {!hasSearch && (
+                  <>
+                    –<strong className="text-foreground">{detratoresRangeEnd}</strong> de{" "}
+                    <strong className="text-foreground">{detratoresTotalCount}</strong> registros
+                  </>
+                )}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={loadingDetratores || detratoresPage <= 1 || hasSearch}
+                  onClick={() => void carregarBaseDetratores(detratoresPage - 1)}
+                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
+                >
+                  Anterior
+                </button>
+                <span className="px-2 font-mono text-foreground">
+                  Página {detratoresPage} de {detratoresTotalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={
+                    loadingDetratores || detratoresPage >= detratoresTotalPages || hasSearch
+                  }
+                  onClick={() => void carregarBaseDetratores(detratoresPage + 1)}
+                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
+                >
+                  Próxima
+                </button>
+              </div>
+            </div>
+
+            {detalheSelecionado && (
+              <div className="rounded-xl border border-border bg-surface-deep/95 p-4 text-xs flex flex-col gap-2">
+                <div className="flex items-center justify-between border-b border-border pb-2">
+                  <strong>
+                    Detalhes — {detalheSelecionado.id_chamada || detalheSelecionado.id_pesquisa}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => setDetalheSelecionado(null)}
+                    className="rounded-md border border-border px-2.5 py-1 text-[11px]"
+                  >
+                    Fechar
+                  </button>
+                </div>
+                <p>
+                  <strong>Comentário NPS:</strong> {detalheSelecionado.cliente_comentario_nps || "-"}
+                </p>
+                <p>
+                  <strong>Resolução LEA:</strong> {detalheSelecionado.lea_resolucao || "-"}
+                </p>
+              </div>
+            )}
           </section>
         )}
 
@@ -1591,7 +1678,7 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar ID, BP, operador, supervisor, pilar..."
+                  placeholder="Buscar ID, BP, operador, supervisor, analista..."
                   className="field-input pl-8!"
                 />
               </div>
@@ -1604,35 +1691,47 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                 <table className="enhanced-table whitespace-nowrap text-xs">
                   <thead>
                     <tr>
-                      <th>DATA ANÁLISE</th>
+                      <th>DATA DA ANÁLISE</th>
+                      <th>ID PESQUISA</th>
                       <th>ID CHAMADA</th>
-                      <th>BP</th>
+                      <th>DATA DO CONTATO</th>
+                      <th>CANAL</th>
+                      <th>ULTIMA HABILIDADE</th>
                       <th>OPERADOR</th>
+                      <th>BP</th>
                       <th>SUPERVISOR</th>
-                      <th>PILAR / IMPACTO</th>
+                      <th>NOTA NPS</th>
+                      <th>CLASSE</th>
+                      <th>LEA: FCR</th>
+                      <th>CAUSA PRINCIPAL NPS</th>
                       <th>INADMISSÍVEL</th>
                       <th>ANALISTA</th>
-                      <th>RESUMO</th>
+                      <th>OBSERVAÇÃO DO ANALISTA</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/40">
                     {registrosFiltrados.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                        <td colSpan={16} className="p-8 text-center text-muted-foreground">
                           Nenhum registro encontrado.
                         </td>
                       </tr>
                     ) : (
                       registrosFiltrados.map((r) => (
-                        <tr key={r.row_key} className="hover:bg-surface-hover/50 transition-colors">
-                          <td className="font-mono text-[11px]">{r.data_registro || "-"}</td>
+                        <tr key={r.row_key} className="hover:bg-surface-hover/50">
+                          <td className="font-mono text-[11px]">{r.data_da_analise || "-"}</td>
+                          <td className="font-mono text-[11px]">{r.id_pesquisa || "-"}</td>
                           <td className="font-mono text-[11px] font-bold">{r.id_chamada || "-"}</td>
-                          <td className="font-mono">{r.bp_agente || "-"}</td>
-                          <td>{r.nome_operador || "-"}</td>
+                          <td className="font-mono text-[11px]">{r.data_contato || "-"}</td>
+                          <td>{r.canal || "-"}</td>
+                          <td>{r.ultima_habilidade || "-"}</td>
+                          <td>{r.operador || "-"}</td>
+                          <td className="font-mono">{r.bp || "-"}</td>
                           <td>{r.supervisor || "-"}</td>
-                          <td className="max-w-64 truncate" title={r.pilar_impacto || "-"}>
-                            {r.pilar_impacto || "-"}
-                          </td>
+                          <td className="font-mono">{r.nota_nps || "-"}</td>
+                          <td>{r.classe || "-"}</td>
+                          <td>{r.lea_fcr || "-"}</td>
+                          <td className="max-w-52 truncate">{r.causa_principal_do_nps || "-"}</td>
                           <td>
                             <span
                               className={cn(
@@ -1645,11 +1744,9 @@ const buscarDadosBaseNps = async (idBusca: string) => {
                               {r.inadmissivel || "-"}
                             </span>
                           </td>
-                          <td className="max-w-48 truncate" title={r.analista_responsavel || "-"}>
-                            {r.analista_responsavel || "-"}
-                          </td>
-                          <td className="max-w-72 truncate" title={r.resumo || "-"}>
-                            {r.resumo || "-"}
+                          <td className="max-w-44 truncate">{r.analista || "-"}</td>
+                          <td className="max-w-72 truncate" title={r.observacao_do_analista || "-"}>
+                            {r.observacao_do_analista || "-"}
                           </td>
                         </tr>
                       ))
