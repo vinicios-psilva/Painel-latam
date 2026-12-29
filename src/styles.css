@@ -151,6 +151,28 @@
   --skeleton-base: rgba(255, 255, 255, 0.065);
   --skeleton-highlight: rgba(145, 119, 248, 0.16);
   --date-icon-bg: rgba(145, 119, 248, 0.28);
+
+  /* Design Tokens Semânticos — Micro-SaaS B2B (WCAG AA) */
+  --bg-canvas: var(--app-base);
+  --bg-surface: var(--card);
+  --bg-surface-elevated: var(--popover);
+  --bg-surface-sunken: #0e0a24;
+  --bg-overlay: rgba(8, 4, 23, 0.76);
+
+  --text-primary: var(--foreground);
+  --text-secondary: #dedae8;
+  --text-muted: var(--muted-foreground);
+  --text-inverse: #0e0829;
+
+  --border-subtle: rgba(145, 119, 248, 0.18);
+  --border-default: var(--border);
+  --border-strong: rgba(145, 119, 248, 0.45);
+  --ring-focus: var(--ring);
+
+  --status-success: #34d399;
+  --status-warning: #fbbf24;
+  --status-danger: #ff6b93;
+  --status-info: #9177f8;
 }
 
 @layer base {
@@ -338,6 +360,20 @@
   }
   &:focus {
     border-color: var(--ring);
+  }
+}
+
+@utility select-dark-input {
+  color-scheme: dark;
+  background-color: var(--bg-surface-sunken, #0e0a24);
+  color: var(--text-primary, var(--foreground));
+}
+
+@layer base {
+  select.select-dark-input option,
+  select.select-dark-input optgroup {
+    background-color: #0e0a24;
+    color: #f1f5f9;
   }
 }
 
