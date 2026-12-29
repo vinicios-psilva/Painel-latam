@@ -8,15 +8,16 @@ export interface StatusBadgeProps {
   tone: StatusTone;
   label: string;
   icon?: ReactNode;
+  variant?: "pill" | "dot";
   className?: string | undefined;
 }
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  success: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
-  warning: "border-amber-500/40 bg-amber-500/15 text-amber-300",
-  danger: "border-rose-500/40 bg-rose-500/15 text-rose-300",
-  info: "border-primary-soft/40 bg-primary-soft/15 text-primary-soft",
-  neutral: "border-border bg-muted/70 text-muted-foreground",
+  success: "border-emerald-500/35 bg-emerald-500/15 text-emerald-300",
+  warning: "border-amber-500/35 bg-amber-500/15 text-amber-300",
+  danger: "border-rose-500/35 bg-rose-500/15 text-rose-300",
+  info: "border-primary-soft/35 bg-primary-soft/15 text-primary-soft",
+  neutral: "border-border/70 bg-muted/60 text-muted-foreground",
 };
 
 const DEFAULT_ICONS: Record<StatusTone, ReactNode> = {
@@ -27,10 +28,25 @@ const DEFAULT_ICONS: Record<StatusTone, ReactNode> = {
   neutral: null,
 };
 
-export function StatusBadge({ tone, label, icon, className }: StatusBadgeProps) {
+export function StatusBadge({
+  tone,
+  label,
+  icon,
+  variant = "dot",
+  className,
+}: StatusBadgeProps) {
+  const visual =
+    variant === "dot" ? (
+      <span className="ds-badge__dot" aria-hidden="true" />
+    ) : icon !== undefined ? (
+      icon
+    ) : (
+      DEFAULT_ICONS[tone]
+    );
+
   return (
     <span className={cn("ds-badge", TONE_CLASSES[tone], className)}>
-      {icon !== undefined ? icon : DEFAULT_ICONS[tone]}
+      {visual}
       <span>{label}</span>
     </span>
   );
