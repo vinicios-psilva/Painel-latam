@@ -8,7 +8,7 @@ Write-Host "==========================================================" -Foregro
 $lastSnapshot = ""
 
 while ($true) {
-    $status = (git status --porcelain) -join "`n"
+    $status = (git status --porcelain) -join "`n" 
 
     if ($status) {
         # Se novos arquivos foram alterados desde a ultima checagem, aguarda estabilizar
