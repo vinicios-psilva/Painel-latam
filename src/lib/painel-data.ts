@@ -135,27 +135,34 @@ type SyncMetaInfo = {
   versionTag: string;
   deletedCount: number;
   updatedAt: string;
+  rowCount: number;
 };
+
+function mapCommonRow(raw: Record<string, unknown>) {
+  return {
+    mes: String(raw["mes"] ?? "N/A"),
+    tipo: String(raw["tipo"] ?? "N/A"),
+    estado: String(raw["estado"] ?? "N/A"),
+    site: String(raw["site"] ?? "N/A"),
+    modelo: String(raw["modelo"] ?? "N/A"),
+    canal: String(raw["canal"] ?? "N/A"),
+    canalContato: String(raw["canal_contato"] ?? raw["canalContato"] ?? "N/A"),
+    turno: String(raw["turno"] ?? "N/A"),
+    sag: String(raw["sag"] ?? "N/A"),
+    safra: String(raw["safra"] ?? "N/A"),
+    estadoChamada: String(raw["estado_chamada"] ?? raw["estadoChamada"] ?? "N/A"),
+    supervisor: String(raw["supervisor"] ?? "N/A"),
+    agente: String(raw["agente"] ?? "N/A"),
+    bp_agente: String(raw["bp_agente"] ?? "N/A"),
+    agente_formatado: String(raw["agente_formatado"] ?? "N/A"),
+    semana: Number(raw["semana"] ?? 1),
+    data: String(raw["data"] ?? ""),
+  };
+}
 
 function mapNpsRows(raw: Record<string, unknown>[]): NpsRow[] {
   return raw.map((r) => ({
-    mes: String(r["mes"] ?? "N/A"),
-    tipo: String(r["tipo"] ?? "N/A"),
-    estado: String(r["estado"] ?? "N/A"),
-    site: String(r["site"] ?? "N/A"),
-    modelo: String(r["modelo"] ?? "N/A"),
-    canal: String(r["canal"] ?? "N/A"),
-    canalContato: String(r["canal_contato"] ?? r["canalContato"] ?? "N/A"),
-    turno: String(r["turno"] ?? "N/A"),
-    sag: String(r["sag"] ?? "N/A"),
-    safra: String(r["safra"] ?? "N/A"),
-    estadoChamada: String(r["estado_chamada"] ?? r["estadoChamada"] ?? "N/A"),
-    supervisor: String(r["supervisor"] ?? "N/A"),
-    agente: String(r["agente"] ?? "N/A"),
-    bp_agente: String(r["bp_agente"] ?? "N/A"),
-    agente_formatado: String(r["agente_formatado"] ?? "N/A"),
-    semana: Number(r["semana"] ?? 1),
-    data: String(r["data"] ?? ""),
+    ...mapCommonRow(r),
     motivo: String(r["motivo"] ?? "N/A"),
     d: Number(r["d"] ?? 0),
     n: Number(r["n"] ?? 0),
@@ -166,23 +173,7 @@ function mapNpsRows(raw: Record<string, unknown>[]): NpsRow[] {
 
 function mapFcrRows(raw: Record<string, unknown>[]): FcrRow[] {
   return raw.map((r) => ({
-    mes: String(r["mes"] ?? "N/A"),
-    tipo: String(r["tipo"] ?? "N/A"),
-    estado: String(r["estado"] ?? "N/A"),
-    site: String(r["site"] ?? "N/A"),
-    modelo: String(r["modelo"] ?? "N/A"),
-    canal: String(r["canal"] ?? "N/A"),
-    canalContato: String(r["canal_contato"] ?? r["canalContato"] ?? "N/A"),
-    turno: String(r["turno"] ?? "N/A"),
-    sag: String(r["sag"] ?? "N/A"),
-    safra: String(r["safra"] ?? "N/A"),
-    estadoChamada: String(r["estado_chamada"] ?? r["estadoChamada"] ?? "N/A"),
-    supervisor: String(r["supervisor"] ?? "N/A"),
-    agente: String(r["agente"] ?? "N/A"),
-    bp_agente: String(r["bp_agente"] ?? "N/A"),
-    agente_formatado: String(r["agente_formatado"] ?? "N/A"),
-    semana: Number(r["semana"] ?? 1),
-    data: String(r["data"] ?? ""),
+    ...mapCommonRow(r),
     sim: Number(r["sim"] ?? 0),
     nao: Number(r["nao"] ?? 0),
     dur_voz_sum: Number(r["dur_voz_sum"] ?? 0),
@@ -194,21 +185,7 @@ function mapFcrRows(raw: Record<string, unknown>[]): FcrRow[] {
 
 function mapQuartisRows(raw: Record<string, unknown>[]): QuartisRow[] {
   return raw.map((r) => ({
-    mes: String(r["mes"] ?? "N/A"),
-    tipo: String(r["tipo"] ?? "N/A"),
-    bp_agente: String(r["bp_agente"] ?? "N/A"),
-    agente: String(r["agente"] ?? "N/A"),
-    agente_formatado: String(r["agente_formatado"] ?? "N/A"),
-    sag: String(r["sag"] ?? "N/A"),
-    supervisor: String(r["supervisor"] ?? "N/A"),
-    estado: String(r["estado"] ?? "N/A"),
-    site: String(r["site"] ?? "N/A"),
-    modelo: String(r["modelo"] ?? "N/A"),
-    canal: String(r["canal"] ?? "N/A"),
-    safra: String(r["safra"] ?? "N/A"),
-    estadoChamada: String(r["estado_chamada"] ?? r["estadoChamada"] ?? "N/A"),
-    semana: Number(r["semana"] ?? 1),
-    data: String(r["data"] ?? ""),
+    ...mapCommonRow(r),
     corte_qtd: Number(r["corte_qtd"] ?? 0),
     rechamada_qtd: Number(r["rechamada_qtd"] ?? 0),
     transf_qtd: Number(r["transf_qtd"] ?? 0),
@@ -230,6 +207,7 @@ async function fetchSyncMeta(): Promise<Record<string, SyncMetaInfo>> {
       versionTag: `${row.version}:${row.row_count}`,
       deletedCount: Number(row.deleted_count ?? 0),
       updatedAt: String(row.updated_at ?? ""),
+      rowCount: Number(row.row_count ?? -1),
     };
   }
   return meta;
@@ -280,19 +258,36 @@ async function fetchByCursor(
   return rows;
 }
 
-let npsSlimViewSupported: boolean | null = null;
+// PostgREST exposes the NPS slim dataset as a materialized view named
+// `mv_painel_nps_slim` in this project. Older deployments used the `vw_`
+// prefix, and the base table is the last-resort fallback.
+const NPS_SLIM_RELATIONS = ["mv_painel_nps_slim", "vw_painel_nps_slim", "nps_records"] as const;
+
+let npsSlimRelation: string | null = null;
 
 async function fetchNpsCursor(updatedSince?: string): Promise<Record<string, unknown>[]> {
-  if (npsSlimViewSupported !== false) {
+  if (npsSlimRelation) {
     try {
-      const rows = await fetchByCursor("vw_painel_nps_slim", NPS_SLIM_COLS, updatedSince);
-      npsSlimViewSupported = true;
-      return rows;
+      return await fetchByCursor(npsSlimRelation, NPS_SLIM_COLS, updatedSince);
     } catch {
-      npsSlimViewSupported = false;
+      npsSlimRelation = null;
     }
   }
-  return await fetchByCursor("nps_records", NPS_SLIM_COLS, updatedSince);
+
+  let lastError: unknown = null;
+  for (const relation of NPS_SLIM_RELATIONS) {
+    try {
+      const rows = await fetchByCursor(relation, NPS_SLIM_COLS, updatedSince);
+      npsSlimRelation = relation;
+      return rows;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Não foi possível carregar os dados de NPS.");
 }
 
 function mergeDeltaRows(
@@ -358,7 +353,7 @@ export async function loadPainelData(): Promise<PainelDataPayload> {
 
     const optVer = versions["filterOptions"] ?? "v1";
     let filterOptions = await readCachedDataset<FilterOptions>("filterOptions", optVer);
-    if (!filterOptions) {
+    if (!filterOptions || typeof filterOptions.mes !== "object") {
       const { data: optRow } = await supabase
         .from("painel_filter_options")
         .select("options")
@@ -381,14 +376,27 @@ export async function loadPainelData(): Promise<PainelDataPayload> {
       readCachedDataset<Record<string, unknown>[]>("quartisData", quartisVer),
     ]);
 
-    const npsRaw = cachedNps ?? (await fetchNpsCursor());
-    if (!cachedNps && npsRaw.length > 0) await writeCachedDataset("npsData", npsVer, npsRaw);
+    // Reject cache entries whose size no longer matches the server's row_count,
+    // which means the entry was written from a partial/stale fetch.
+    const matchesRowCount = (rows: Record<string, unknown>[] | null, ds: string) => {
+      if (!rows) return false;
+      const expected = meta[ds]?.rowCount;
+      if (typeof expected !== "number" || expected < 0) return false;
+      return rows.length === expected;
+    };
 
-    const fcrRaw = cachedFcr ?? (await fetchByCursor("fcr_records", FCR_SLIM_COLS));
-    if (!cachedFcr && fcrRaw.length > 0) await writeCachedDataset("fcrData", fcrVer, fcrRaw);
+    const validCachedNps = matchesRowCount(cachedNps, "npsData") ? cachedNps : null;
+    const validCachedFcr = matchesRowCount(cachedFcr, "fcrData") ? cachedFcr : null;
+    const validCachedQuartis = matchesRowCount(cachedQuartis, "quartisData") ? cachedQuartis : null;
 
-    const quartisRaw = cachedQuartis ?? (await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS));
-    if (!cachedQuartis && quartisRaw.length > 0) {
+    const npsRaw = validCachedNps ?? (await fetchNpsCursor());
+    if (!validCachedNps && npsRaw.length > 0) await writeCachedDataset("npsData", npsVer, npsRaw);
+
+    const fcrRaw = validCachedFcr ?? (await fetchByCursor("fcr_records", FCR_SLIM_COLS));
+    if (!validCachedFcr && fcrRaw.length > 0) await writeCachedDataset("fcrData", fcrVer, fcrRaw);
+
+    const quartisRaw = validCachedQuartis ?? (await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS));
+    if (!validCachedQuartis && quartisRaw.length > 0) {
       await writeCachedDataset("quartisData", quartisVer, quartisRaw);
     }
 
@@ -447,45 +455,46 @@ export async function syncPainelDataIncremental(
     }
 
     let npsData = current.npsData;
-    if (npsChanged) {
-      const baseNps = await getBaseRawForDelta("nps", prevVersions["npsData"]);
-      const canDelta = (meta["npsData"]?.deletedCount ?? 0) === 0 && baseNps.length > 0;
-      const sinceIso = canDelta ? getMaxUpdatedAt(baseNps) : undefined;
-      const fetched = await fetchNpsCursor(sinceIso);
-      const merged = sinceIso ? mergeDeltaRows(baseNps, fetched) : fetched;
-      if (merged.length > 0) {
-        if (lastRawCache) lastRawCache.nps = merged;
-        await writeCachedDataset("npsData", versions["npsData"]!, merged);
-        npsData = mapNpsRows(merged);
-      }
-    }
-
     let fcrData = current.fcrData;
-    if (fcrChanged) {
-      const baseFcr = await getBaseRawForDelta("fcr", prevVersions["fcrData"]);
-      const canDelta = (meta["fcrData"]?.deletedCount ?? 0) === 0 && baseFcr.length > 0;
-      const sinceIso = canDelta ? getMaxUpdatedAt(baseFcr) : undefined;
-      const fetched = await fetchByCursor("fcr_records", FCR_SLIM_COLS, sinceIso);
-      const merged = sinceIso ? mergeDeltaRows(baseFcr, fetched) : fetched;
-      if (merged.length > 0) {
-        if (lastRawCache) lastRawCache.fcr = merged;
-        await writeCachedDataset("fcrData", versions["fcrData"]!, merged);
-        fcrData = mapFcrRows(merged);
-      }
+    let quartisData = current.quartisData;
+
+    if (npsChanged) {
+      const npsSync = await syncDataset({
+        cacheKey: "npsData",
+        dataset: "npsData",
+        version: versions["npsData"]!,
+        base: await getBaseRawForDelta("nps", prevVersions["npsData"]),
+        deletedCount: meta["npsData"]?.deletedCount ?? 0,
+        fetcher: fetchNpsCursor,
+        mapper: mapNpsRows,
+      });
+      if (npsSync !== null) npsData = npsSync;
     }
 
-    let quartisData = current.quartisData;
+    if (fcrChanged) {
+      const fcrSync = await syncDataset({
+        cacheKey: "fcrData",
+        dataset: "fcrData",
+        version: versions["fcrData"]!,
+        base: await getBaseRawForDelta("fcr", prevVersions["fcrData"]),
+        deletedCount: meta["fcrData"]?.deletedCount ?? 0,
+        fetcher: (since) => fetchByCursor("fcr_records", FCR_SLIM_COLS, since),
+        mapper: mapFcrRows,
+      });
+      if (fcrSync !== null) fcrData = fcrSync;
+    }
+
     if (quartisChanged) {
-      const baseQuartis = await getBaseRawForDelta("quartis", prevVersions["quartisData"]);
-      const canDelta = (meta["quartisData"]?.deletedCount ?? 0) === 0 && baseQuartis.length > 0;
-      const sinceIso = canDelta ? getMaxUpdatedAt(baseQuartis) : undefined;
-      const fetched = await fetchByCursor("quartis_records", QUARTIS_SLIM_COLS, sinceIso);
-      const merged = sinceIso ? mergeDeltaRows(baseQuartis, fetched) : fetched;
-      if (merged.length > 0) {
-        if (lastRawCache) lastRawCache.quartis = merged;
-        await writeCachedDataset("quartisData", versions["quartisData"]!, merged);
-        quartisData = mapQuartisRows(merged);
-      }
+      const quartisSync = await syncDataset({
+        cacheKey: "quartisData",
+        dataset: "quartisData",
+        version: versions["quartisData"]!,
+        base: await getBaseRawForDelta("quartis", prevVersions["quartisData"]),
+        deletedCount: meta["quartisData"]?.deletedCount ?? 0,
+        fetcher: (since) => fetchByCursor("quartis_records", QUARTIS_SLIM_COLS, since),
+        mapper: mapQuartisRows,
+      });
+      if (quartisSync !== null) quartisData = quartisSync;
     }
 
     return {
@@ -499,4 +508,43 @@ export async function syncPainelDataIncremental(
     console.warn("[painel-data] Falha no sync incremental:", err);
     return current;
   }
+}
+
+type SyncDatasetOptions<T> = {
+  cacheKey: "npsData" | "fcrData" | "quartisData";
+  dataset: "npsData" | "fcrData" | "quartisData";
+  version: string;
+  base: Record<string, unknown>[];
+  deletedCount: number;
+  fetcher: (updatedSince?: string) => Promise<Record<string, unknown>[]>;
+  mapper: (raw: Record<string, unknown>[]) => T[];
+};
+
+/**
+ * Fetches a dataset delta (or full refetch when deletions occurred) and merges
+ * it into the cached base rows. Returns null when there is nothing to apply.
+ */
+async function syncDataset<T>({
+  cacheKey,
+  dataset,
+  version,
+  base,
+  deletedCount,
+  fetcher,
+  mapper,
+}: SyncDatasetOptions<T>): Promise<T[] | null> {
+  const canDelta = deletedCount === 0 && base.length > 0;
+  const sinceIso = canDelta ? getMaxUpdatedAt(base) : undefined;
+  const fetched = await fetcher(sinceIso);
+  const merged = sinceIso ? mergeDeltaRows(base, fetched) : fetched;
+  if (merged.length === 0) return null;
+
+  if (lastRawCache) {
+    const nextNps = cacheKey === "npsData" ? merged : lastRawCache.nps;
+    const nextFcr = cacheKey === "fcrData" ? merged : lastRawCache.fcr;
+    const nextQuartis = cacheKey === "quartisData" ? merged : lastRawCache.quartis;
+    lastRawCache = { nps: nextNps, fcr: nextFcr, quartis: nextQuartis };
+  }
+  await writeCachedDataset(cacheKey, version, merged);
+  return mapper(merged);
 }

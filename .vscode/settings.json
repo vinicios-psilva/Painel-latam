@@ -11,5 +11,6 @@
   "python.terminal.useEnvFile": true,
   "terminal.integrated.env.windows": {
     "PATH": "C:\\nodejs\\node-v26.13.1-win-x64;${env:PATH}"
-  }
+  },
+  "CodeGPT.apiKey": "CodeGPT Plus Beta"
 }

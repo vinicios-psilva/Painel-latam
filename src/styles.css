@@ -6,6 +6,7 @@
 @source "../src";
 @source not "../src/server/painel-data";
 @import "tw-animate-css";
+@import "./styles/design-system.css";
 
 @source inline("md:grid-cols-{1,2,3}");
 

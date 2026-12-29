@@ -17,14 +17,17 @@
                 </button>
                 <button id="btn-toggle-analise" onclick="toggleAnaliseAccordion()" class="btn-ghost-glass text-xs px-4 py-2.5 border-brand-indigo/40">
                     <i class="fa-solid fa-chart-column text-primary-soft"></i>
-                    <span>Analise</span>
+                    <span>Análise</span>
                     <i id="icon-analise-arrow" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-300"></i>
                 </button>
             </div>
         </div>
 
-        <!-- Faixa Unificada com 6 Cards Lado a Lado -->
-        <section class="flex flex-col gap-2.5">
+        <!-- Mount React para KpiAndZonesSection (aba NPS) -->
+        <div id="react-kpi-zones-mount"></div>
+
+        <!-- Faixa Unificada com 6 Cards Lado a Lado (fallback para outras abas) -->
+        <section id="legacy-kpi-zones-section" class="flex flex-col gap-2.5">
             <div class="flex items-center justify-between px-3 py-2 rounded-xl module-gradient-strip subtle-bg-blur border border-border/60">
                 <span class="text-[11px] font-extrabold text-primary-soft uppercase tracking-wider flex items-center gap-2">
                     <i class="fa-solid fa-gauge-high"></i> Indicadores Consolidados &amp; Zonas de Eficiência

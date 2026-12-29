@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { Lock, ShieldAlert } from "lucide-react";
 
 import shellHtml from "@/legacy/painel-shell.html?raw";
 import engineCode from "@/legacy/painel-engine.js?raw";
+import { KpiAndZonesSection, type ZoneMetric } from "@/components/painel/KpiAndZonesSection";
+import { SagBreakdownTable, type SagRow } from "@/components/painel/SagBreakdownTable";
 import { PainelSkeletonScreen } from "@/components/ui/skeleton";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import {
@@ -20,9 +23,42 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 
+type ChartJsInstance = {
+  destroy?: () => void;
+  update?: () => void;
+  resize?: () => void;
+  data?: unknown;
+  options?: unknown;
+};
+
+type ChartJsConstructor = {
+  new (...args: any[]): ChartJsInstance;
+  register: (...items: any[]) => void;
+};
+
+type ChartDataLabelsPlugin = {
+  id?: string;
+  defaults?: Record<string, unknown>;
+  beforeInit?: (...args: any[]) => void;
+  afterDatasetsDraw?: (...args: any[]) => void;
+};
+
+type XlsxModule = {
+  utils: {
+    book_new: (...args: any[]) => any;
+    json_to_sheet: (...args: any[]) => any;
+    book_append_sheet: (...args: any[]) => any;
+    encode_cell?: (...args: any[]) => string;
+  };
+  writeFile: (...args: any[]) => void;
+  write?: (...args: any[]) => any;
+  read?: (...args: any[]) => any;
+};
+
 type LegacyWindow = Window & {
   __PAINEL_DATA__?: PainelDataPayload;
   __PAINEL_ENGINE_LOADED__?: boolean;
+  __PAINEL_ENGINE_LOADING__?: Promise<"fresh" | "reused">;
   __USER_ROLE__?: AppRole | null;
   __CAN_USE_FILTERS__?: boolean;
   __ORIGINAL_ON_TIPO_PERIODO_CHANGE__?: (val: string) => void;
@@ -34,15 +70,36 @@ type LegacyWindow = Window & {
   onTipoPeriodoChange?: (val: string) => void;
   clearAllFilters?: () => void;
   closeAllDropdowns?: (e: MouseEvent) => void;
-  Chart?: unknown;
-  ChartDataLabels?: unknown;
-  XLSX?: unknown;
+  openSagModal?: (sag: string) => void;
+  Chart?: ChartJsConstructor;
+  ChartDataLabels?: ChartDataLabelsPlugin;
+  XLSX?: XlsxModule;
 };
 
 type SyncMetaPayloadRow = {
   dataset?: string;
   version?: number | string;
   row_count?: number;
+};
+
+type NpsKpiZonesSnapshot = {
+  npsScore: number;
+  sampleCount: number;
+  m1Label: string;
+  m2Label: string;
+  deltaVsQuarter: number;
+  deltaLabel: string;
+  periodLabel: string;
+  recordMonthLabel: string;
+  recordScore: number;
+  zones: ZoneMetric[];
+};
+
+type NpsLiveSnapshot = {
+  activeTab: string;
+  currentView: string;
+  kpiZones: NpsKpiZonesSnapshot | null;
+  sagRows: SagRow[];
 };
 
 const PAINEL_DATASETS_SET = new Set([
@@ -57,15 +114,69 @@ let lastAppliedTab: PainelTab | null = null;
 
 const SHELL_MARKUP = { __html: shellHtml };
 
+const FILTER_CONTROL_SELECTOR = "input, select, button";
+
+function getFilterControlElements(): Array<
+  HTMLInputElement | HTMLSelectElement | HTMLButtonElement
+> {
+  const filtersBody = document.getElementById("filters-body");
+  if (!filtersBody) return [];
+  return Array.from(
+    filtersBody.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>(
+      FILTER_CONTROL_SELECTOR,
+    ),
+  );
+}
+
+function getClearFiltersButton(): HTMLButtonElement | null {
+  const filtersPanel = document.getElementById("filters-panel");
+  return (filtersPanel?.querySelector('button[onclick="clearAllFilters()"]') ??
+    null) as HTMLButtonElement | null;
+}
+
+function disableFiltersDom() {
+  const filtersBody = document.getElementById("filters-body");
+  if (filtersBody) {
+    filtersBody.style.opacity = "0.5";
+    filtersBody.style.pointerEvents = "none";
+    filtersBody.style.userSelect = "none";
+    filtersBody.setAttribute("aria-disabled", "true");
+    filtersBody.title = "Seu perfil (Analista) não possui permissão para utilizar os filtros.";
+  }
+  for (const el of getFilterControlElements()) {
+    el.disabled = true;
+  }
+  const clearBtn = getClearFiltersButton();
+  if (clearBtn) {
+    clearBtn.disabled = true;
+    clearBtn.style.opacity = "0.5";
+    clearBtn.style.pointerEvents = "none";
+  }
+}
+
+function restoreFiltersDom() {
+  const filtersBody = document.getElementById("filters-body");
+  if (filtersBody) {
+    filtersBody.style.opacity = "";
+    filtersBody.style.pointerEvents = "";
+    filtersBody.style.userSelect = "";
+    filtersBody.removeAttribute("aria-disabled");
+    filtersBody.removeAttribute("title");
+  }
+  for (const el of getFilterControlElements()) {
+    el.disabled = false;
+  }
+  const clearBtn = getClearFiltersButton();
+  if (clearBtn) {
+    clearBtn.disabled = false;
+    clearBtn.style.opacity = "";
+    clearBtn.style.pointerEvents = "";
+  }
+}
+
 function applyAllFiltersAccess(allowFilters: boolean) {
   const w = window as LegacyWindow;
   w.__CAN_USE_FILTERS__ = allowFilters;
-
-  const filtersPanel = document.getElementById("filters-panel");
-  const filtersBody = document.getElementById("filters-body");
-  const clearBtn = filtersPanel?.querySelector(
-    'button[onclick="clearAllFilters()"]',
-  ) as HTMLButtonElement | null;
 
   if (!allowFilters) {
     if (w.onTipoPeriodoChange && !w.__ORIGINAL_ON_TIPO_PERIODO_CHANGE__) {
@@ -82,23 +193,7 @@ function applyAllFiltersAccess(allowFilters: boolean) {
       };
     }
 
-    if (filtersBody) {
-      filtersBody.style.opacity = "0.5";
-      filtersBody.style.pointerEvents = "none";
-      filtersBody.style.userSelect = "none";
-      filtersBody.setAttribute("aria-disabled", "true");
-      filtersBody.title = "Seu perfil (Analista) não possui permissão para utilizar os filtros.";
-
-      filtersBody.querySelectorAll("input, select, button").forEach((el) => {
-        (el as HTMLInputElement | HTMLSelectElement | HTMLButtonElement).disabled = true;
-      });
-    }
-
-    if (clearBtn) {
-      clearBtn.disabled = true;
-      clearBtn.style.opacity = "0.5";
-      clearBtn.style.pointerEvents = "none";
-    }
+    disableFiltersDom();
   } else {
     if (w.__ORIGINAL_ON_TIPO_PERIODO_CHANGE__) {
       w.onTipoPeriodoChange = w.__ORIGINAL_ON_TIPO_PERIODO_CHANGE__;
@@ -107,23 +202,7 @@ function applyAllFiltersAccess(allowFilters: boolean) {
       w.clearAllFilters = w.__ORIGINAL_CLEAR_ALL_FILTERS__;
     }
 
-    if (filtersBody) {
-      filtersBody.style.opacity = "";
-      filtersBody.style.pointerEvents = "";
-      filtersBody.style.userSelect = "";
-      filtersBody.removeAttribute("aria-disabled");
-      filtersBody.removeAttribute("title");
-
-      filtersBody.querySelectorAll("input, select, button").forEach((el) => {
-        (el as HTMLInputElement | HTMLSelectElement | HTMLButtonElement).disabled = false;
-      });
-    }
-
-    if (clearBtn) {
-      clearBtn.disabled = false;
-      clearBtn.style.opacity = "";
-      clearBtn.style.pointerEvents = "";
-    }
+    restoreFiltersDom();
   }
 }
 
@@ -147,29 +226,43 @@ async function bootEngine(): Promise<"fresh" | "reused"> {
   if (w.__PAINEL_ENGINE_LOADED__ && w.__PAINEL_DATA__ && document.getElementById("painel-engine")) {
     return "reused";
   }
-
-  const [data, chartMod, labelsMod] = await Promise.all([
-    loadPainelData(),
-    import("chart.js/auto"),
-    import("chartjs-plugin-datalabels"),
-  ]);
-
-  w.__PAINEL_DATA__ = data;
-  w.Chart = chartMod.default;
-  w.ChartDataLabels = labelsMod.default;
-
-  void import("xlsx").then((xlsxMod) => {
-    w.XLSX = xlsxMod;
-  });
-
-  if (!document.getElementById("painel-engine")) {
-    const script = document.createElement("script");
-    script.id = "painel-engine";
-    script.text = engineCode;
-    document.body.appendChild(script);
+  // Single-flight guard: StrictMode and quick remounts would otherwise run the
+  // dynamic imports and append the engine script more than once.
+  if (w.__PAINEL_ENGINE_LOADING__) {
+    return w.__PAINEL_ENGINE_LOADING__;
   }
-  w.__PAINEL_ENGINE_LOADED__ = true;
-  return "fresh";
+
+  const boot = (async (): Promise<"fresh"> => {
+    const [data, chartMod, labelsMod] = await Promise.all([
+      loadPainelData(),
+      import("chart.js/auto"),
+      import("chartjs-plugin-datalabels"),
+    ]);
+
+    w.__PAINEL_DATA__ = data;
+    w.Chart = chartMod.default;
+    w.ChartDataLabels = labelsMod.default;
+
+    void import("xlsx").then((xlsxMod) => {
+      w.XLSX = xlsxMod;
+    });
+
+    if (!document.getElementById("painel-engine")) {
+      const script = document.createElement("script");
+      script.id = "painel-engine";
+      script.text = engineCode;
+      document.body.appendChild(script);
+    }
+    w.__PAINEL_ENGINE_LOADED__ = true;
+    return "fresh";
+  })();
+
+  w.__PAINEL_ENGINE_LOADING__ = boot;
+  try {
+    return await boot;
+  } finally {
+    delete w.__PAINEL_ENGINE_LOADING__;
+  }
 }
 
 export function selectPainelTab(tab: PainelTab) {
@@ -194,6 +287,10 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
 
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "forbidden">("loading");
   const [errorMsg, setErrorMsg] = useState("");
+  const [npsSnapshot, setNpsSnapshot] = useState<NpsLiveSnapshot | null>(null);
+  const [hideTechnicalSags, setHideTechnicalSags] = useState(false);
+  const [kpiZonesMountEl, setKpiZonesMountEl] = useState<HTMLElement | null>(null);
+  const [sagTableMountEl, setSagTableMountEl] = useState<HTMLElement | null>(null);
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
   const permissionsRef = useRef(permissions);
   permissionsRef.current = permissions;
@@ -333,6 +430,41 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   }, [onTabChange]);
 
   useEffect(() => {
+    const onSnapshot = (e: Event) => {
+      const detail = (e as CustomEvent<NpsLiveSnapshot>).detail;
+      if (!detail) return;
+      setNpsSnapshot(detail);
+      setKpiZonesMountEl(document.getElementById("react-kpi-zones-mount"));
+      setSagTableMountEl(document.getElementById("react-sag-table-mount"));
+    };
+    window.addEventListener("painel:nps-snapshot", onSnapshot);
+    return () => window.removeEventListener("painel:nps-snapshot", onSnapshot);
+  }, []);
+
+  const showReactKpiZones =
+    status === "ready" &&
+    npsSnapshot?.activeTab === "NPS" &&
+    Boolean(npsSnapshot.kpiZones) &&
+    Boolean(kpiZonesMountEl);
+
+  const showReactSagTable =
+    status === "ready" &&
+    npsSnapshot?.activeTab === "NPS" &&
+    npsSnapshot.currentView === "SAG" &&
+    Boolean(sagTableMountEl);
+
+  useEffect(() => {
+    const legacyKpi = document.getElementById("legacy-kpi-zones-section");
+    if (legacyKpi) {
+      legacyKpi.classList.toggle("hidden", showReactKpiZones);
+    }
+    const legacySag = document.getElementById("legacy-sag-table-wrapper");
+    if (legacySag) {
+      legacySag.classList.toggle("hidden", showReactSagTable);
+    }
+  }, [showReactKpiZones, showReactSagTable, npsSnapshot]);
+
+  useEffect(() => {
     const w = window as LegacyWindow;
     w.__USER_ROLE__ = userRole;
     applyAllFiltersAccess(allowFilters);
@@ -391,13 +523,20 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
         setStatus("error");
       });
 
+    return () => {
+      cancelled = true;
+    };
+  }, [runEngineInit, user?.id]);
+
+  // Registered separately from the boot effect so it is never duplicated across
+  // error-state remounts or left behind when the dashboard mounts twice.
+  useEffect(() => {
     const onDocClick = (e: MouseEvent) => (window as LegacyWindow).closeAllDropdowns?.(e);
     document.addEventListener("click", onDocClick);
     return () => {
-      cancelled = true;
       document.removeEventListener("click", onDocClick);
     };
-  }, [runEngineInit, user?.id]);
+  }, []);
 
   if (status === "forbidden") {
     return (
@@ -441,6 +580,36 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
   return (
     <div className="relative">
       <div suppressHydrationWarning dangerouslySetInnerHTML={SHELL_MARKUP} />
+      {showReactKpiZones && kpiZonesMountEl && npsSnapshot?.kpiZones
+        ? createPortal(
+            <KpiAndZonesSection
+              embedded
+              npsScore={npsSnapshot.kpiZones.npsScore}
+              sampleCount={npsSnapshot.kpiZones.sampleCount}
+              periodLabel={npsSnapshot.kpiZones.periodLabel}
+              deltaVsQuarter={npsSnapshot.kpiZones.deltaVsQuarter}
+              deltaLabel={npsSnapshot.kpiZones.deltaLabel}
+              m1Label={npsSnapshot.kpiZones.m1Label}
+              m2Label={npsSnapshot.kpiZones.m2Label}
+              recordMonthLabel={npsSnapshot.kpiZones.recordMonthLabel}
+              recordScore={npsSnapshot.kpiZones.recordScore}
+              zones={npsSnapshot.kpiZones.zones}
+            />,
+            kpiZonesMountEl,
+          )
+        : null}
+      {showReactSagTable && sagTableMountEl && npsSnapshot
+        ? createPortal(
+            <SagBreakdownTable
+              embedded
+              rows={npsSnapshot.sagRows}
+              hideTechnical={hideTechnicalSags}
+              onToggleHideTechnical={setHideTechnicalSags}
+              onRowClick={(sag) => (window as LegacyWindow).openSagModal?.(sag)}
+            />,
+            sagTableMountEl,
+          )
+        : null}
       {status === "loading" && <PainelSkeletonScreen />}
       {status === "error" && (
         <div

@@ -1,0 +1,154 @@
+@layer components {
+  /* Cards */
+  .ds-card {
+    border-radius: var(--radius, 0.75rem);
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+    background: var(--card, rgba(15, 23, 42, 0.85));
+    padding: 1rem;
+    color: var(--card-foreground, #f8fafc);
+    box-shadow: var(--shadow-glass, none);
+    transition: border-color 180ms ease-out, background-color 180ms ease-out, transform 180ms ease-out;
+  }
+
+  .ds-card--kpi {
+    padding: 1.25rem;
+  }
+
+  .ds-card--alert {
+    border-color: color-mix(in srgb, var(--destructive, #f43f5e) 50%, transparent);
+    background: var(--card, rgba(15, 23, 42, 0.92));
+  }
+
+  /* Botões */
+  .ds-btn {
+    display: inline-flex;
+    min-height: 2.5rem; /* 40px */
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.625rem;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, filter 150ms ease-out, opacity 150ms ease-out;
+  }
+
+  .ds-btn:focus-visible {
+    outline: 2px solid var(--ring, #818cf8);
+    outline-offset: 2px;
+  }
+
+  .ds-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .ds-btn--primary {
+    background: var(--gradient-brand, #6366f1);
+    color: var(--primary-foreground, #ffffff);
+    box-shadow: var(--shadow-brand, none);
+  }
+
+  .ds-btn--primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .ds-btn--ghost {
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+    background: var(--secondary, rgba(15, 23, 42, 0.65));
+    color: var(--foreground, #e2e8f0);
+  }
+
+  .ds-btn--ghost:hover:not(:disabled) {
+    background: var(--surface-hover, rgba(30, 41, 59, 0.9));
+  }
+
+  .ds-btn--danger {
+    border: 1px solid color-mix(in srgb, var(--destructive, #f43f5e) 50%, transparent);
+    background: color-mix(in srgb, var(--destructive, #f43f5e) 16%, transparent);
+    color: var(--destructive, #ff6b93);
+  }
+
+  .ds-btn--danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--destructive, #f43f5e) 26%, transparent);
+  }
+
+  /* Tabelas */
+  .ds-table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius, 0.75rem);
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+    background: var(--background, rgba(2, 6, 23, 0.85));
+  }
+
+  .ds-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    color: var(--foreground, #f8fafc);
+  }
+
+  .ds-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--popover, rgba(15, 23, 42, 0.96));
+    padding: 0.625rem 1rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground, #94a3b8);
+    border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+  }
+
+  .ds-table thead th.ds-num {
+    text-align: right;
+  }
+
+  .ds-table tbody td {
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border, #334155) 55%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ds-table tbody tr:hover {
+    background: color-mix(in srgb, var(--muted, #1e293b) 60%, transparent);
+  }
+
+  .ds-table tfoot td {
+    padding: 0.625rem 1rem;
+    border-top: 1px solid var(--border, rgba(148, 163, 184, 0.35));
+    background: var(--popover, rgba(2, 6, 23, 0.95));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ds-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Gráficos */
+  .ds-chart-card {
+    border-radius: var(--radius, 0.75rem);
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+    background: var(--card, rgba(15, 23, 42, 0.88));
+    padding: 1rem 1.25rem;
+    color: var(--card-foreground, #f8fafc);
+    box-shadow: var(--shadow-glass, none);
+  }
+
+  .ds-chart-body {
+    margin-top: 0.75rem;
+    min-height: 16rem;
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ds-card,
+    .ds-btn {
+      transition: none;
+    }
+  }
+}

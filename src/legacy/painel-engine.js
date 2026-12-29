@@ -286,136 +286,131 @@ function toggleInsightsAccordion() {
     }
 }
 
-function generateAndRenderInsights() {
-    const wrapper = document.getElementById('insights-content-wrapper');
-    if (!wrapper) return;
+function computeNpsInsights(sourceData, totalFilteredD, totalFilteredP, totalFilteredN, totalFilteredTot, currentNps) {
+    const sagMap = {};
+    const canalMap = {};
+    const modelMap = {};
+    const supMap = {};
+    const motMap = {};
+    const weekMap = {};
 
-    const rawSource = activeTab === 'NPS' ? filterList(npsData) : filterList(quartisData);
-    const sourceData = rawSource.filter(item =>
-        item.agente !== 'DUMMY_ABD_KONECTA BR' &&
-        !item.agente.includes('DUMMY_ABD_KONECTA')
-    );
+    sourceData.forEach(item => {
+        if (!sagMap[item.sag]) sagMap[item.sag] = { d: 0, n: 0, p: 0, tot: 0 };
+        sagMap[item.sag].d += item.d; sagMap[item.sag].n += item.n; sagMap[item.sag].p += item.p; sagMap[item.sag].tot += (item.d + item.n + item.p);
 
-    if (sourceData.length === 0) {
-        wrapper.innerHTML = `<div class="col-span-full p-6 text-center text-gray-500 font-bold">Sem dados suficientes com os filtros selecionados para gerar insights.</div>`;
-        return;
-    }
+        if (!canalMap[item.canal]) canalMap[item.canal] = { d: 0, n: 0, p: 0, tot: 0 };
+        canalMap[item.canal].d += item.d; canalMap[item.canal].n += item.n; canalMap[item.canal].p += item.p; canalMap[item.canal].tot += (item.d + item.n + item.p);
 
-    let htmlInsights = "";
+        if (!modelMap[item.modelo]) modelMap[item.modelo] = { d: 0, n: 0, p: 0, tot: 0 };
+        modelMap[item.modelo].d += item.d; modelMap[item.modelo].n += item.n; modelMap[item.modelo].p += item.p; modelMap[item.modelo].tot += (item.d + item.n + item.p);
 
-    if (activeTab === 'NPS') {
-        const totalFilteredD = sourceData.reduce((a, b) => a + b.d, 0);
-        const totalFilteredN = sourceData.reduce((a, b) => a + b.n, 0);
-        const totalFilteredP = sourceData.reduce((a, b) => a + b.p, 0);
-        const totalFilteredTot = totalFilteredD + totalFilteredN + totalFilteredP;
-        const currentNps = totalFilteredTot > 0 ? Math.round(((totalFilteredP - totalFilteredD) / totalFilteredTot) * 100) : 0;
+        if (!supMap[item.supervisor]) supMap[item.supervisor] = { d: 0, n: 0, p: 0, tot: 0 };
+        supMap[item.supervisor].d += item.d; supMap[item.supervisor].tot += (item.d + item.n + item.p);
 
-        const sagMap = {};
-        const canalMap = {};
-        const modelMap = {};
-        const supMap = {};
-        const motMap = {};
-        const weekMap = {};
+        if (item.motivo && item.motivo !== 'N/A') {
+            if (!motMap[item.motivo]) motMap[item.motivo] = { d: 0, p: 0, tot: 0 };
+            motMap[item.motivo].d += item.d; motMap[item.motivo].p += item.p; motMap[item.motivo].tot += (item.d + item.n + item.p);
+        }
 
-        sourceData.forEach(item => {
-            if (!sagMap[item.sag]) sagMap[item.sag] = { d: 0, n: 0, p: 0, tot: 0 };
-            sagMap[item.sag].d += item.d; sagMap[item.sag].n += item.n; sagMap[item.sag].p += item.p; sagMap[item.sag].tot += (item.d + item.n + item.p);
+        if (!weekMap[item.semana]) weekMap[item.semana] = { d: 0, p: 0, tot: 0 };
+        weekMap[item.semana].d += item.d; weekMap[item.semana].p += item.p; weekMap[item.semana].tot += (item.d + item.n + item.p);
+    });
 
-            if (!canalMap[item.canal]) canalMap[item.canal] = { d: 0, n: 0, p: 0, tot: 0 };
-            canalMap[item.canal].d += item.d; canalMap[item.canal].n += item.n; canalMap[item.canal].p += item.p; canalMap[item.canal].tot += (item.d + item.n + item.p);
+    let worstSag = 'N/A', maxDetrPct = 0;
+    Object.keys(sagMap).forEach(s => {
+        if (totalFilteredD > 0) {
+            const pct = (sagMap[s].d / totalFilteredD) * 100;
+            if (pct > maxDetrPct) { maxDetrPct = pct; worstSag = s; }
+        }
+    });
 
-            if (!modelMap[item.modelo]) modelMap[item.modelo] = { d: 0, n: 0, p: 0, tot: 0 };
-            modelMap[item.modelo].d += item.d; modelMap[item.modelo].n += item.n; modelMap[item.modelo].p += item.p; modelMap[item.modelo].tot += (item.d + item.n + item.p);
+    let bestGrp = 'N/A', bestGrpScore = -999;
+    let worstGrp = 'N/A', worstGrpScore = 999;
+    Object.keys(sagMap).forEach(s => {
+        const ent = sagMap[s];
+        if (ent.tot > 0) {
+            const sc = Math.round(((ent.p - ent.d) / ent.tot) * 100);
+            if (sc > bestGrpScore) { bestGrpScore = sc; bestGrp = s; }
+            if (sc < worstGrpScore) { worstGrpScore = sc; worstGrp = s; }
+        }
+    });
+    const gapPerformance = (bestGrpScore !== -999 && worstGrpScore !== 999) ? (bestGrpScore - worstGrpScore) : 0;
 
-            if (!supMap[item.supervisor]) supMap[item.supervisor] = { d: 0, n: 0, p: 0, tot: 0 };
-            supMap[item.supervisor].d += item.d; supMap[item.supervisor].tot += (item.d + item.n + item.p);
+    const pctNeutros = totalFilteredTot > 0 ? ((totalFilteredN / totalFilteredTot) * 100).toFixed(1) : 0;
+    const npsSimuladoNeutros = totalFilteredTot > 0 ? Math.round((((totalFilteredP + (totalFilteredN * 0.5)) - totalFilteredD) / totalFilteredTot) * 100) : currentNps;
+    const ganhoPonte = npsSimuladoNeutros - currentNps;
 
-            if (item.motivo && item.motivo !== 'N/A') {
-                if (!motMap[item.motivo]) motMap[item.motivo] = { d: 0, p: 0, tot: 0 };
-                motMap[item.motivo].d += item.d; motMap[item.motivo].p += item.p; motMap[item.motivo].tot += (item.d + item.n + item.p);
-            }
+    let worstWeek = 'N/A', worstWeekScore = 999;
+    Object.keys(weekMap).forEach(w => {
+        const tot = weekMap[w].tot;
+        if (tot > 0) {
+            const sc = Math.round(((weekMap[w].p - weekMap[w].d) / tot) * 100);
+            if (sc < worstWeekScore) { worstWeekScore = sc; worstWeek = `W${w}`; }
+        }
+    });
 
-            if (!weekMap[item.semana]) weekMap[item.semana] = { d: 0, p: 0, tot: 0 };
-            weekMap[item.semana].d += item.d; weekMap[item.semana].p += item.p; weekMap[item.semana].tot += (item.d + item.n + item.p);
-        });
+    let topSupOfensor = 'N/A', topSupDetrPct = 0;
+    Object.keys(supMap).forEach(sp => {
+        if (totalFilteredD > 0) {
+            const pct = (supMap[sp].d / totalFilteredD) * 100;
+            if (pct > topSupDetrPct) { topSupDetrPct = pct; topSupOfensor = sp; }
+        }
+    });
 
-        let worstSag = 'N/A', maxDetrPct = 0;
-        Object.keys(sagMap).forEach(s => {
-            if (totalFilteredD > 0) {
-                const pct = (sagMap[s].d / totalFilteredD) * 100;
-                if (pct > maxDetrPct) { maxDetrPct = pct; worstSag = s; }
-            }
-        });
+    let worstCanal = 'N/A', maxCanalDetrPct = 0;
+    Object.keys(canalMap).forEach(c => {
+        if (totalFilteredD > 0) {
+            const pct = (canalMap[c].d / totalFilteredD) * 100;
+            if (pct > maxCanalDetrPct) { maxCanalDetrPct = pct; worstCanal = c; }
+        }
+    });
 
-        let bestGrp = 'N/A', bestGrpScore = -999;
-        let worstGrp = 'N/A', worstGrpScore = 999;
-        Object.keys(sagMap).forEach(s => {
-            const ent = sagMap[s];
-            if (ent.tot > 0) {
-                const sc = Math.round(((ent.p - ent.d) / ent.tot) * 100);
-                if (sc > bestGrpScore) { bestGrpScore = sc; bestGrp = s; }
-                if (sc < worstGrpScore) { worstGrpScore = sc; worstGrp = s; }
-            }
-        });
-        const gapPerformance = (bestGrpScore !== -999 && worstGrpScore !== 999) ? (bestGrpScore - worstGrpScore) : 0;
+    let bestModel = 'N/A', bestModelScore = -999;
+    Object.keys(modelMap).forEach(m => {
+        const tot = modelMap[m].tot;
+        if (tot > 0) {
+            const sc = Math.round(((modelMap[m].p - modelMap[m].d) / tot) * 100);
+            if (sc > bestModelScore) { bestModelScore = sc; bestModel = m; }
+        }
+    });
 
-        const pctNeutros = totalFilteredTot > 0 ? ((totalFilteredN / totalFilteredTot) * 100).toFixed(1) : 0;
-        const npsSimuladoNeutros = totalFilteredTot > 0 ? Math.round((((totalFilteredP + (totalFilteredN * 0.5)) - totalFilteredD) / totalFilteredTot) * 100) : currentNps;
-        const ganhoPonte = npsSimuladoNeutros - currentNps;
+    const alavancagemBase = totalFilteredTot > 0 ? (totalFilteredP / totalFilteredTot * 100).toFixed(1) : 0;
 
-        let worstWeek = 'N/A', worstWeekScore = 999;
-        Object.keys(weekMap).forEach(w => {
-            const tot = weekMap[w].tot;
-            if (tot > 0) {
-                const sc = Math.round(((weekMap[w].p - weekMap[w].d) / tot) * 100);
-                if (sc < worstWeekScore) { worstWeekScore = sc; worstWeek = `W${w}`; }
-            }
-        });
+    let topMotivoD = 'N/A', topMotivoDPct = 0;
+    let topMotivoP = 'N/A', topMotivoPPct = 0;
+    Object.keys(motMap).forEach(m => {
+        if (totalFilteredD > 0) {
+            const pctD = (motMap[m].d / totalFilteredD) * 100;
+            if (pctD > topMotivoDPct) { topMotivoDPct = pctD; topMotivoD = m; }
+        }
+        if (totalFilteredP > 0) {
+            const pctP = (motMap[m].p / totalFilteredP) * 100;
+            if (pctP > topMotivoPPct) { topMotivoPPct = pctP; topMotivoP = m; }
+        }
+    });
 
-        let topSupOfensor = 'N/A', topSupDetrPct = 0;
-        Object.keys(supMap).forEach(sp => {
-            if (totalFilteredD > 0) {
-                const pct = (supMap[sp].d / totalFilteredD) * 100;
-                if (pct > topSupDetrPct) { topSupDetrPct = pct; topSupOfensor = sp; }
-            }
-        });
+    const totalAgentesUnicos = [...new Set(sourceData.map(x => x.agente))].length;
+    const totalSemanasAnalisadas = Object.keys(weekMap).length;
 
-        let worstCanal = 'N/A', maxCanalDetrPct = 0;
-        Object.keys(canalMap).forEach(c => {
-            if (totalFilteredD > 0) {
-                const pct = (canalMap[c].d / totalFilteredD) * 100;
-                if (pct > maxCanalDetrPct) { maxCanalDetrPct = pct; worstCanal = c; }
-            }
-        });
+    return {
+        worstSag, maxDetrPct, bestGrp, bestGrpScore, worstGrp, worstGrpScore, gapPerformance,
+        pctNeutros, npsSimuladoNeutros, ganhoPonte, worstWeek, worstWeekScore,
+        topSupOfensor, topSupDetrPct, worstCanal, maxCanalDetrPct, bestModel, bestModelScore,
+        alavancagemBase, topMotivoD, topMotivoDPct, topMotivoP, topMotivoPPct,
+        totalAgentesUnicos, totalSemanasAnalisadas, totalFilteredTot,
+    };
+}
 
-        let bestModel = 'N/A', bestModelScore = -999;
-        Object.keys(modelMap).forEach(m => {
-            const tot = modelMap[m].tot;
-            if (tot > 0) {
-                const sc = Math.round(((modelMap[m].p - modelMap[m].d) / tot) * 100);
-                if (sc > bestModelScore) { bestModelScore = sc; bestModel = m; }
-            }
-        });
+function renderNpsInsightsHTML(insights) {
+    const {
+        worstSag, maxDetrPct, bestGrp, bestGrpScore, worstGrp, worstGrpScore, gapPerformance,
+        pctNeutros, npsSimuladoNeutros, ganhoPonte, worstWeek, worstWeekScore,
+        topSupOfensor, topSupDetrPct, worstCanal, maxCanalDetrPct, bestModel, bestModelScore,
+        alavancagemBase, topMotivoD, topMotivoDPct, topMotivoP, topMotivoPPct,
+        totalAgentesUnicos, totalSemanasAnalisadas, totalFilteredTot,
+    } = insights;
 
-        const alavancagemBase = totalFilteredTot > 0 ? (totalFilteredP / totalFilteredTot * 100).toFixed(1) : 0;
-
-        let topMotivoD = 'N/A', topMotivoDPct = 0;
-        let topMotivoP = 'N/A', topMotivoPPct = 0;
-        Object.keys(motMap).forEach(m => {
-            if (totalFilteredD > 0) {
-                const pctD = (motMap[m].d / totalFilteredD) * 100;
-                if (pctD > topMotivoDPct) { topMotivoDPct = pctD; topMotivoD = m; }
-            }
-            if (totalFilteredP > 0) {
-                const pctP = (motMap[m].p / totalFilteredP) * 100;
-                if (pctP > topMotivoPPct) { topMotivoPPct = pctP; topMotivoP = m; }
-            }
-        });
-
-        const totalAgentesUnicos = [...new Set(sourceData.map(x => x.agente))].length;
-        const totalSemanasAnalisadas = Object.keys(weekMap).length;
-
-        htmlInsights = `
+    return `
             <div class="bg-background p-4 rounded-xl flex flex-col gap-2 shadow">
                 <div class="font-bold text-primary flex items-center gap-2 pb-2">
                     <i class="fa-solid fa-chart-pie"></i> 1. Volumetria & Concentração por SAG
@@ -515,6 +510,34 @@ function generateAndRenderInsights() {
                 </div>
             </div>
         `;
+}
+
+function generateAndRenderInsights() {
+    const wrapper = document.getElementById('insights-content-wrapper');
+    if (!wrapper) return;
+
+    const rawSource = activeTab === 'NPS' ? filterList(npsData) : filterList(quartisData);
+    const sourceData = rawSource.filter(item =>
+        item.agente !== 'DUMMY_ABD_KONECTA BR' &&
+        !item.agente.includes('DUMMY_ABD_KONECTA')
+    );
+
+    if (sourceData.length === 0) {
+        wrapper.innerHTML = `<div class="col-span-full p-6 text-center text-gray-500 font-bold">Sem dados suficientes com os filtros selecionados para gerar insights.</div>`;
+        return;
+    }
+
+    let htmlInsights = "";
+
+    if (activeTab === 'NPS') {
+        const totalFilteredD = sourceData.reduce((a, b) => a + b.d, 0);
+        const totalFilteredN = sourceData.reduce((a, b) => a + b.n, 0);
+        const totalFilteredP = sourceData.reduce((a, b) => a + b.p, 0);
+        const totalFilteredTot = totalFilteredD + totalFilteredN + totalFilteredP;
+        const currentNps = totalFilteredTot > 0 ? Math.round(((totalFilteredP - totalFilteredD) / totalFilteredTot) * 100) : 0;
+
+        const insights = computeNpsInsights(sourceData, totalFilteredD, totalFilteredP, totalFilteredN, totalFilteredTot, currentNps);
+        htmlInsights = renderNpsInsightsHTML(insights);
     } else {
         const metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
         const totalQtd = sourceData.reduce((a, b) => a + b[metricKey + '_qtd'], 0);
@@ -540,43 +563,38 @@ function generateAndRenderInsights() {
 function onTipoPeriodoChange(val) {
     tipoPeriodo = val;
     const container = document.getElementById('sub-periodo-container');
+    if (!container) return;
+
+    let nextMode = 'm';
+    let optionsHTML = '';
 
     if (val === 'Mensal') {
-        periodKeyMode = 'm';
-        container.innerHTML = `
-            <select id="select-sub-periodo" onchange="onSubPeriodoChange(this.value)" class="bg-card text-white rounded-lg p-1.5 outline-none">
-                <option value="TODOS">Todos os Meses</option>
-                ${filterOptions.mes.map(m => `<option value="${m}">${m}</option>`).join('')}
-            </select>
-        `;
+        nextMode = 'm';
+        optionsHTML = `<option value="TODOS">Todos os Meses</option>
+                ${filterOptions.mes.map(m => `<option value="${m}">${m}</option>`).join('')}`;
     } else if (val === 'Quarter') {
-        periodKeyMode = 't';
-        container.innerHTML = `
-            <select id="select-sub-periodo" onchange="onSubPeriodoChange(this.value)" class="bg-card text-white rounded-lg p-1.5 outline-none">
-                <option value="TODOS">Todos os Quarters</option>
+        nextMode = 't';
+        optionsHTML = `<option value="TODOS">Todos os Quarters</option>
                 <option value="T1">Q1</option>
                 <option value="T2">Q2</option>
                 <option value="T3">Q3</option>
-                <option value="T4">Q4</option>
-            </select>
-        `;
+                <option value="T4">Q4</option>`;
     } else if (val === 'Semestral') {
-        periodKeyMode = 's';
-        container.innerHTML = `
-            <select id="select-sub-periodo" onchange="onSubPeriodoChange(this.value)" class="bg-card text-white rounded-lg p-1.5 outline-none">
-                <option value="TODOS">Todos os Semestres</option>
+        nextMode = 's';
+        optionsHTML = `<option value="TODOS">Todos os Semestres</option>
                 <option value="S1">1º Semestre</option>
-                <option value="S2">2º Semestre</option>
-            </select>
-        `;
+                <option value="S2">2º Semestre</option>`;
     } else if (val === 'Anual') {
-        periodKeyMode = 'a';
-        container.innerHTML = `
+        nextMode = 'a';
+        optionsHTML = `<option value="TODOS">Ano Completo</option>`;
+    }
+
+    periodKeyMode = nextMode;
+    container.innerHTML = `
             <select id="select-sub-periodo" onchange="onSubPeriodoChange(this.value)" class="bg-card text-white rounded-lg p-1.5 outline-none">
-                <option value="TODOS">Ano Completo</option>
+                ${optionsHTML}
             </select>
         `;
-    }
     subPeriodoVal = 'TODOS';
     selectedFilters.mes = [];
     renderFilterDropdowns();
@@ -1043,6 +1061,9 @@ function getQuartileBadge(q) {
     return `<span class="${color} font-black px-2 py-0.5 rounded text-[11px] inline-block shadow">${q}</span>`;
 }
 
+let latestBestMonthMeta = { label: '—', score: 0 };
+let latestHeaderZonesMeta = null;
+
 function updateBestMonthGoal() {
     const elBest = document.getElementById('kpi-best-month');
     if (!elBest) return;
@@ -1051,6 +1072,8 @@ function updateBestMonthGoal() {
     const availableMonths = filterOptions.mes;
 
     let bestMonth = "—";
+    let bestMonthLabel = "—";
+    let bestMonthScore = 0;
     let maxVal = -999;
 
     availableMonths.forEach(m => {
@@ -1060,19 +1083,20 @@ function updateBestMonthGoal() {
                 const d = listM.reduce((a, b) => a + b.d, 0), p = listM.reduce((a, b) => a + b.p, 0), tot = listM.reduce((a, b) => a + b.d + b.n + b.p, 0);
                 if (tot > 0) {
                     const score = Math.round(((p - d) / tot) * 100);
-                    if (score > maxVal) { maxVal = score; bestMonth = `${m} (${score} pts)`; }
+                    if (score > maxVal) { maxVal = score; bestMonth = `${m} (${score} pts)`; bestMonthLabel = m; bestMonthScore = score; }
                 }
             } else {
                 const metricKey = activeTab === 'Corte' ? 'corte' : (activeTab === 'Rechamada' ? 'rechamada' : 'transf');
                 const qtd = listM.reduce((a, b) => a + b[metricKey + '_qtd'], 0), tot = listM.reduce((a, b) => a + b.total_chamadas, 0);
                 if (tot > 0) {
                     const pct = Number(((qtd / tot) * 100).toFixed(2));
-                    if (maxVal === -999 || pct < maxVal) { maxVal = pct; bestMonth = `${m} (${pct}%)`; }
+                    if (maxVal === -999 || pct < maxVal) { maxVal = pct; bestMonth = `${m} (${pct}%)`; bestMonthLabel = m; bestMonthScore = pct; }
                 }
             }
         }
     });
 
+    latestBestMonthMeta = { label: bestMonthLabel, score: bestMonthScore };
     elBest.innerText = bestMonth;
 }
 
@@ -1081,6 +1105,7 @@ function renderHeaderEfficiencyZones() {
     const zoneIds = ['exc', 'qual', 'aperf', 'crit'];
 
     if (activeTab !== 'NPS') {
+        latestHeaderZonesMeta = null;
         if (badge) { badge.classList.add('hidden'); badge.innerText = ''; }
         zoneIds.forEach(id => {
             const card = document.getElementById(`zone-card-${id}`);
@@ -1095,6 +1120,7 @@ function renderHeaderEfficiencyZones() {
 
     const filteredNpsCurrent = filterList(npsData);
     if (filteredNpsCurrent.length === 0) {
+        latestHeaderZonesMeta = null;
         if (badge) { badge.classList.add('hidden'); badge.innerText = ''; }
         zoneIds.forEach(id => {
             const mainEl = document.getElementById(`zone-${id}-main`);
@@ -1143,16 +1169,41 @@ function renderHeaderEfficiencyZones() {
             }
         });
 
+        const fmtZonePct = (val) => total ? `${((val / total) * 100).toFixed(1).replace('.', ',')}%` : '0,0%';
+        const dSum = dataList.reduce((a, b) => a + b.d, 0);
+        const pSum = dataList.reduce((a, b) => a + b.p, 0);
+        const totSum = dataList.reduce((a, b) => a + b.d + b.n + b.p, 0);
+        const monthNps = totSum > 0 ? Math.round(((pSum - dSum) / totSum) * 100) : 0;
         return {
-            exc: `${exc} (${total ? Math.round((exc / total) * 100) : 0}%)`,
-            qual: `${qual} (${total ? Math.round((qual / total) * 100) : 0}%)`,
-            aperf: `${aperf} (${total ? Math.round((aperf / total) * 100) : 0}%)`,
-            crit: `${crit} (${total ? Math.round((crit / total) * 100) : 0}%)`
+            total,
+            monthNps,
+            raw: { exc, qual, aperf, crit },
+            exc: `${exc.toLocaleString('pt-BR')} (${fmtZonePct(exc)})`,
+            qual: `${qual.toLocaleString('pt-BR')} (${fmtZonePct(qual)})`,
+            aperf: `${aperf.toLocaleString('pt-BR')} (${fmtZonePct(aperf)})`,
+            crit: `${crit.toLocaleString('pt-BR')} (${fmtZonePct(crit)})`
         };
     };
 
     const z1 = getZoneCounts(m1Data);
     const z2 = getZoneCounts(m2Data);
+
+    latestHeaderZonesMeta = {
+        m1Str,
+        m2Str,
+        m1Nps: z1.monthNps,
+        m2Nps: z2.monthNps,
+        zones: [
+            { id: 'excelencia', label: 'Excelência', range: '76–100', dezCount: z2.raw.exc, novCount: z1.raw.exc },
+            { id: 'qualidade', label: 'Qualidade', range: '51–75', dezCount: z2.raw.qual, novCount: z1.raw.qual },
+            { id: 'aperfeicoamento', label: 'Aperfeiçoamento', range: '1–50', dezCount: z2.raw.aperf, novCount: z1.raw.aperf },
+            { id: 'critica', label: 'Crítica', range: '-100 a 0', dezCount: z2.raw.crit, novCount: z1.raw.crit }
+        ]
+    };
+
+    if (badge) {
+        badge.innerText = `${m1Str} (n=${z1.total.toLocaleString('pt-BR')}) VS ${m2Str} (n=${z2.total.toLocaleString('pt-BR')})`;
+    }
 
     zoneIds.forEach(id => {
         const card = document.getElementById(`zone-card-${id}`);
@@ -1567,26 +1618,26 @@ function renderMotivosTabela() {
                 <thead class="bg-background text-gray-400 uppercase text-[10px]">
                     <tr>
                         <th class="p-3">Motivo</th>
-                        <th class="p-3 text-center">Vol ${m1Str}</th>
-                        <th class="p-3 text-center">Vol ${m2Str}</th>
-                        <th class="p-3 text-center">% ${m1Str}</th>
-                        <th class="p-3 text-center">% ${m2Str}</th>
-                        <th class="p-3 text-center">NPS ${m1Str}</th>
-                        <th class="p-3 text-center">NPS ${m2Str}</th>
-                        <th class="p-3 text-center">Δ pts</th>
+                        <th class="p-3 text-right">Vol ${m1Str}</th>
+                        <th class="p-3 text-right">Vol ${m2Str}</th>
+                        <th class="p-3 text-right">% ${m1Str}</th>
+                        <th class="p-3 text-right">% ${m2Str}</th>
+                        <th class="p-3 text-right">NPS ${m1Str}</th>
+                        <th class="p-3 text-right">NPS ${m2Str}</th>
+                        <th class="p-3 text-right">Δ pts</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-border/30 text-white font-medium">
+                <tbody class="divide-y divide-border/30 text-white font-medium tabular-nums">
                     ${tRows.map(r => `
                     <tr class="hover:bg-background">
                         <td class="p-3 max-w-[200px] truncate" title="${r.mot}">${r.mot}</td>
-                        <td class="p-3 text-center text-gray-300">${r.t1.toLocaleString('pt-BR')}</td>
-                        <td class="p-3 text-center text-white font-bold">${r.t2.toLocaleString('pt-BR')}</td>
-                        <td class="p-3 text-center text-gray-400">${r.pct1.toFixed(1)}%</td>
-                        <td class="p-3 text-center text-highlight">${r.pct2.toFixed(1)}%</td>
-                        <td class="p-3 text-center font-bold ${r.nps1 < 0 ? 'text-red-400' : 'text-success'}">${r.nps1}</td>
-                        <td class="p-3 text-center font-bold ${r.nps2 < 0 ? 'text-red-400' : 'text-success'}">${r.nps2}</td>
-                        <td class="p-3 text-center font-black ${r.delta > 0 ? 'text-green-400' : (r.delta < 0 ? 'text-red-400' : 'text-gray-500')}">
+                        <td class="p-3 text-right text-gray-300">${r.t1.toLocaleString('pt-BR')}</td>
+                        <td class="p-3 text-right text-white font-bold">${r.t2.toLocaleString('pt-BR')}</td>
+                        <td class="p-3 text-right text-gray-400">${r.pct1.toFixed(1).replace('.', ',')}%</td>
+                        <td class="p-3 text-right text-highlight">${r.pct2.toFixed(1).replace('.', ',')}%</td>
+                        <td class="p-3 text-right font-bold ${r.nps1 < 0 ? 'text-red-400' : 'text-success'}">${r.nps1}</td>
+                        <td class="p-3 text-right font-bold ${r.nps2 < 0 ? 'text-red-400' : 'text-success'}">${r.nps2}</td>
+                        <td class="p-3 text-right font-black ${r.delta > 0 ? 'text-green-400' : (r.delta < 0 ? 'text-red-400' : 'text-gray-500')}">
                             ${r.delta > 0 ? '+' + r.delta : r.delta}
                         </td>
                     </tr>
@@ -1626,6 +1677,12 @@ function renderTable() {
     renderBreadcrumb();
     updateBestMonthGoal();
     renderHeaderEfficiencyZones();
+
+    if (activeTab !== 'NPS' || currentView === 'COMPARATIVO') {
+        window.dispatchEvent(new CustomEvent('painel:nps-snapshot', {
+            detail: { activeTab, currentView, kpiZones: null, sagRows: [] }
+        }));
+    }
 
     if (isInsightsOpen) {
         generateAndRenderInsights();
@@ -1786,7 +1843,8 @@ function renderTable() {
             ${weeklyChartSection}
             ${analiseColunasSection}
 
-            <div class="overflow-x-auto w-full rounded-xl bg-background/60 relative z-10">
+            <div id="react-sag-table-mount"></div>
+            <div id="legacy-sag-table-wrapper" class="overflow-x-auto w-full rounded-xl bg-background/60 relative z-10">
                 <table class="w-full text-left text-sm whitespace-nowrap min-w-full">
                     <thead class="bg-card/80 text-gray-400 uppercase text-xs tracking-wider" id="table-head"></thead>
                     <tbody id="table-body" class="divide-y divide-border/30"></tbody>
@@ -1802,6 +1860,7 @@ function renderTable() {
 
     if (activeTab === 'NPS') {
         const filtered = filterList(npsData);
+        let latestSagRows = [];
         document.getElementById('kpi-label').innerText = `NPS GERAL (FILTRADO)`;
 
         if (currentView === 'SAG') {
@@ -1826,6 +1885,14 @@ function renderTable() {
             });
 
             sagCalculated = sortList(sagCalculated, 'sag');
+            latestSagRows = sagCalculated.map(item => ({
+                sag: item.sag,
+                detratores: item.d,
+                neutros: item.n,
+                promotores: item.p,
+                total: item.tot,
+                scoreNps: item.score
+            }));
 
             tbody.innerHTML = sagCalculated.map(item => `
                 <tr class="hover:bg-card cursor-pointer transition-colors group" onclick="openSagModal('${item.sag}')">
@@ -1965,6 +2032,26 @@ function renderTable() {
             kpiScoreEl.className = totalScore < 0 ? "text-2xl font-black text-red-400 tracking-tight leading-none" : "text-2xl font-black text-success tracking-tight leading-none";
             kpiScoreEl.innerText = `${totalScore} pts`;
         }
+
+        window.dispatchEvent(new CustomEvent('painel:nps-snapshot', {
+            detail: {
+                activeTab,
+                currentView,
+                kpiZones: latestHeaderZonesMeta ? {
+                    npsScore: totalScore,
+                    sampleCount: sumTotal,
+                    m1Label: latestHeaderZonesMeta.m1Str,
+                    m2Label: latestHeaderZonesMeta.m2Str,
+                    deltaVsQuarter: latestHeaderZonesMeta.m2Nps - latestHeaderZonesMeta.m1Nps,
+                    deltaLabel: `${latestHeaderZonesMeta.m2Nps - latestHeaderZonesMeta.m1Nps >= 0 ? '+' : ''}${latestHeaderZonesMeta.m2Nps - latestHeaderZonesMeta.m1Nps} pts (${latestHeaderZonesMeta.m2Str} ${latestHeaderZonesMeta.m2Nps} vs ${latestHeaderZonesMeta.m1Str} ${latestHeaderZonesMeta.m1Nps})`,
+                    periodLabel: `Recorte ativo · ${latestHeaderZonesMeta.m1Str} vs ${latestHeaderZonesMeta.m2Str}`,
+                    recordMonthLabel: latestBestMonthMeta.label,
+                    recordScore: latestBestMonthMeta.score,
+                    zones: latestHeaderZonesMeta.zones
+                } : null,
+                sagRows: latestSagRows
+            }
+        }));
 
         setTimeout(renderWeeklyChart, 50);
         if (isAnaliseOpen) {
