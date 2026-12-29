@@ -253,11 +253,14 @@ export function ReportDesvioCard({ data, onChange, supervisorEmail }: Props) {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="flex flex-col gap-3 text-xs xl:col-span-5">
           <div>
-            <label className="field-label">Modelo do Report</label>
+            <label htmlFor="report-modelo" className="field-label">
+              Modelo do Report
+            </label>
             <select
+              id="report-modelo"
               value={data.modelo}
               onChange={(e) => onChange({ modelo: e.target.value as ReportModelType })}
-              className="field-input"
+              className="field-input select-dark-input bg-surface-deep text-foreground [&>option]:bg-[#0e0a24] [&>option]:text-slate-100"
             >
               <option value="red">Report de Desvio Inadmissível (Vermelho)</option>
               <option value="blue">Report de Desvio de Conhecimento (Azul)</option>

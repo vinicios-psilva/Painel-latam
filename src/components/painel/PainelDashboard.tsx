@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { Lock, ShieldAlert } from "lucide-react";
+import { toast } from "sonner";
 
 import shellHtml from "@/legacy/painel-shell.html?raw";
 import engineCode from "@/legacy/painel-engine.js?raw";
@@ -428,6 +429,20 @@ export function PainelDashboard({ initialTab, onTabChange }: Props) {
     window.addEventListener("painel:tab", onTab);
     return () => window.removeEventListener("painel:tab", onTab);
   }, [onTabChange]);
+
+  useEffect(() => {
+    const onNotify = (e: Event) => {
+      const detail = (e as CustomEvent<{ level?: "info" | "warning" | "error" | "success"; message?: string }>).detail;
+      const msg = detail?.message?.trim();
+      if (!msg) return;
+      if (detail.level === "error") toast.error(msg);
+      else if (detail.level === "success") toast.success(msg);
+      else if (detail.level === "info") toast.info(msg);
+      else toast.warning(msg);
+    };
+    window.addEventListener("painel:notify", onNotify);
+    return () => window.removeEventListener("painel:notify", onNotify);
+  }, []);
 
   useEffect(() => {
     const onSnapshot = (e: Event) => {

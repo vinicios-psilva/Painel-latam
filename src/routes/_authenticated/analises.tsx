@@ -27,7 +27,7 @@ import { sanitizeSearchId } from "@/lib/security";
 
 import { AppShell } from "@/components/app/AppShell";
 import type { AnalisesView } from "@/lib/analises-views";
-import { TableRowsSkeleton } from "@/components/ui/skeleton";
+import { ActionButton, DataTableShell, StatusBadge } from "@/components/ui/ds";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { hasMinRole } from "@/lib/access";
@@ -267,6 +267,8 @@ function AnalisesPage() {
   const [emailsMap, setEmailsMap] = useState<Record<string, { email: string; cargo: string }>>({});
   const [loading, setLoading] = useState(true);
   const [loadingDetratores, setLoadingDetratores] = useState(false);
+  const [tratativasError, setTratativasError] = useState<string | null>(null);
+  const [detratoresError, setDetratoresError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -585,6 +587,7 @@ function AnalisesPage() {
     const to = from + TRATATIVAS_PAGE_SIZE - 1;
 
     setLoading(true);
+    setTratativasError(null);
     let query = supabase
       .from("tratativas")
       .select(TRATATIVAS_LIST_COLS, shouldCount ? { count: "exact" } : undefined);
@@ -599,6 +602,7 @@ function AnalisesPage() {
 
     if (error) {
       console.error("Erro ao carregar tratativas:", error);
+      setTratativasError(error.message);
       toast.error(`Erro ao carregar análises: ${error.message}`);
     } else {
       const rows = (data ?? []) as unknown as TratativaRow[];
@@ -637,6 +641,7 @@ function AnalisesPage() {
     const to = from + DETRATORES_PAGE_SIZE - 1;
 
     setLoadingDetratores(true);
+    setDetratoresError(null);
     const query = supabase
       .from("qualitativa_detratores_lea")
       .select(DETRATORES_LIST_COLS, shouldCount ? { count: "exact" } : undefined)
@@ -649,6 +654,7 @@ function AnalisesPage() {
 
     if (error) {
       console.error("Erro ao carregar qualitativa_detratores_lea:", error);
+      setDetratoresError(error.message);
       toast.error(`Erro ao carregar base qualitativa: ${error.message}`);
     } else {
       const rows = (data ?? []) as unknown as QualitativaLeaRow[];
@@ -863,6 +869,10 @@ function AnalisesPage() {
         ? "Análise e Report de Desvio salvos com sucesso!"
         : "Análise salva com sucesso na Base!",
     );
+    resetFormState();
+  };
+
+  const resetFormState = () => {
     setIdChamada("");
     setNpsInfo(null);
     setBaseNpsBloqueada(false);
@@ -907,6 +917,11 @@ function AnalisesPage() {
     setInadmissivel("");
     setResumo("");
     setReportData(createInitialReportData());
+  };
+
+  const handleLimparFormulario = () => {
+    resetFormState();
+    toast.info("Campos do formulário limpos.");
   };
 
   const registrosFiltrados = useMemo(() => {
@@ -1071,6 +1086,9 @@ function AnalisesPage() {
 
   const lockedInputCls =
     "field-input bg-surface-deep/75 font-medium text-muted-foreground cursor-not-allowed";
+  const selectCls =
+    "field-input select-dark-input bg-surface-deep text-foreground [&>option]:bg-[#0e0a24] [&>option]:text-slate-100";
+  const quickLabelCls = "field-label flex min-h-8 items-end leading-tight";
 
   const hasSearch = Boolean(search.trim());
   const detratoresHeaderCount = hasSearch ? detratoresFiltrados.length : detratoresTotalCount;
@@ -1112,10 +1130,17 @@ function AnalisesPage() {
                 <button
                   type="button"
                   onClick={() => glossarioInputRef.current?.click()}
-                  className="btn-ghost-glass px-3.5 py-2.5 text-xs"
+                  className="ds-btn ds-btn--ghost text-xs!"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-primary-soft" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-primary-soft" aria-hidden="true" />
                   <span>Atualizar Glossário (.xlsx)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLimparFormulario}
+                  className="ds-btn ds-btn--ghost text-xs!"
+                >
+                  <span>Limpar Campos</span>
                 </button>
               </>
             )}
@@ -1195,6 +1220,7 @@ function AnalisesPage() {
                       type="button"
                       disabled={buscandoId || !idChamada.trim()}
                       onClick={() => void buscarDadosBaseNps(idChamada)}
+                      aria-label="Buscar ID na BASE NPS"
                       className="btn-ghost-glass shrink-0 px-3"
                     >
                       <Search className={cn("h-4 w-4", buscandoId && "animate-spin")} />
@@ -1391,7 +1417,7 @@ function AnalisesPage() {
                       required
                       value={motivoContato}
                       onChange={(e) => setMotivoContato(e.target.value)}
-                      className="field-input"
+                      className={selectCls}
                     >
                       <option value="" disabled>
                         Selecione...
@@ -1459,7 +1485,7 @@ function AnalisesPage() {
                         setSubMotivo1("");
                         setSubMotivo2("");
                       }}
-                      className="field-input"
+                      className={selectCls}
                     >
                       <option value="" disabled>
                         Selecione...
@@ -1491,7 +1517,7 @@ function AnalisesPage() {
                         );
                         setSubMotivo2(opcoesSub2[0]?.submotivo2 ?? "");
                       }}
-                      className="field-input disabled:opacity-50"
+                      className={cn(selectCls, "disabled:opacity-50")}
                     >
                       <option value="" disabled>
                         {pilarImpacto ? "Selecione..." : "Escolha a causa principal"}
@@ -1514,7 +1540,7 @@ function AnalisesPage() {
                         required
                         value={subMotivo2}
                         onChange={(e) => setSubMotivo2(e.target.value)}
-                        className="field-input"
+                        className={selectCls}
                       >
                         {submotivos2Disponiveis.map((item, idx) => (
                           <option key={idx} value={item.submotivo2}>
@@ -1564,7 +1590,7 @@ function AnalisesPage() {
                       onChange={(e) =>
                         setControlavelKonecta(e.target.value as "" | "SIM" | "NÃO")
                       }
-                      className="field-input"
+                      className={selectCls}
                     >
                       <option value="">Selecione...</option>
                       <option value="SIM">SIM</option>
@@ -1580,7 +1606,7 @@ function AnalisesPage() {
                       id="lea_avaliou_certo"
                       value={leaAvaliouCerto}
                       onChange={(e) => setLeaAvaliouCerto(e.target.value as "" | "SIM" | "NÃO")}
-                      className="field-input"
+                      className={selectCls}
                     >
                       <option value="">Selecione...</option>
                       <option value="SIM">SIM</option>
@@ -1626,7 +1652,7 @@ function AnalisesPage() {
                       onChange={(e) =>
                         setAgenteFomentouPesquisaNps(e.target.value as "" | "SIM" | "NÃO")
                       }
-                      className="field-input"
+                      className={selectCls}
                     >
                       <option value="">Selecione...</option>
                       <option value="SIM">SIM</option>
@@ -1643,7 +1669,7 @@ function AnalisesPage() {
                       required
                       value={qtdAtendimentosJornada}
                       onChange={(e) => setQtdAtendimentosJornada(e.target.value)}
-                      className="field-input"
+                      className={selectCls}
                     >
                       <option value="" disabled>
                         Selecione...
@@ -1658,18 +1684,19 @@ function AnalisesPage() {
                 </div>
 
                 {/* Botões rápidos obrigatórios */}
-                <div className="grid grid-cols-1 gap-3.5 border-t border-border pt-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                  {mostrarCampoBot && (
-                    <div>
-                      <span className="field-label">Agente considerou o Bot? *</span>
+                <div className="grid grid-cols-1 gap-3.5 border-t border-border pt-3.5 sm:grid-cols-2 lg:grid-cols-4 items-end">
+                  {mostrarCampoBot ? (
+                    <div className="flex flex-col justify-end">
+                      <span className={quickLabelCls}>Agente considerou o Bot? *</span>
                       <div className="grid grid-cols-2 gap-2">
                         {(["Sim", "Não"] as const).map((opt) => (
                           <button
                             key={opt}
                             type="button"
+                            aria-pressed={agenteConsiderouBot === opt}
                             onClick={() => setAgenteConsiderouBot(opt)}
                             className={cn(
-                              "rounded-lg border p-2 text-xs font-bold transition-all",
+                              "h-9 rounded-lg border px-2 text-xs font-bold transition-all",
                               agenteConsiderouBot === opt
                                 ? "border-primary bg-primary/20 text-primary-soft"
                                 : "border-border bg-surface-deep text-muted-foreground",
@@ -1680,18 +1707,21 @@ function AnalisesPage() {
                         ))}
                       </div>
                     </div>
+                  ) : (
+                    <div className="hidden lg:block" aria-hidden="true" />
                   )}
 
-                  <div>
-                    <span className="field-label">Fomentou NPS? *</span>
+                  <div className="flex flex-col justify-end">
+                    <span className={quickLabelCls}>Fomentou NPS? *</span>
                     <div className="grid grid-cols-2 gap-2">
                       {(["Sim", "Não"] as const).map((opt) => (
                         <button
                           key={opt}
                           type="button"
+                          aria-pressed={agenteFomentouNps === opt}
                           onClick={() => setAgenteFomentouNps(opt)}
                           className={cn(
-                            "rounded-lg border p-2 text-xs font-bold transition-all",
+                            "h-9 rounded-lg border px-2 text-xs font-bold transition-all",
                             agenteFomentouNps === opt
                               ? "border-primary bg-primary/20 text-primary-soft"
                               : "border-border bg-surface-deep text-muted-foreground",
@@ -1703,16 +1733,17 @@ function AnalisesPage() {
                     </div>
                   </div>
 
-                  <div>
-                    <span className="field-label">Resolvido (Medallia)? *</span>
+                  <div className="flex flex-col justify-end">
+                    <span className={quickLabelCls}>Resolvido (Medallia)? *</span>
                     <div className="grid grid-cols-2 gap-2">
                       {(["Sim", "Não"] as const).map((opt) => (
                         <button
                           key={opt}
                           type="button"
+                          aria-pressed={possibilidadeRechamada === opt}
                           onClick={() => setPossibilidadeRechamada(opt)}
                           className={cn(
-                            "rounded-lg border p-2 text-xs font-bold transition-all",
+                            "h-9 rounded-lg border px-2 text-xs font-bold transition-all",
                             possibilidadeRechamada === opt
                               ? "border-primary bg-primary/20 text-primary-soft"
                               : "border-border bg-surface-deep text-muted-foreground",
@@ -1724,32 +1755,34 @@ function AnalisesPage() {
                     </div>
                   </div>
 
-                  <div>
-                    <span className="field-label">É Inadmissível? *</span>
+                  <div className="flex flex-col justify-end">
+                    <span className={quickLabelCls}>É Inadmissível? *</span>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
+                        aria-pressed={inadmissivel === "SIM"}
                         onClick={() => handleSelectInadmissivel("SIM")}
                         className={cn(
-                          "flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-extrabold",
+                          "flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-extrabold",
                           inadmissivel === "SIM"
                             ? "border-destructive bg-destructive/20 text-destructive"
                             : "border-border bg-surface-deep text-muted-foreground",
                         )}
                       >
-                        <ShieldAlert className="h-3.5 w-3.5" /> SIM
+                        <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> SIM
                       </button>
                       <button
                         type="button"
+                        aria-pressed={inadmissivel === "NÃO"}
                         onClick={() => handleSelectInadmissivel("NÃO")}
                         className={cn(
-                          "flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-extrabold",
+                          "flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-extrabold",
                           inadmissivel === "NÃO"
                             ? "border-success bg-success/20 text-success"
                             : "border-border bg-surface-deep text-muted-foreground",
                         )}
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" /> NÃO
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> NÃO
                       </button>
                     </div>
                   </div>
@@ -1801,20 +1834,32 @@ function AnalisesPage() {
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={saving || !inadmissivel || !pilarImpacto || !subMotivo1}
-                  className="btn-brand w-full py-2.5 text-xs disabled:opacity-50"
-                >
-                  <CloudUpload className="h-4 w-4" />
-                  <span>
+                <div className="flex flex-col gap-2">
+                  <ActionButton
+                    type="submit"
+                    variant="primary"
+                    loading={saving}
+                    disabled={!inadmissivel || !pilarImpacto || !subMotivo1}
+                    disabledReason="Preencha Causa Principal, Causa Secundária e indique se é Inadmissível."
+                    leftIcon={<CloudUpload className="h-4 w-4" aria-hidden="true" />}
+                    className="w-full"
+                  >
                     {saving
                       ? "Salvando..."
                       : inadmissivel === "SIM"
                         ? "Salvar Análise e Enfileirar Report"
                         : "Salvar Análise na Base"}
-                  </span>
-                </button>
+                  </ActionButton>
+                  <ActionButton
+                    type="button"
+                    variant="ghost"
+                    disabled={saving}
+                    onClick={handleLimparFormulario}
+                    className="w-full"
+                  >
+                    Limpar Campos
+                  </ActionButton>
+                </div>
               </section>
             </div>
 
@@ -1838,6 +1883,7 @@ function AnalisesPage() {
                 <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <input
                   type="text"
+                  aria-label="Buscar na base de detratores"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar ID, operador, BP, motivo, LEA..."
@@ -1846,127 +1892,113 @@ function AnalisesPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-border bg-surface-deep/90 shadow-inner">
-              {loadingDetratores ? (
-                <TableRowsSkeleton rows={6} cols={10} />
-              ) : (
-                <table className="enhanced-table text-xs">
-                  <thead>
-                    <tr className="bg-surface-deep/95 text-[11px] font-bold text-muted-foreground">
-                      <th>ID PESQUISA</th>
-                      <th>ID CHAMADA</th>
-                      <th>DATA CONTATO</th>
-                      <th>CANAL</th>
-                      <th>CÉLULA / SAG</th>
-                      <th>OPERADOR</th>
-                      <th>BP</th>
-                      <th>SUPERVISOR</th>
-                      <th className="text-center">NOTA NPS</th>
-                      <th className="text-center">CLASSE</th>
-                      <th>MOTIVO ASSUNTO</th>
-                      <th>DETALHE MOTIVO</th>
-                      <th className="text-center">LEA FCR</th>
-                      <th className="text-center">STATUS</th>
-                      <th className="text-center">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
-                    {detratoresFiltrados.length === 0 ? (
-                      <tr>
-                        <td colSpan={15} className="p-8 text-center text-muted-foreground">
-                          Nenhum registro encontrado em qualitativa_detratores_lea.
+            <DataTableShell
+              loading={loadingDetratores}
+              skeletonRows={6}
+              skeletonCols={10}
+              error={detratoresError}
+              onRetry={() =>
+                void carregarBaseDetratores(detratoresPage, {
+                  forceRefresh: true,
+                  forceCount: true,
+                })
+              }
+              empty={detratoresFiltrados.length === 0}
+              emptyTitle="Nenhum detrator encontrado"
+              emptyDescription={
+                hasSearch
+                  ? `Nenhum registro corresponde à busca "${search.trim()}".`
+                  : "Nenhum registro encontrado em qualitativa_detratores_lea."
+              }
+              emptyAction={
+                hasSearch ? (
+                  <ActionButton variant="ghost" onClick={() => setSearch("")}>
+                    Limpar busca
+                  </ActionButton>
+                ) : undefined
+              }
+              pagination={{
+                page: detratoresPage,
+                totalPages: detratoresTotalPages,
+                rangeStart: detratoresRangeStart,
+                rangeEnd: detratoresRangeEnd,
+                totalCount: detratoresTotalCount,
+                filteredCount: detratoresFiltrados.length,
+                isFiltered: hasSearch,
+                loading: loadingDetratores,
+                onPageChange: (next) => void carregarBaseDetratores(next),
+              }}
+            >
+              <table className="ds-table enhanced-table text-xs whitespace-nowrap">
+                <thead>
+                  <tr>
+                    <th>ID PESQUISA</th>
+                    <th>ID CHAMADA</th>
+                    <th>DATA CONTATO</th>
+                    <th>CANAL</th>
+                    <th>CÉLULA / SAG</th>
+                    <th>OPERADOR</th>
+                    <th>BP</th>
+                    <th>SUPERVISOR</th>
+                    <th className="ds-num">NOTA NPS</th>
+                    <th className="text-center">CLASSE</th>
+                    <th>MOTIVO ASSUNTO</th>
+                    <th>DETALHE MOTIVO</th>
+                    <th className="text-center">LEA FCR</th>
+                    <th className="text-center">STATUS</th>
+                    <th className="text-center">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detratoresFiltrados.map((d, idx) => {
+                    const idAlvo =
+                      d.id_chamada && d.id_chamada !== "-" ? d.id_chamada : d.id_pesquisa || "-";
+                    return (
+                      <tr key={`${idAlvo}-${idx}`}>
+                        <td className="font-mono text-[11px]">{d.id_pesquisa || "-"}</td>
+                        <td className="font-mono text-[11px] font-bold">{d.id_chamada || "-"}</td>
+                        <td className="font-mono text-[11px]">{d.data_contato || "-"}</td>
+                        <td>{d.canal || "-"}</td>
+                        <td>{d.celula || "-"}</td>
+                        <td className="font-semibold">{d.operador || "-"}</td>
+                        <td className="font-mono">{d.bp || "-"}</td>
+                        <td>{d.supervisor || "-"}</td>
+                        <td className="ds-num font-mono font-bold">{d.nota_nps || "-"}</td>
+                        <td className="text-center font-bold">{d.classe || "-"}</td>
+                        <td className="max-w-52 truncate">{d.motivo_contato_assunto || "-"}</td>
+                        <td className="max-w-56 truncate">{d.detalhe_motivo || "-"}</td>
+                        <td className="text-center font-bold">{d.lea_fcr || "-"}</td>
+                        <td className="text-center">{d.status_cruzamento || "-"}</td>
+                        <td className="text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setDetalheSelecionado(d)}
+                              className="rounded-lg border border-border bg-surface-hover px-2.5 py-1 text-[11px]"
+                            >
+                              Detalhes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (idAlvo !== "-") {
+                                  setIdChamada(idAlvo);
+                                  void buscarDadosBaseNps(idAlvo);
+                                }
+                                void navigate({ to: "/analises", search: { view: "incluir" } });
+                              }}
+                              className="rounded-lg border border-primary/35 bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-primary"
+                            >
+                              Analisar ID
+                            </button>
+                          </div>
                         </td>
                       </tr>
-                    ) : (
-                      detratoresFiltrados.map((d, idx) => {
-                        const idAlvo =
-                          d.id_chamada && d.id_chamada !== "-" ? d.id_chamada : d.id_pesquisa || "-";
-                        return (
-                          <tr key={`${idAlvo}-${idx}`} className="hover:bg-surface-hover/50">
-                            <td className="font-mono text-[11px]">{d.id_pesquisa || "-"}</td>
-                            <td className="font-mono text-[11px] font-bold">{d.id_chamada || "-"}</td>
-                            <td className="font-mono text-[11px]">{d.data_contato || "-"}</td>
-                            <td>{d.canal || "-"}</td>
-                            <td>{d.celula || "-"}</td>
-                            <td className="font-semibold">{d.operador || "-"}</td>
-                            <td className="font-mono">{d.bp || "-"}</td>
-                            <td>{d.supervisor || "-"}</td>
-                            <td className="text-center font-mono font-bold">{d.nota_nps || "-"}</td>
-                            <td className="text-center font-bold">{d.classe || "-"}</td>
-                            <td className="max-w-52 truncate">{d.motivo_contato_assunto || "-"}</td>
-                            <td className="max-w-56 truncate">{d.detalhe_motivo || "-"}</td>
-                            <td className="text-center font-bold">{d.lea_fcr || "-"}</td>
-                            <td className="text-center">{d.status_cruzamento || "-"}</td>
-                            <td className="text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setDetalheSelecionado(d)}
-                                  className="rounded-lg border border-border bg-surface-hover px-2.5 py-1 text-[11px]"
-                                >
-                                  Detalhes
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (idAlvo !== "-") {
-                                      setIdChamada(idAlvo);
-                                      void buscarDadosBaseNps(idAlvo);
-                                    }
-                                    void navigate({ to: "/analises", search: { view: "incluir" } });
-                                  }}
-                                  className="rounded-lg border border-primary/35 bg-primary/15 px-2.5 py-1 text-[11px] font-bold text-primary"
-                                >
-                                  Analisar ID
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
-              <span>
-                Mostrando{" "}
-                <strong className="text-foreground">
-                  {hasSearch ? detratoresFiltrados.length : detratoresRangeStart}
-                </strong>
-                {!hasSearch && (
-                  <>
-                    –<strong className="text-foreground">{detratoresRangeEnd}</strong> de{" "}
-                    <strong className="text-foreground">{detratoresTotalCount}</strong> registros
-                  </>
-                )}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={loadingDetratores || detratoresPage <= 1 || hasSearch}
-                  onClick={() => void carregarBaseDetratores(detratoresPage - 1)}
-                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
-                >
-                  Anterior
-                </button>
-                <span className="px-2 font-mono text-foreground">
-                  Página {detratoresPage} de {detratoresTotalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={
-                    loadingDetratores || detratoresPage >= detratoresTotalPages || hasSearch
-                  }
-                  onClick={() => void carregarBaseDetratores(detratoresPage + 1)}
-                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
-                >
-                  Próxima
-                </button>
-              </div>
-            </div>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </DataTableShell>
 
             {detalheSelecionado && (
               <div className="rounded-xl border border-border bg-surface-deep/95 p-4 text-xs flex flex-col gap-2">
@@ -2005,6 +2037,7 @@ function AnalisesPage() {
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <input
                   type="text"
+                  aria-label="Buscar nas análises"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar ID, BP, operador, supervisor, analista..."
@@ -2013,117 +2046,97 @@ function AnalisesPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-border bg-surface-deep/85 shadow-inner">
-              {loading ? (
-                <TableRowsSkeleton rows={6} cols={8} />
-              ) : (
-                <table className="enhanced-table whitespace-nowrap text-xs">
-                  <thead>
-                    <tr>
-                      <th>DATA DA ANÁLISE</th>
-                      <th>ID PESQUISA</th>
-                      <th>ID CHAMADA</th>
-                      <th>DATA DO CONTATO</th>
-                      <th>CANAL</th>
-                      <th>ULTIMA HABILIDADE</th>
-                      <th>OPERADOR</th>
-                      <th>BP</th>
-                      <th>SUPERVISOR</th>
-                      <th>NOTA NPS</th>
-                      <th>CLASSE</th>
-                      <th>LEA: FCR</th>
-                      <th>CAUSA PRINCIPAL NPS</th>
-                      <th>INADMISSÍVEL</th>
-                      <th>ANALISTA</th>
-                      <th>OBSERVAÇÃO DO ANALISTA</th>
+            <DataTableShell
+              loading={loading}
+              skeletonRows={6}
+              skeletonCols={8}
+              error={tratativasError}
+              onRetry={() =>
+                void carregarTratativas(tratativasPage, {
+                  forceRefresh: true,
+                  forceCount: true,
+                  viewMode: effectiveView,
+                })
+              }
+              empty={registrosFiltrados.length === 0}
+              emptyTitle="Nenhuma análise encontrada"
+              emptyDescription={
+                hasSearch
+                  ? `Nenhum registro corresponde à busca "${search.trim()}".`
+                  : "Ainda não há análises registradas para este recorte."
+              }
+              emptyAction={
+                hasSearch ? (
+                  <ActionButton variant="ghost" onClick={() => setSearch("")}>
+                    Limpar busca
+                  </ActionButton>
+                ) : undefined
+              }
+              pagination={{
+                page: tratativasPage,
+                totalPages: tratativasTotalPages,
+                rangeStart: tratativasRangeStart,
+                rangeEnd: tratativasRangeEnd,
+                totalCount: tratativasTotalCount,
+                filteredCount: registrosFiltrados.length,
+                isFiltered: hasSearch,
+                loading,
+                onPageChange: (next) =>
+                  void carregarTratativas(next, { viewMode: effectiveView }),
+              }}
+            >
+              <table className="ds-table enhanced-table whitespace-nowrap text-xs">
+                <thead>
+                  <tr>
+                    <th>DATA DA ANÁLISE</th>
+                    <th>ID PESQUISA</th>
+                    <th>ID CHAMADA</th>
+                    <th>DATA DO CONTATO</th>
+                    <th>CANAL</th>
+                    <th>ULTIMA HABILIDADE</th>
+                    <th>OPERADOR</th>
+                    <th>BP</th>
+                    <th>SUPERVISOR</th>
+                    <th className="ds-num">NOTA NPS</th>
+                    <th>CLASSE</th>
+                    <th>LEA: FCR</th>
+                    <th>CAUSA PRINCIPAL NPS</th>
+                    <th>INADMISSÍVEL</th>
+                    <th>ANALISTA</th>
+                    <th>OBSERVAÇÃO DO ANALISTA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {registrosFiltrados.map((r) => (
+                    <tr key={r.id || r.row_key}>
+                      <td className="font-mono text-[11px]">{r.data_da_analise || "-"}</td>
+                      <td className="font-mono text-[11px]">{r.id_pesquisa || "-"}</td>
+                      <td className="font-mono text-[11px] font-bold">{r.id_chamada || "-"}</td>
+                      <td className="font-mono text-[11px]">{r.data_contato || "-"}</td>
+                      <td>{r.canal || "-"}</td>
+                      <td>{r.ultima_habilidade || "-"}</td>
+                      <td>{r.operador || "-"}</td>
+                      <td className="font-mono">{r.bp || "-"}</td>
+                      <td>{r.supervisor || "-"}</td>
+                      <td className="ds-num font-mono">{r.nota_nps || "-"}</td>
+                      <td>{r.classe || "-"}</td>
+                      <td>{r.lea_fcr || "-"}</td>
+                      <td className="max-w-52 truncate">{r.causa_principal_do_nps || "-"}</td>
+                      <td>
+                        <StatusBadge
+                          tone={r.inadmissivel === "SIM" ? "danger" : "success"}
+                          label={r.inadmissivel || "-"}
+                        />
+                      </td>
+                      <td className="max-w-44 truncate">{r.analista || "-"}</td>
+                      <td className="max-w-72 truncate" title={r.observacao_do_analista || "-"}>
+                        {r.observacao_do_analista || "-"}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/40">
-                    {registrosFiltrados.length === 0 ? (
-                      <tr>
-                        <td colSpan={16} className="p-8 text-center text-muted-foreground">
-                          Nenhum registro encontrado.
-                        </td>
-                      </tr>
-                    ) : (
-                      registrosFiltrados.map((r) => (
-                        <tr key={r.id || r.row_key} className="hover:bg-surface-hover/50">
-                          <td className="font-mono text-[11px]">{r.data_da_analise || "-"}</td>
-                          <td className="font-mono text-[11px]">{r.id_pesquisa || "-"}</td>
-                          <td className="font-mono text-[11px] font-bold">{r.id_chamada || "-"}</td>
-                          <td className="font-mono text-[11px]">{r.data_contato || "-"}</td>
-                          <td>{r.canal || "-"}</td>
-                          <td>{r.ultima_habilidade || "-"}</td>
-                          <td>{r.operador || "-"}</td>
-                          <td className="font-mono">{r.bp || "-"}</td>
-                          <td>{r.supervisor || "-"}</td>
-                          <td className="font-mono">{r.nota_nps || "-"}</td>
-                          <td>{r.classe || "-"}</td>
-                          <td>{r.lea_fcr || "-"}</td>
-                          <td className="max-w-52 truncate">{r.causa_principal_do_nps || "-"}</td>
-                          <td>
-                            <span
-                              className={cn(
-                                "rounded-md border px-2 py-0.5 text-[10px] font-black",
-                                r.inadmissivel === "SIM"
-                                  ? "border-destructive/40 bg-destructive/15 text-destructive"
-                                  : "border-success/40 bg-success/15 text-success",
-                              )}
-                            >
-                              {r.inadmissivel || "-"}
-                            </span>
-                          </td>
-                          <td className="max-w-44 truncate">{r.analista || "-"}</td>
-                          <td className="max-w-72 truncate" title={r.observacao_do_analista || "-"}>
-                            {r.observacao_do_analista || "-"}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
-              <span>
-                Mostrando{" "}
-                <strong className="text-foreground">
-                  {hasSearch ? registrosFiltrados.length : tratativasRangeStart}
-                </strong>
-                {!hasSearch && (
-                  <>
-                    –<strong className="text-foreground">{tratativasRangeEnd}</strong> de{" "}
-                    <strong className="text-foreground">{tratativasTotalCount}</strong> registros
-                  </>
-                )}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={loading || tratativasPage <= 1 || hasSearch}
-                  onClick={() =>
-                    void carregarTratativas(tratativasPage - 1, { viewMode: effectiveView })
-                  }
-                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
-                >
-                  Anterior
-                </button>
-                <span className="px-2 font-mono text-foreground">
-                  Página {tratativasPage} de {tratativasTotalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={loading || tratativasPage >= tratativasTotalPages || hasSearch}
-                  onClick={() =>
-                    void carregarTratativas(tratativasPage + 1, { viewMode: effectiveView })
-                  }
-                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
-                >
-                  Próxima
-                </button>
-              </div>
-            </div>
+                  ))}
+                </tbody>
+              </table>
+            </DataTableShell>
           </section>
         )}
       </div>

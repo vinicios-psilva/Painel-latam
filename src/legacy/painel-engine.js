@@ -2897,9 +2897,16 @@ function getInteractiveTableHTMLForMonth(monthVal) {
         $('enhanced-export-button').addEventListener('click', e => { e.stopPropagation(); $('enhanced-export-menu').classList.toggle('hidden') });
         document.addEventListener('click', () => $('enhanced-export-menu')?.classList.add('hidden'));
     }
-    function xlsxDownload(rows, name) { if (!rows.length) { alert('Não há registros para exportar com os filtros atuais.'); return } if (!window.XLSX) { csvDownload(rows, name); return } const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Dados'); XLSX.writeFile(wb, name + '.xlsx') }
+    function notify(level, message) {
+        try {
+            window.dispatchEvent(new CustomEvent('painel:notify', { detail: { level, message } }));
+        } catch (e) {
+            console.warn(message);
+        }
+    }
+    function xlsxDownload(rows, name) { if (!rows.length) { notify('warning', 'Não há registros para exportar com os filtros atuais.'); return } if (!window.XLSX) { csvDownload(rows, name); return } const ws = XLSX.utils.json_to_sheet(rows); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Dados'); XLSX.writeFile(wb, name + '.xlsx') }
     function csvDownload(rows, name) {
-        if (!rows.length) { alert('Não há registros para exportar com os filtros atuais.'); return }
+        if (!rows.length) { notify('warning', 'Não há registros para exportar com os filtros atuais.'); return }
         const cols = [...new Set(rows.flatMap(x => Object.keys(x)))];
         const csv = '\ufeff' + [cols.join(';'), ...rows.map(r => cols.map(c => { let v = r[c] ?? ''; return '"' + String(v).replace(/"/g, '""') + '"' }).join(';'))].join('\r\n');
         const a = document.createElement('a'), u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.href = u; a.download = name + '.csv'; a.click(); URL.revokeObjectURL(u);

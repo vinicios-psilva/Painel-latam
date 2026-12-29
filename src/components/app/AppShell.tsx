@@ -105,6 +105,18 @@ export function AppShell({
     setFlyoutGroup(null);
   }, [onPainelRoute, onAnalisesRoute, location.pathname]);
 
+  useEffect(() => {
+    if (!drawerOpen && !flyoutGroup) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDrawerOpen(false);
+        setFlyoutGroup(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen, flyoutGroup]);
+
   function handleAvatarClick() {
     setDrawerOpen(false);
     setFlyoutGroup(null);
@@ -435,7 +447,7 @@ export function AppShell({
       <aside
         style={{ background: "var(--sidebar)" }}
         className={cn(
-          "relative hidden shrink-0 border-r border-border transition-all duration-200 lg:block",
+          "relative hidden shrink-0 border-r border-border transition-all duration-200 ease-out motion-reduce:transition-none lg:block",
           collapsed ? "w-18" : "w-63",
         )}
       >
@@ -475,6 +487,9 @@ export function AppShell({
         <div
           className="fixed inset-0 z-50 flex bg-black/60 lg:hidden"
           onClick={() => setDrawerOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu de navegação"
         >
           <aside
             style={{ background: "var(--popover)" }}

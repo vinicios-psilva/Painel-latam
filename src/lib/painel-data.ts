@@ -258,29 +258,51 @@ async function fetchByCursor(
   return rows;
 }
 
-// PostgREST exposes the NPS slim dataset as a materialized view named
-// `mv_painel_nps_slim` in this project. Older deployments used the `vw_`
-// prefix, and the base table is the last-resort fallback.
-const NPS_SLIM_RELATIONS = ["mv_painel_nps_slim", "vw_painel_nps_slim", "nps_records"] as const;
+// Prioritize `nps_records` because the generated Supabase schema exposes it as
+// the canonical table (no `mv_painel_nps_slim`/`vw_painel_nps_slim` views in
+// `public`). Slim relations remain as safe fallbacks without repeating 404s.
+const NPS_SLIM_RELATIONS = ["nps_records", "mv_painel_nps_slim", "vw_painel_nps_slim"] as const;
 
 let npsSlimRelation: string | null = null;
+const unavailableNpsRelations = new Set<string>();
+
+function isRelationNotFoundError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { code?: unknown; status?: unknown; message?: unknown };
+  const code = typeof e.code === "string" ? e.code : "";
+  const status = typeof e.status === "number" ? e.status : 0;
+  const message = typeof e.message === "string" ? e.message : "";
+  return (
+    code === "PGRST205" ||
+    code === "42P01" ||
+    status === 404 ||
+    /could not find the table|relation .* does not exist/i.test(message)
+  );
+}
 
 async function fetchNpsCursor(updatedSince?: string): Promise<Record<string, unknown>[]> {
-  if (npsSlimRelation) {
+  if (npsSlimRelation && !unavailableNpsRelations.has(npsSlimRelation)) {
     try {
       return await fetchByCursor(npsSlimRelation, NPS_SLIM_COLS, updatedSince);
-    } catch {
+    } catch (err) {
+      if (isRelationNotFoundError(err)) {
+        unavailableNpsRelations.add(npsSlimRelation);
+      }
       npsSlimRelation = null;
     }
   }
 
   let lastError: unknown = null;
   for (const relation of NPS_SLIM_RELATIONS) {
+    if (unavailableNpsRelations.has(relation)) continue;
     try {
       const rows = await fetchByCursor(relation, NPS_SLIM_COLS, updatedSince);
       npsSlimRelation = relation;
       return rows;
     } catch (err) {
+      if (isRelationNotFoundError(err)) {
+        unavailableNpsRelations.add(relation);
+      }
       lastError = err;
     }
   }
