@@ -55,6 +55,7 @@ type QualitativaLeaRow = Omit<QualitativaLeaDbRow, "row_key" | "row_hash" | "ori
 
 const VALID_VIEWS: AnalisesView[] = ["incluir", "detratores", "analises", "inadmissiveis"];
 const DETRATORES_PAGE_SIZE = 20;
+const TRATATIVAS_PAGE_SIZE = 50;
 
 const TRATATIVAS_LIST_COLS = [
   "id",
@@ -228,9 +229,15 @@ function AnalisesPage() {
   const [detratoresPage, setDetratoresPage] = useState(1);
   const [detratoresTotalCount, setDetratoresTotalCount] = useState(0);
   const [detratoresCountLoaded, setDetratoresCountLoaded] = useState(false);
+
+  const [tratativasPage, setTratativasPage] = useState(1);
+  const [tratativasTotalCount, setTratativasTotalCount] = useState(0);
+  const [tratativasCountLoaded, setTratativasCountLoaded] = useState(false);
+
   const [dataAnaliseFmt] = useState(() => new Date().toLocaleString("pt-BR"));
 
   const detratoresCacheRef = useRef(new Map<number, QualitativaLeaRow[]>());
+  const tratativasCacheRef = useRef(new Map<string, TratativaRow[]>());
 
   const canViewBaseAnalises = hasMinRole(userRole, "gestor");
   const canViewInadmissiveis = hasMinRole(userRole, "gestor");
@@ -261,6 +268,7 @@ function AnalisesPage() {
   const [loading, setLoading] = useState(true);
   const [loadingDetratores, setLoadingDetratores] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const [idChamada, setIdChamada] = useState("");
   const [buscandoId, setBuscandoId] = useState(false);
@@ -293,15 +301,26 @@ function AnalisesPage() {
   const [motivoContato, setMotivoContato] = useState("");
   const [submotivoContato, setSubmotivoContato] = useState("");
   const [qtdAtendimentosJornada, setQtdAtendimentosJornada] = useState("");
+
+  // Botões rápidos mantidos
   const [agenteConsiderouBot, setAgenteConsiderouBot] = useState<"Sim" | "Não" | "">("");
   const [agenteFomentouNps, setAgenteFomentouNps] = useState<"Sim" | "Não" | "">("");
   const [possibilidadeRechamada, setPossibilidadeRechamada] = useState<"Sim" | "Não" | "">("");
-
-  const [pilarImpacto, setPilarImpacto] = useState("");
-  const [subMotivo1, setSubMotivo1] = useState("");
-  const [subMotivo2, setSubMotivo2] = useState("");
-
   const [inadmissivel, setInadmissivel] = useState<"SIM" | "NÃO" | "">("");
+
+  // Colunas explícitas da tabela tratativas (Etapa 2)
+  const [causaPrincipalFcr, setCausaPrincipalFcr] = useState("");
+  const [causaSecundariaFcr, setCausaSecundariaFcr] = useState("");
+  const [pilarImpacto, setPilarImpacto] = useState(""); // causa_principal_do_nps
+  const [subMotivo1, setSubMotivo1] = useState(""); // causa_secundaria_nps
+  const [subMotivo2, setSubMotivo2] = useState(""); // motivo_de_contato_avaliado
+  const [avaliacaoBotDetalhe, setAvaliacaoBotDetalhe] = useState(""); // avaliacao_agente_considerou_bot
+  const [controlavelKonecta, setControlavelKonecta] = useState<"" | "SIM" | "NÃO">("");
+  const [leaAvaliouCerto, setLeaAvaliouCerto] = useState<"" | "SIM" | "NÃO">("");
+  const [acaoMelhoria, setAcaoMelhoria] = useState("");
+  const [responsavelAcao, setResponsavelAcao] = useState("");
+  const [agenteFomentouPesquisaNps, setAgenteFomentouPesquisaNps] = useState<"" | "SIM" | "NÃO">("");
+
   const [resumo, setResumo] = useState("");
   const [reportData, setReportData] = useState<ReportDesvioData>(createInitialReportData);
   const [search, setSearch] = useState("");
@@ -331,8 +350,8 @@ function AnalisesPage() {
     void supabase
       .from("supervisores_emails")
       .select("nome,cargo,e_mail")
-      .then(({ data }) => {
-        if (!data) return;
+      .then(({ data, error }) => {
+        if (error || !data) return;
         const map: Record<string, { email: string; cargo: string }> = {};
         for (const item of data) {
           map[item.nome.trim().toUpperCase()] = {
@@ -353,12 +372,13 @@ function AnalisesPage() {
       rkBp: [rkAgente, bpAgente].filter(Boolean).join(" / ") || prev.rkBp,
       celula: sagSkill || sagAgente || prev.celula,
       supervisor: supervisor || prev.supervisor,
-      responsavel: supervisor || prev.responsavel,
+      responsavel: responsavelAcao || supervisor || prev.responsavel,
       data: dataParte || prev.data,
       hora: horaParte ? horaParte.slice(0, 5) : prev.hora,
       idChamada: idChamada || prev.idChamada,
       notaNps: notaNps || prev.notaNps,
       resumo: resumo || prev.resumo,
+      oportunidade: acaoMelhoria || prev.oportunidade,
     }));
   }, [
     inadmissivel,
@@ -368,10 +388,12 @@ function AnalisesPage() {
     sagSkill,
     sagAgente,
     supervisor,
+    responsavelAcao,
     dataContato,
     idChamada,
     notaNps,
     resumo,
+    acaoMelhoria,
   ]);
 
   const pilaresDisponiveis = useMemo(() => getPilares(glossario), [glossario]);
@@ -394,12 +416,21 @@ function AnalisesPage() {
     Math.ceil(detratoresTotalCount / DETRATORES_PAGE_SIZE),
   );
   const detratoresRangeStart =
-    detratoresTotalCount === 0
-      ? 0
-      : (detratoresPage - 1) * DETRATORES_PAGE_SIZE + 1;
+    detratoresTotalCount === 0 ? 0 : (detratoresPage - 1) * DETRATORES_PAGE_SIZE + 1;
   const detratoresRangeEnd = Math.min(
     detratoresTotalCount,
     detratoresPage * DETRATORES_PAGE_SIZE,
+  );
+
+  const tratativasTotalPages = Math.max(
+    1,
+    Math.ceil(tratativasTotalCount / TRATATIVAS_PAGE_SIZE),
+  );
+  const tratativasRangeStart =
+    tratativasTotalCount === 0 ? 0 : (tratativasPage - 1) * TRATATIVAS_PAGE_SIZE + 1;
+  const tratativasRangeEnd = Math.min(
+    tratativasTotalCount,
+    tratativasPage * TRATATIVAS_PAGE_SIZE,
   );
 
   const exemploGlossarioAtual = useMemo(() => {
@@ -527,19 +558,57 @@ function AnalisesPage() {
     setInadmissivel(valor);
   };
 
-  const carregarTratativas = async () => {
+  const carregarTratativas = async (
+    targetPage = tratativasPage,
+    options?: { forceRefresh?: boolean; forceCount?: boolean; viewMode?: AnalisesView },
+  ) => {
+    const mode = options?.viewMode ?? effectiveView;
+    const onlyInadmissiveis = mode === "inadmissiveis";
+    const safePage = Math.max(1, targetPage);
+    const forceRefresh = options?.forceRefresh ?? false;
+    const shouldCount = options?.forceCount ?? !tratativasCountLoaded;
+    const cacheKey = `${onlyInadmissiveis ? "inad" : "all"}:${safePage}`;
+
+    if (forceRefresh) {
+      tratativasCacheRef.current.clear();
+      setTratativasCountLoaded(false);
+    }
+
+    const cachedRows = tratativasCacheRef.current.get(cacheKey);
+    if (cachedRows && !forceRefresh) {
+      setRegistros(cachedRows);
+      setTratativasPage(safePage);
+      return;
+    }
+
+    const from = (safePage - 1) * TRATATIVAS_PAGE_SIZE;
+    const to = from + TRATATIVAS_PAGE_SIZE - 1;
+
     setLoading(true);
-    const { data, error } = await supabase
+    let query = supabase
       .from("tratativas")
-      .select(TRATATIVAS_LIST_COLS)
-      .order("data_da_analise", { ascending: false })
-      .limit(500);
+      .select(TRATATIVAS_LIST_COLS, shouldCount ? { count: "exact" } : undefined);
+
+    if (onlyInadmissiveis) {
+      query = query.eq("inadmissivel", "SIM");
+    }
+
+    const { data, error, count } = await query
+      .order("updated_at", { ascending: false })
+      .range(from, to);
 
     if (error) {
       console.error("Erro ao carregar tratativas:", error);
-      toast.error("Não foi possível carregar o histórico de análises.");
+      toast.error(`Erro ao carregar análises: ${error.message}`);
     } else {
-      setRegistros((data ?? []) as unknown as TratativaRow[]);
+      const rows = (data ?? []) as unknown as TratativaRow[];
+      tratativasCacheRef.current.set(cacheKey, rows);
+      setRegistros(rows);
+      setTratativasPage(safePage);
+      if (shouldCount) {
+        setTratativasCountLoaded(true);
+        setTratativasTotalCount(count ?? rows.length);
+      }
     }
     setLoading(false);
   };
@@ -570,7 +639,7 @@ function AnalisesPage() {
     setLoadingDetratores(true);
     const query = supabase
       .from("qualitativa_detratores_lea")
-      .select(DETRATORES_LIST_COLS, shouldCount ? { count: "planned" } : undefined)
+      .select(DETRATORES_LIST_COLS, shouldCount ? { count: "exact" } : undefined)
       .eq("classe", "DETRATORES")
       .eq("status_cruzamento", "MATCH FCR")
       .order("data_contato", { ascending: false })
@@ -580,7 +649,7 @@ function AnalisesPage() {
 
     if (error) {
       console.error("Erro ao carregar qualitativa_detratores_lea:", error);
-      toast.error("Não foi possível carregar a base qualitativa NPS x LEA.");
+      toast.error(`Erro ao carregar base qualitativa: ${error.message}`);
     } else {
       const rows = (data ?? []) as unknown as QualitativaLeaRow[];
       detratoresCacheRef.current.set(safePage, rows);
@@ -599,7 +668,9 @@ function AnalisesPage() {
       effectiveView === "analises" || effectiveView === "inadmissiveis";
 
     if (precisaTratativas) {
-      void carregarTratativas();
+      tratativasCacheRef.current.clear();
+      setTratativasCountLoaded(false);
+      void carregarTratativas(1, { forceRefresh: true, forceCount: true, viewMode: effectiveView });
     } else {
       setLoading(false);
     }
@@ -618,12 +689,17 @@ function AnalisesPage() {
         "postgres_changes",
         { event: "*", schema: "public", table: "tratativas" },
         (payload) => {
+          tratativasCacheRef.current.clear();
           if (payload.eventType === "INSERT" && payload.new) {
             const novo = payload.new as TratativaRow;
-            setRegistros((prev) => {
-              if (prev.some((r) => r.row_key === novo.row_key)) return prev;
-              return [novo, ...prev].slice(0, 500);
-            });
+            if (effectiveView === "inadmissiveis" && novo.inadmissivel !== "SIM") return;
+            setTratativasTotalCount((prev) => prev + 1);
+            if (tratativasPage === 1) {
+              setRegistros((prev) => {
+                if (prev.some((r) => r.row_key === novo.row_key)) return prev;
+                return [novo, ...prev].slice(0, TRATATIVAS_PAGE_SIZE);
+              });
+            }
             return;
           }
           if (payload.eventType === "UPDATE" && payload.new) {
@@ -637,13 +713,18 @@ function AnalisesPage() {
             const removido = payload.old as Partial<TratativaRow>;
             if (removido.row_key) {
               setRegistros((prev) => prev.filter((r) => r.row_key !== removido.row_key));
+              setTratativasTotalCount((prev) => Math.max(0, prev - 1));
               return;
             }
           }
           window.clearTimeout(debounceTimer);
           debounceTimer = window.setTimeout(() => {
-            void carregarTratativas();
-          }, 1200);
+            void carregarTratativas(tratativasPage, {
+              forceRefresh: true,
+              forceCount: true,
+              viewMode: effectiveView,
+            });
+          }, 1500);
         },
       )
       .subscribe();
@@ -668,7 +749,10 @@ function AnalisesPage() {
     const rowKey = `WEB_${Date.now()}_${cleanId.slice(0, 16)}`;
     const rowHash = `${cleanSup}|${pilarImpacto}|${subMotivo1}|${inadmissivel}|${analystEmail}`.slice(0, 24);
 
-    const { error } = await supabase.from("tratativas").insert({
+    const fomentoFinal =
+      agenteFomentouPesquisaNps || (agenteFomentouNps ? agenteFomentouNps.toUpperCase() : "-");
+
+    const payloadTratativa = {
       row_key: rowKey,
       row_hash: rowHash,
       origem: "WEB",
@@ -703,60 +787,82 @@ function AnalisesPage() {
       lea_resolucao: "-",
       lea_acao_do_operador: "-",
       lea_comportamento_incomum: "-",
-      causa_principal_do_fcr: "-",
-      causa_secundaria_fcr: "-",
+      causa_principal_do_fcr: causaPrincipalFcr.trim() || "-",
+      causa_secundaria_fcr: causaSecundariaFcr.trim() || "-",
       causa_principal_do_nps: pilarImpacto,
       causa_secundaria_nps: subMotivo1,
       motivo_de_contato_avaliado: subMotivo2 || "-",
       avaliacao_agente_considerou_bot:
-        mostrarCampoBot && agenteConsiderouBot ? agenteConsiderouBot : "-",
-      controlavel_pela_konecta: "-",
-      o_lea_avaliou_certo: "-",
-      acao_de_melhoria: reportData.oportunidade.trim() || "-",
-      responsavel_pela_acao: cleanSup || "-",
-      agente_fomentou_nps: agenteFomentouNps || "-",
+        avaliacaoBotDetalhe.trim() ||
+        (mostrarCampoBot && agenteConsiderouBot ? agenteConsiderouBot : "-"),
+      controlavel_pela_konecta: controlavelKonecta || "-",
+      o_lea_avaliou_certo: leaAvaliouCerto || "-",
+      acao_de_melhoria: acaoMelhoria.trim() || reportData.oportunidade.trim() || "-",
+      responsavel_pela_acao: responsavelAcao.trim().toUpperCase() || cleanSup || "-",
+      agente_fomentou_nps: fomentoFinal,
       observacao_do_analista: resumo.trim() || "-",
       analista: analystSignature,
       data_da_analise: dataFmt,
-    });
+    };
+
+    const { error } = await supabase.from("tratativas").insert(payloadTratativa);
 
     if (error) {
       setSaving(false);
       console.error("Erro ao registrar análise:", error);
-      toast.error("Erro ao salvar análise no Supabase.");
+      toast.error(`Erro ao salvar análise: ${error.message}`);
       return;
     }
 
-    const tituloReport =
-      reportData.modelo === "red"
-        ? "Report de Desvio Inadmissível"
-        : "Report de Desvio de Conhecimento";
+    if (inadmissivel === "SIM") {
+      const tituloReport =
+        reportData.modelo === "red"
+          ? "Report de Desvio Inadmissível"
+          : "Report de Desvio de Conhecimento";
 
-    await supabase.from("report_envios").insert({
-      tratativa_row_key: rowKey,
-      modelo: reportData.modelo,
-      titulo_report: tituloReport,
-      agente: reportData.agente || nomeOperador || "-",
-      rk_bp: reportData.rkBp || cleanBp || "-",
-      celula: reportData.celula || sagSkill || "PV2 LUA",
-      supervisor: cleanSup || "-",
-      supervisor_email: supervisorEmailAtual,
-      data_contato: reportData.data || dataContato || "-",
-      duracao: reportData.duracao || "00:00:00",
-      hora: reportData.hora || "",
-      id_chamada: cleanId || "-",
-      nota_nps: reportData.notaNps || notaNps || "-",
-      resumo: reportData.resumo.trim() || resumo.trim() || "-",
-      oportunidade: reportData.oportunidade.trim() || "-",
-      acao: reportData.acao || "Feedback individual",
-      retorno: reportData.retorno || "24 horas",
-      responsavel: reportData.responsavel || cleanSup || "-",
-      avaliador: analystSignature,
-      status: supervisorEmailAtual ? "PENDENTE" : "SEM_EMAIL",
+      await supabase.from("report_envios").insert({
+        tratativa_row_key: rowKey,
+        modelo: reportData.modelo,
+        titulo_report: tituloReport,
+        agente: reportData.agente || nomeOperador || "-",
+        rk_bp: reportData.rkBp || cleanBp || "-",
+        celula: reportData.celula || sagSkill || "PV2 LUA",
+        supervisor: cleanSup || "-",
+        supervisor_email: supervisorEmailAtual,
+        data_contato: reportData.data || dataContato || "-",
+        duracao: reportData.duracao || "00:00:00",
+        hora: reportData.hora || "",
+        id_chamada: cleanId || "-",
+        nota_nps: reportData.notaNps || notaNps || "-",
+        resumo: reportData.resumo.trim() || resumo.trim() || "-",
+        oportunidade: acaoMelhoria.trim() || reportData.oportunidade.trim() || "-",
+        acao: reportData.acao || "Feedback individual",
+        retorno: reportData.retorno || "24 horas",
+        responsavel: responsavelAcao.trim() || reportData.responsavel || cleanSup || "-",
+        avaliador: analystSignature,
+        status: supervisorEmailAtual ? "PENDENTE" : "SEM_EMAIL",
+      });
+    }
+
+    tratativasCacheRef.current.clear();
+    setTratativasCountLoaded(false);
+    setRegistros((prev) => {
+      if (prev.some((r) => r.row_key === rowKey)) return prev;
+      const otimista = {
+        ...payloadTratativa,
+        id: rowKey,
+        created_at: now.toISOString(),
+        updated_at: now.toISOString(),
+      } as unknown as TratativaRow;
+      return [otimista, ...prev].slice(0, TRATATIVAS_PAGE_SIZE);
     });
 
     setSaving(false);
-    toast.success("Análise e Report de Desvio salvos com sucesso!");
+    toast.success(
+      inadmissivel === "SIM"
+        ? "Análise e Report de Desvio salvos com sucesso!"
+        : "Análise salva com sucesso na Base!",
+    );
     setIdChamada("");
     setNpsInfo(null);
     setBaseNpsBloqueada(false);
@@ -787,9 +893,17 @@ function AnalisesPage() {
     setAgenteConsiderouBot("");
     setAgenteFomentouNps("");
     setPossibilidadeRechamada("");
+    setCausaPrincipalFcr("");
+    setCausaSecundariaFcr("");
     setPilarImpacto("");
     setSubMotivo1("");
     setSubMotivo2("");
+    setAvaliacaoBotDetalhe("");
+    setControlavelKonecta("");
+    setLeaAvaliouCerto("");
+    setAcaoMelhoria("");
+    setResponsavelAcao("");
+    setAgenteFomentouPesquisaNps("");
     setInadmissivel("");
     setResumo("");
     setReportData(createInitialReportData());
@@ -860,42 +974,99 @@ function AnalisesPage() {
   }, [detratores, search]);
 
   const handleExportarExcel = async () => {
-    if (registrosFiltrados.length === 0) {
-      toast.warning("Nenhum registro para exportar.");
-      return;
+    setExporting(true);
+    try {
+      const batchSize = 1000;
+      let offset = 0;
+      const allRows: TratativaRow[] = [];
+
+      while (true) {
+        let query = supabase.from("tratativas").select(TRATATIVAS_LIST_COLS);
+
+        if (effectiveView === "inadmissiveis") {
+          query = query.eq("inadmissivel", "SIM");
+        }
+
+        const { data, error } = await query
+          .order("updated_at", { ascending: false })
+          .range(offset, offset + batchSize - 1);
+
+        if (error) {
+          toast.error(`Erro ao exportar: ${error.message}`);
+          return;
+        }
+
+        const chunk = (data ?? []) as unknown as TratativaRow[];
+        allRows.push(...chunk);
+        if (chunk.length < batchSize) break;
+        offset += batchSize;
+      }
+
+      const q = search.toLowerCase().trim();
+      const filtered = q
+        ? allRows.filter((item) =>
+            [
+              item.id_pesquisa,
+              item.id_chamada,
+              item.bp,
+              item.operador,
+              item.supervisor,
+              item.causa_principal_do_nps,
+              item.causa_secundaria_nps,
+              item.analista,
+              item.observacao_do_analista,
+            ].some((val) => (val ?? "").toLowerCase().includes(q)),
+          )
+        : allRows;
+
+      if (filtered.length === 0) {
+        toast.warning("Nenhum registro para exportar.");
+        return;
+      }
+
+      const rows = filtered.map((r) => ({
+        "ID PESQUISA": r.id_pesquisa,
+        "ID CHAMADA": r.id_chamada,
+        "DATA DO CONTATO": r.data_contato,
+        CANAL: r.canal,
+        "CANAL DETALHADO": r.canal_detalhado,
+        "ULTIMA HABILIDADE": r.ultima_habilidade,
+        OPERADOR: r.operador,
+        BP: r.bp,
+        TURNO: r.turno,
+        SENIORIDADE: r.senioridade,
+        SITE: r.site,
+        SUPERVISOR: r.supervisor,
+        "NOTA NPS": r.nota_nps,
+        CLASSE: r.classe,
+        "MOTIVO DO CONTATO (ASSUNTO)": r.motivo_do_contato_assunto,
+        "DETALHE DO MOTIVO": r.detalhe_do_motivo,
+        "LEA: FCR": r.lea_fcr,
+        "CAUSA PRINCIPAL DO FCR": r.causa_principal_do_fcr,
+        "CAUSA SECUNDÁRIA FCR": r.causa_secundaria_fcr,
+        "CAUSA PRINCIPAL DO NPS": r.causa_principal_do_nps,
+        "CAUSA SECUNDÁRIA NPS": r.causa_secundaria_nps,
+        "MOTIVO DE CONTATO AVALIADO": r.motivo_de_contato_avaliado,
+        "AVALIAÇÃO - AGENTE CONSIDEROU O BOT?": r.avaliacao_agente_considerou_bot,
+        "CONTROLÁVEL PELA KONECTA?": r.controlavel_pela_konecta,
+        "O LEA AVALIOU CERTO?": r.o_lea_avaliou_certo,
+        "AÇÃO DE MELHORIA": r.acao_de_melhoria,
+        "RESPONSÁVEL PELA AÇÃO": r.responsavel_pela_acao,
+        "AGENTE FOMENTOU A PESQUISA DE NPS?": r.agente_fomentou_nps,
+        INADMISSÍVEL: r.inadmissivel,
+        "OBSERVAÇÃO DO ANALISTA": r.observacao_do_analista,
+        ANALISTA: r.analista,
+        "DATA DA ANÁLISE": r.data_da_analise,
+      }));
+
+      await exportRowsToXlsx(rows, "Base_Monitorias_e_Qualidade_LATAM", "Análises", {
+        exportedBy: analystSignature,
+        exportedAt: new Date().toISOString(),
+        sourceName: effectiveView === "inadmissiveis" ? "tratativas_inadmissiveis" : "tratativas",
+      });
+    } finally {
+      setExporting(false);
     }
-
-    const rows = registrosFiltrados.map((r) => ({
-      "ID PESQUISA": r.id_pesquisa,
-      "ID CHAMADA": r.id_chamada,
-      "DATA DO CONTATO": r.data_contato,
-      CANAL: r.canal,
-      "CANAL DETALHADO": r.canal_detalhado,
-      "ULTIMA HABILIDADE": r.ultima_habilidade,
-      OPERADOR: r.operador,
-      BP: r.bp,
-      TURNO: r.turno,
-      SENIORIDADE: r.senioridade,
-      SITE: r.site,
-      SUPERVISOR: r.supervisor,
-      "NOTA NPS": r.nota_nps,
-      CLASSE: r.classe,
-      "MOTIVO DO CONTATO (ASSUNTO)": r.motivo_do_contato_assunto,
-      "DETALHE DO MOTIVO": r.detalhe_do_motivo,
-      "LEA: FCR": r.lea_fcr,
-      "CAUSA PRINCIPAL DO NPS": r.causa_principal_do_nps,
-      "CAUSA SECUNDÁRIA NPS": r.causa_secundaria_nps,
-      INADMISSÍVEL: r.inadmissivel,
-      "OBSERVAÇÃO DO ANALISTA": r.observacao_do_analista,
-      ANALISTA: r.analista,
-      "DATA DA ANÁLISE": r.data_da_analise,
-    }));
-
-    await exportRowsToXlsx(rows, "Base_Monitorias_e_Qualidade_LATAM", "Análises", {
-      exportedBy: analystSignature,
-      exportedAt: new Date().toISOString(),
-      sourceName: effectiveView === "inadmissiveis" ? "tratativas_inadmissiveis" : "tratativas",
-    });
   };
 
   const lockedInputCls =
@@ -903,6 +1074,7 @@ function AnalisesPage() {
 
   const hasSearch = Boolean(search.trim());
   const detratoresHeaderCount = hasSearch ? detratoresFiltrados.length : detratoresTotalCount;
+  const tratativasHeaderCount = hasSearch ? registrosFiltrados.length : tratativasTotalCount;
 
   return (
     <AppShell email={analystEmail} activeAnalisesView={effectiveView}>
@@ -951,11 +1123,12 @@ function AnalisesPage() {
             {(effectiveView === "analises" || effectiveView === "inadmissiveis") && (
               <button
                 type="button"
+                disabled={exporting}
                 onClick={() => void handleExportarExcel()}
-                className="btn-ghost-glass px-3.5 py-2.5 text-xs"
+                className="btn-ghost-glass px-3.5 py-2.5 text-xs disabled:opacity-50"
               >
-                <Download className="h-3.5 w-3.5" />
-                <span>Exportar Excel</span>
+                <Download className={cn("h-3.5 w-3.5", exporting && "animate-spin")} />
+                <span>{exporting ? "Exportando..." : "Exportar Excel"}</span>
               </button>
             )}
 
@@ -967,7 +1140,11 @@ function AnalisesPage() {
                       forceRefresh: true,
                       forceCount: true,
                     })
-                  : carregarTratativas())
+                  : carregarTratativas(tratativasPage, {
+                      forceRefresh: true,
+                      forceCount: true,
+                      viewMode: effectiveView,
+                    }))
               }
               className="btn-ghost-glass px-3.5 py-2.5 text-xs"
             >
@@ -981,16 +1158,25 @@ function AnalisesPage() {
 
         {effectiveView === "incluir" && (
           <form onSubmit={(e) => void handleSalvar(e)} className="flex flex-col gap-5">
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-3.5 p-5 text-xs">
-                <div className="border-b border-border pb-2.5 module-gradient-strip rounded-xl px-3 py-2">
+            {/* ETAPA 1 — Faixa horizontal responsiva */}
+            <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-4 p-5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 module-gradient-strip rounded-xl px-4 py-2.5">
+                <div>
                   <span className="eyebrow">Etapa 1 · Consulta Automática</span>
                   <h2 className="mt-0.5 text-sm font-bold text-foreground">
                     Dados do Contato (BASE NPS)
                   </h2>
                 </div>
+                {npsInfo && (
+                  <div className="flex items-center gap-1.5 rounded-xl border border-primary/35 bg-primary/10 px-3 py-1.5 text-[11px] font-bold text-primary-soft">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                    <span>Base NPS vinculada — campos bloqueados para edição.</span>
+                  </div>
+                )}
+              </div>
 
-                <div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+                <div className="sm:col-span-2 lg:col-span-2">
                   <label htmlFor="id_chamada" className="field-label">
                     ID (BASE NPS) *
                   </label>
@@ -1016,70 +1202,61 @@ function AnalisesPage() {
                   </div>
                 </div>
 
-                {npsInfo && (
-                  <div className="flex items-center gap-1.5 rounded-xl border border-primary/35 bg-primary/10 p-2.5 text-[11px] font-bold text-primary-soft">
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                    <span>Base NPS vinculada — campos da base bloqueados para edição.</span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="field-label">NÚMERO DA PNR / ID PESQUISA</label>
-                    <input
-                      type="text"
-                      value={numeroPnr}
-                      onChange={(e) => setNumeroPnr(e.target.value.toUpperCase())}
-                      className="field-input font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label flex items-center gap-1">
-                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>DATA DO CONTATO</span>
-                    </label>
-                    <input
-                      type="text"
-                      readOnly={baseNpsBloqueada}
-                      value={dataContato}
-                      onChange={(e) => setDataContato(e.target.value)}
-                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="field-label flex items-center gap-1">
-                      {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
-                      <span>BP *</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      readOnly={baseNpsBloqueada}
-                      value={bpAgente}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setBpAgente(v);
-                        if (!baseNpsBloqueada) setRkAgente(formatRkFromBp(v));
-                      }}
-                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label">RK</label>
-                    <input
-                      type="text"
-                      readOnly={baseNpsBloqueada}
-                      value={rkAgente}
-                      onChange={(e) => setRkAgente(e.target.value)}
-                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
-                    />
-                  </div>
+                <div>
+                  <label className="field-label">ID PESQUISA / PNR</label>
+                  <input
+                    type="text"
+                    value={numeroPnr}
+                    onChange={(e) => setNumeroPnr(e.target.value.toUpperCase())}
+                    className="field-input font-mono"
+                  />
                 </div>
 
                 <div>
+                  <label className="field-label flex items-center gap-1">
+                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                    <span>DATA DO CONTATO</span>
+                  </label>
+                  <input
+                    type="text"
+                    readOnly={baseNpsBloqueada}
+                    value={dataContato}
+                    onChange={(e) => setDataContato(e.target.value)}
+                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                  />
+                </div>
+
+                <div>
+                  <label className="field-label flex items-center gap-1">
+                    {baseNpsBloqueada && <Lock className="h-3 w-3 text-muted-foreground" />}
+                    <span>BP *</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    readOnly={baseNpsBloqueada}
+                    value={bpAgente}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setBpAgente(v);
+                      if (!baseNpsBloqueada) setRkAgente(formatRkFromBp(v));
+                    }}
+                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                  />
+                </div>
+
+                <div>
+                  <label className="field-label">RK</label>
+                  <input
+                    type="text"
+                    readOnly={baseNpsBloqueada}
+                    value={rkAgente}
+                    onChange={(e) => setRkAgente(e.target.value)}
+                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
                   <label className="field-label">OPERADOR *</label>
                   <input
                     type="text"
@@ -1091,7 +1268,7 @@ function AnalisesPage() {
                   />
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label className="field-label">SUPERVISOR *</label>
                   <input
                     type="text"
@@ -1103,53 +1280,51 @@ function AnalisesPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="field-label">CANAL</label>
-                    <input
-                      type="text"
-                      readOnly={baseNpsBloqueada}
-                      value={canal}
-                      onChange={(e) => setCanal(e.target.value)}
-                      className={baseNpsBloqueada ? lockedInputCls : "field-input"}
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label">NOTA NPS</label>
-                    <input
-                      type="text"
-                      readOnly={baseNpsBloqueada}
-                      value={notaNps}
-                      onChange={(e) => setNotaNps(e.target.value)}
-                      className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="field-label">CATEGORIA</label>
-                    <input
-                      type="text"
-                      readOnly={baseNpsBloqueada}
-                      value={categoriaCliente}
-                      onChange={(e) => setCategoriaCliente(e.target.value)}
-                      className={baseNpsBloqueada ? lockedInputCls : "field-input"}
-                    />
-                  </div>
-                  <div>
-                    <label className="field-label">INSATISFAÇÃO</label>
-                    <input
-                      type="text"
-                      readOnly={baseNpsBloqueada}
-                      value={motivoInsatisfacao}
-                      onChange={(e) => setMotivoInsatisfacao(e.target.value)}
-                      className={baseNpsBloqueada ? lockedInputCls : "field-input"}
-                    />
-                  </div>
+                <div>
+                  <label className="field-label">CANAL</label>
+                  <input
+                    type="text"
+                    readOnly={baseNpsBloqueada}
+                    value={canal}
+                    onChange={(e) => setCanal(e.target.value)}
+                    className={baseNpsBloqueada ? lockedInputCls : "field-input"}
+                  />
                 </div>
 
                 <div>
+                  <label className="field-label">NOTA NPS</label>
+                  <input
+                    type="text"
+                    readOnly={baseNpsBloqueada}
+                    value={notaNps}
+                    onChange={(e) => setNotaNps(e.target.value)}
+                    className={cn(baseNpsBloqueada ? lockedInputCls : "field-input", "font-mono")}
+                  />
+                </div>
+
+                <div>
+                  <label className="field-label">CATEGORIA</label>
+                  <input
+                    type="text"
+                    readOnly={baseNpsBloqueada}
+                    value={categoriaCliente}
+                    onChange={(e) => setCategoriaCliente(e.target.value)}
+                    className={baseNpsBloqueada ? lockedInputCls : "field-input"}
+                  />
+                </div>
+
+                <div>
+                  <label className="field-label">INSATISFAÇÃO</label>
+                  <input
+                    type="text"
+                    readOnly={baseNpsBloqueada}
+                    value={motivoInsatisfacao}
+                    onChange={(e) => setMotivoInsatisfacao(e.target.value)}
+                    className={baseNpsBloqueada ? lockedInputCls : "field-input"}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
                   <label className="field-label">CARGO / COORDENAÇÃO</label>
                   <input
                     type="text"
@@ -1158,11 +1333,13 @@ function AnalisesPage() {
                     className="field-input"
                   />
                 </div>
+              </div>
 
-                <div className="space-y-2 rounded-xl border border-border bg-surface-deep/75 p-3">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="rounded-xl border border-border bg-surface-deep/75 p-3">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-foreground">
                     <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
-                    <span>Verbatins do Cliente</span>
+                    <span>Verbatim 1 do Cliente</span>
                   </div>
                   <textarea
                     rows={2}
@@ -1174,6 +1351,12 @@ function AnalisesPage() {
                       baseNpsBloqueada && "cursor-not-allowed text-muted-foreground",
                     )}
                   />
+                </div>
+                <div className="rounded-xl border border-border bg-surface-deep/75 p-3">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+                    <MessageSquareQuote className="h-3.5 w-3.5 text-primary" />
+                    <span>Verbatim 2 do Cliente</span>
+                  </div>
                   <textarea
                     rows={2}
                     readOnly={baseNpsBloqueada}
@@ -1185,172 +1368,331 @@ function AnalisesPage() {
                     )}
                   />
                 </div>
-              </section>
+              </div>
+            </section>
 
-              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-3.5 p-5 text-xs">
+            {/* ETAPA 2 + ETAPA 3 — Ocupando 100% da largura responsiva */}
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col gap-4 p-5 text-xs xl:col-span-8">
                 <div className="border-b border-border pb-2.5 module-gradient-strip rounded-xl px-3 py-2">
                   <span className="eyebrow">Etapa 2 · Preenchimento da Análise</span>
                   <h2 className="mt-0.5 text-sm font-bold text-foreground">
-                    Motivo, Glossário e Avaliação
+                    Diagnóstico FCR / NPS e Avaliação (Colunas tratativas)
                   </h2>
                 </div>
 
-                <div>
-                  <label htmlFor="motivo_contato" className="field-label">
-                    Motivo do contato *
-                  </label>
-                  <select
-                    id="motivo_contato"
-                    required
-                    value={motivoContato}
-                    onChange={(e) => setMotivoContato(e.target.value)}
-                    className="field-input"
-                  >
-                    <option value="" disabled>
-                      Selecione...
-                    </option>
-                    {MOTIVOS_CONTATO_OPCOES.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="submotivo_contato" className="field-label">
-                    Detalhe do motivo *
-                  </label>
-                  <input
-                    id="submotivo_contato"
-                    type="text"
-                    required
-                    value={submotivoContato}
-                    onChange={(e) => setSubmotivoContato(e.target.value)}
-                    className="field-input"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="pilar_impacto" className="field-label">
-                    Causa Principal NPS (Glossário) *
-                  </label>
-                  <select
-                    id="pilar_impacto"
-                    required
-                    value={pilarImpacto}
-                    onChange={(e) => {
-                      setPilarImpacto(e.target.value);
-                      setSubMotivo1("");
-                      setSubMotivo2("");
-                    }}
-                    className="field-input"
-                  >
-                    <option value="" disabled>
-                      Selecione...
-                    </option>
-                    {pilaresDisponiveis.map((pilar) => (
-                      <option key={pilar} value={pilar}>
-                        {pilar}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="submotivo_1" className="field-label">
-                    Causa Secundária NPS *
-                  </label>
-                  <select
-                    id="submotivo_1"
-                    required
-                    disabled={!pilarImpacto}
-                    value={subMotivo1}
-                    onChange={(e) => {
-                      const novoSub1 = e.target.value;
-                      setSubMotivo1(novoSub1);
-                      const opcoesSub2 = getSubmotivos2ByPilarAndSub1(
-                        glossario,
-                        pilarImpacto,
-                        novoSub1,
-                      );
-                      setSubMotivo2(opcoesSub2[0]?.submotivo2 ?? "");
-                    }}
-                    className="field-input disabled:opacity-50"
-                  >
-                    <option value="" disabled>
-                      {pilarImpacto ? "Selecione..." : "Escolha a causa principal"}
-                    </option>
-                    {submotivos1Disponiveis.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {submotivos2Disponiveis.some((item) => item.submotivo2) && (
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                   <div>
-                    <label htmlFor="submotivo_2" className="field-label">
-                      Motivo avaliado *
+                    <label htmlFor="motivo_contato" className="field-label">
+                      Motivo do contato *
                     </label>
                     <select
-                      id="submotivo_2"
+                      id="motivo_contato"
                       required
-                      value={subMotivo2}
-                      onChange={(e) => setSubMotivo2(e.target.value)}
+                      value={motivoContato}
+                      onChange={(e) => setMotivoContato(e.target.value)}
                       className="field-input"
                     >
-                      {submotivos2Disponiveis.map((item, idx) => (
-                        <option key={idx} value={item.submotivo2}>
-                          {item.submotivo2}
+                      <option value="" disabled>
+                        Selecione...
+                      </option>
+                      {MOTIVOS_CONTATO_OPCOES.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
                         </option>
                       ))}
                     </select>
                   </div>
-                )}
 
-                {exemploGlossarioAtual && (
-                  <div className="rounded-xl border border-border/80 bg-surface-deep/70 p-2.5 text-[11px] text-muted-foreground">
-                    <span className="font-semibold text-foreground">Exemplo:</span>{" "}
-                    <em>&ldquo;{exemploGlossarioAtual}&rdquo;</em>
+                  <div>
+                    <label htmlFor="submotivo_contato" className="field-label">
+                      Detalhe do motivo *
+                    </label>
+                    <input
+                      id="submotivo_contato"
+                      type="text"
+                      required
+                      value={submotivoContato}
+                      onChange={(e) => setSubmotivoContato(e.target.value)}
+                      className="field-input"
+                    />
                   </div>
-                )}
 
-                <div>
-                  <label htmlFor="qtd_jornada" className="field-label">
-                    Qtd. ligações *
-                  </label>
-                  <select
-                    id="qtd_jornada"
-                    required
-                    value={qtdAtendimentosJornada}
-                    onChange={(e) => setQtdAtendimentosJornada(e.target.value)}
-                    className="field-input"
-                  >
-                    <option value="" disabled>
-                      Selecione...
-                    </option>
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4">4</option>
-                    <option value="5+">5 ou mais</option>
-                  </select>
+                  <div>
+                    <label htmlFor="causa_principal_fcr" className="field-label">
+                      CAUSA PRINCIPAL DO FCR
+                    </label>
+                    <input
+                      id="causa_principal_fcr"
+                      type="text"
+                      value={causaPrincipalFcr}
+                      onChange={(e) => setCausaPrincipalFcr(e.target.value)}
+                      placeholder="Ex.: Falta de autonomia / Sistema"
+                      className="field-input"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="causa_secundaria_fcr" className="field-label">
+                      CAUSA SECUNDÁRIA FCR
+                    </label>
+                    <input
+                      id="causa_secundaria_fcr"
+                      type="text"
+                      value={causaSecundariaFcr}
+                      onChange={(e) => setCausaSecundariaFcr(e.target.value)}
+                      placeholder="Ex.: Procedimento não aplicado"
+                      className="field-input"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="pilar_impacto" className="field-label">
+                      CAUSA PRINCIPAL DO NPS *
+                    </label>
+                    <select
+                      id="pilar_impacto"
+                      required
+                      value={pilarImpacto}
+                      onChange={(e) => {
+                        setPilarImpacto(e.target.value);
+                        setSubMotivo1("");
+                        setSubMotivo2("");
+                      }}
+                      className="field-input"
+                    >
+                      <option value="" disabled>
+                        Selecione...
+                      </option>
+                      {pilaresDisponiveis.map((pilar) => (
+                        <option key={pilar} value={pilar}>
+                          {pilar}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="submotivo_1" className="field-label">
+                      CAUSA SECUNDÁRIA NPS *
+                    </label>
+                    <select
+                      id="submotivo_1"
+                      required
+                      disabled={!pilarImpacto}
+                      value={subMotivo1}
+                      onChange={(e) => {
+                        const novoSub1 = e.target.value;
+                        setSubMotivo1(novoSub1);
+                        const opcoesSub2 = getSubmotivos2ByPilarAndSub1(
+                          glossario,
+                          pilarImpacto,
+                          novoSub1,
+                        );
+                        setSubMotivo2(opcoesSub2[0]?.submotivo2 ?? "");
+                      }}
+                      className="field-input disabled:opacity-50"
+                    >
+                      <option value="" disabled>
+                        {pilarImpacto ? "Selecione..." : "Escolha a causa principal"}
+                      </option>
+                      {submotivos1Disponiveis.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="submotivo_2" className="field-label">
+                      MOTIVO DE CONTATO AVALIADO *
+                    </label>
+                    {submotivos2Disponiveis.some((item) => item.submotivo2) ? (
+                      <select
+                        id="submotivo_2"
+                        required
+                        value={subMotivo2}
+                        onChange={(e) => setSubMotivo2(e.target.value)}
+                        className="field-input"
+                      >
+                        {submotivos2Disponiveis.map((item, idx) => (
+                          <option key={idx} value={item.submotivo2}>
+                            {item.submotivo2}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id="submotivo_2"
+                        type="text"
+                        value={subMotivo2}
+                        onChange={(e) => setSubMotivo2(e.target.value)}
+                        className="field-input"
+                      />
+                    )}
+                  </div>
+
+                  {exemploGlossarioAtual && (
+                    <div className="md:col-span-2 rounded-xl border border-border/80 bg-surface-deep/70 p-2.5 text-[11px] text-muted-foreground">
+                      <span className="font-semibold text-foreground">Exemplo:</span>{" "}
+                      <em>&ldquo;{exemploGlossarioAtual}&rdquo;</em>
+                    </div>
+                  )}
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="avaliacao_bot_detalhe" className="field-label">
+                      AVALIAÇÃO - AGENTE CONSIDEROU O BOT? VALIDOU O QUE O PASSAGEIRO MENCIONOU NO
+                      BOT E NÃO QUESTIONOU NOVAMENTO NO QUE PODE AJUDA?
+                    </label>
+                    <textarea
+                      id="avaliacao_bot_detalhe"
+                      rows={2}
+                      value={avaliacaoBotDetalhe}
+                      onChange={(e) => setAvaliacaoBotDetalhe(e.target.value)}
+                      className="field-input resize-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="controlavel_konecta" className="field-label">
+                      CONTROLÁVEL PELA KONECTA?
+                    </label>
+                    <select
+                      id="controlavel_konecta"
+                      value={controlavelKonecta}
+                      onChange={(e) =>
+                        setControlavelKonecta(e.target.value as "" | "SIM" | "NÃO")
+                      }
+                      className="field-input"
+                    >
+                      <option value="">Selecione...</option>
+                      <option value="SIM">SIM</option>
+                      <option value="NÃO">NÃO</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="lea_avaliou_certo" className="field-label">
+                      O LEA AVALIOU CERTO?
+                    </label>
+                    <select
+                      id="lea_avaliou_certo"
+                      value={leaAvaliouCerto}
+                      onChange={(e) => setLeaAvaliouCerto(e.target.value as "" | "SIM" | "NÃO")}
+                      className="field-input"
+                    >
+                      <option value="">Selecione...</option>
+                      <option value="SIM">SIM</option>
+                      <option value="NÃO">NÃO</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="acao_melhoria" className="field-label">
+                      AÇÃO DE MELHORIA
+                    </label>
+                    <input
+                      id="acao_melhoria"
+                      type="text"
+                      value={acaoMelhoria}
+                      onChange={(e) => setAcaoMelhoria(e.target.value)}
+                      placeholder="Ex.: Reciclagem / Feedback individual"
+                      className="field-input"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="responsavel_acao" className="field-label">
+                      RESPONSÁVEL PELA AÇÃO
+                    </label>
+                    <input
+                      id="responsavel_acao"
+                      type="text"
+                      value={responsavelAcao}
+                      onChange={(e) => setResponsavelAcao(e.target.value)}
+                      placeholder={supervisor || "Supervisor responsável"}
+                      className="field-input"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="fomento_pesquisa_nps" className="field-label">
+                      AGENTE FOMENTOU A PESQUISA DE NPS?
+                    </label>
+                    <select
+                      id="fomento_pesquisa_nps"
+                      value={agenteFomentouPesquisaNps}
+                      onChange={(e) =>
+                        setAgenteFomentouPesquisaNps(e.target.value as "" | "SIM" | "NÃO")
+                      }
+                      className="field-input"
+                    >
+                      <option value="">Selecione...</option>
+                      <option value="SIM">SIM</option>
+                      <option value="NÃO">NÃO</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="qtd_jornada" className="field-label">
+                      Qtd. ligações *
+                    </label>
+                    <select
+                      id="qtd_jornada"
+                      required
+                      value={qtdAtendimentosJornada}
+                      onChange={(e) => setQtdAtendimentosJornada(e.target.value)}
+                      className="field-input"
+                    >
+                      <option value="" disabled>
+                        Selecione...
+                      </option>
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5+">5 ou mais</option>
+                    </select>
+                  </div>
                 </div>
 
-                {mostrarCampoBot && (
+                {/* Botões rápidos obrigatórios */}
+                <div className="grid grid-cols-1 gap-3.5 border-t border-border pt-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {mostrarCampoBot && (
+                    <div>
+                      <span className="field-label">Agente considerou o Bot? *</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(["Sim", "Não"] as const).map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setAgenteConsiderouBot(opt)}
+                            className={cn(
+                              "rounded-lg border p-2 text-xs font-bold transition-all",
+                              agenteConsiderouBot === opt
+                                ? "border-primary bg-primary/20 text-primary-soft"
+                                : "border-border bg-surface-deep text-muted-foreground",
+                            )}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   <div>
-                    <span className="field-label">Agente considerou o Bot? *</span>
+                    <span className="field-label">Fomentou NPS? *</span>
                     <div className="grid grid-cols-2 gap-2">
                       {(["Sim", "Não"] as const).map((opt) => (
                         <button
                           key={opt}
                           type="button"
-                          onClick={() => setAgenteConsiderouBot(opt)}
+                          onClick={() => setAgenteFomentouNps(opt)}
                           className={cn(
                             "rounded-lg border p-2 text-xs font-bold transition-all",
-                            agenteConsiderouBot === opt
+                            agenteFomentouNps === opt
                               ? "border-primary bg-primary/20 text-primary-soft"
                               : "border-border bg-surface-deep text-muted-foreground",
                           )}
@@ -1360,82 +1702,61 @@ function AnalisesPage() {
                       ))}
                     </div>
                   </div>
-                )}
 
-                <div>
-                  <span className="field-label">Fomentou NPS? *</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["Sim", "Não"] as const).map((opt) => (
+                  <div>
+                    <span className="field-label">Resolvido (Medallia)? *</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["Sim", "Não"] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setPossibilidadeRechamada(opt)}
+                          className={cn(
+                            "rounded-lg border p-2 text-xs font-bold transition-all",
+                            possibilidadeRechamada === opt
+                              ? "border-primary bg-primary/20 text-primary-soft"
+                              : "border-border bg-surface-deep text-muted-foreground",
+                          )}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="field-label">É Inadmissível? *</span>
+                    <div className="grid grid-cols-2 gap-2">
                       <button
-                        key={opt}
                         type="button"
-                        onClick={() => setAgenteFomentouNps(opt)}
+                        onClick={() => handleSelectInadmissivel("SIM")}
                         className={cn(
-                          "rounded-lg border p-2 text-xs font-bold transition-all",
-                          agenteFomentouNps === opt
-                            ? "border-primary bg-primary/20 text-primary-soft"
+                          "flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-extrabold",
+                          inadmissivel === "SIM"
+                            ? "border-destructive bg-destructive/20 text-destructive"
                             : "border-border bg-surface-deep text-muted-foreground",
                         )}
                       >
-                        {opt}
+                        <ShieldAlert className="h-3.5 w-3.5" /> SIM
                       </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="field-label">Resolvido (Medallia)? *</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["Sim", "Não"] as const).map((opt) => (
                       <button
-                        key={opt}
                         type="button"
-                        onClick={() => setPossibilidadeRechamada(opt)}
+                        onClick={() => handleSelectInadmissivel("NÃO")}
                         className={cn(
-                          "rounded-lg border p-2 text-xs font-bold transition-all",
-                          possibilidadeRechamada === opt
-                            ? "border-primary bg-primary/20 text-primary-soft"
+                          "flex items-center justify-center gap-1.5 rounded-lg border p-2 text-xs font-extrabold",
+                          inadmissivel === "NÃO"
+                            ? "border-success bg-success/20 text-success"
                             : "border-border bg-surface-deep text-muted-foreground",
                         )}
                       >
-                        {opt}
+                        <CheckCircle2 className="h-3.5 w-3.5" /> NÃO
                       </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="field-label">É Inadmissível? *</span>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectInadmissivel("SIM")}
-                      className={cn(
-                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold",
-                        inadmissivel === "SIM"
-                          ? "border-destructive bg-destructive/20 text-destructive"
-                          : "border-border bg-surface-deep text-muted-foreground",
-                      )}
-                    >
-                      <ShieldAlert className="h-3.5 w-3.5" /> SIM
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectInadmissivel("NÃO")}
-                      className={cn(
-                        "flex items-center justify-center gap-2 rounded-lg border p-2.5 text-xs font-extrabold",
-                        inadmissivel === "NÃO"
-                          ? "border-success bg-success/20 text-success"
-                          : "border-border bg-surface-deep text-muted-foreground",
-                      )}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" /> NÃO
-                    </button>
+                    </div>
                   </div>
                 </div>
               </section>
 
-              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col justify-between gap-3.5 p-5 text-xs">
+              <section className="glass-panel module-gradient-card subtle-bg-blur flex flex-col justify-between gap-3.5 p-5 text-xs xl:col-span-4">
                 <div className="flex flex-col gap-3.5">
                   <div className="border-b border-border pb-2.5 module-gradient-strip rounded-xl px-3 py-2">
                     <span className="eyebrow">Etapa 3 · Auditoria e Parecer</span>
@@ -1447,7 +1768,7 @@ function AnalisesPage() {
                   <div>
                     <label className="field-label flex items-center gap-1.5">
                       <UserCheck className="h-3.5 w-3.5 text-primary" />
-                      <span>Analista</span>
+                      <span>ANALISTA</span>
                     </label>
                     <input type="text" readOnly value={analystSignature} className={lockedInputCls} />
                   </div>
@@ -1455,7 +1776,7 @@ function AnalisesPage() {
                   <div>
                     <label className="field-label flex items-center gap-1.5">
                       <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>Data da Análise</span>
+                      <span>DATA DA ANÁLISE</span>
                     </label>
                     <input
                       type="text"
@@ -1467,11 +1788,11 @@ function AnalisesPage() {
 
                   <div>
                     <label htmlFor="resumo" className="field-label">
-                      Observação do Analista *
+                      OBSERVAÇÃO DO ANALISTA *
                     </label>
                     <textarea
                       id="resumo"
-                      rows={8}
+                      rows={10}
                       required
                       value={resumo}
                       onChange={(e) => setResumo(e.target.value)}
@@ -1486,16 +1807,24 @@ function AnalisesPage() {
                   className="btn-brand w-full py-2.5 text-xs disabled:opacity-50"
                 >
                   <CloudUpload className="h-4 w-4" />
-                  <span>{saving ? "Salvando..." : "Salvar Análise e Enfileirar Report"}</span>
+                  <span>
+                    {saving
+                      ? "Salvando..."
+                      : inadmissivel === "SIM"
+                        ? "Salvar Análise e Enfileirar Report"
+                        : "Salvar Análise na Base"}
+                  </span>
                 </button>
               </section>
             </div>
 
-            <ReportDesvioCard
-              data={reportData}
-              onChange={(patch) => setReportData((prev) => ({ ...prev, ...patch }))}
-              supervisorEmail={supervisorEmailAtual}
-            />
+            {inadmissivel === "SIM" && (
+              <ReportDesvioCard
+                data={reportData}
+                onChange={(patch) => setReportData((prev) => ({ ...prev, ...patch }))}
+                supervisorEmail={supervisorEmailAtual}
+              />
+            )}
           </form>
         )}
 
@@ -1669,8 +1998,8 @@ function AnalisesPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 module-gradient-strip rounded-xl px-3 py-2.5">
               <h2 className="text-sm font-bold text-foreground">
                 {effectiveView === "inadmissiveis"
-                  ? `Inadmissíveis (${registrosFiltrados.length})`
-                  : `Histórico de Análises (${registrosFiltrados.length})`}
+                  ? `Inadmissíveis (${tratativasHeaderCount})`
+                  : `Histórico de Análises (${tratativasHeaderCount})`}
               </h2>
               <div className="relative min-w-62.5">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
@@ -1718,7 +2047,7 @@ function AnalisesPage() {
                       </tr>
                     ) : (
                       registrosFiltrados.map((r) => (
-                        <tr key={r.row_key} className="hover:bg-surface-hover/50">
+                        <tr key={r.id || r.row_key} className="hover:bg-surface-hover/50">
                           <td className="font-mono text-[11px]">{r.data_da_analise || "-"}</td>
                           <td className="font-mono text-[11px]">{r.id_pesquisa || "-"}</td>
                           <td className="font-mono text-[11px] font-bold">{r.id_chamada || "-"}</td>
@@ -1754,6 +2083,46 @@ function AnalisesPage() {
                   </tbody>
                 </table>
               )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
+              <span>
+                Mostrando{" "}
+                <strong className="text-foreground">
+                  {hasSearch ? registrosFiltrados.length : tratativasRangeStart}
+                </strong>
+                {!hasSearch && (
+                  <>
+                    –<strong className="text-foreground">{tratativasRangeEnd}</strong> de{" "}
+                    <strong className="text-foreground">{tratativasTotalCount}</strong> registros
+                  </>
+                )}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={loading || tratativasPage <= 1 || hasSearch}
+                  onClick={() =>
+                    void carregarTratativas(tratativasPage - 1, { viewMode: effectiveView })
+                  }
+                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
+                >
+                  Anterior
+                </button>
+                <span className="px-2 font-mono text-foreground">
+                  Página {tratativasPage} de {tratativasTotalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={loading || tratativasPage >= tratativasTotalPages || hasSearch}
+                  onClick={() =>
+                    void carregarTratativas(tratativasPage + 1, { viewMode: effectiveView })
+                  }
+                  className="btn-ghost-glass px-3 py-1.5 text-xs disabled:opacity-40"
+                >
+                  Próxima
+                </button>
+              </div>
             </div>
           </section>
         )}
