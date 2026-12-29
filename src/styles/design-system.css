@@ -294,3 +294,16 @@
     }
   }
 }
+
+@layer utilities {
+  .ds-no-scrollbar {
+    -ms-overflow-style: none; /* IE / Edge legado */
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .ds-no-scrollbar::-webkit-scrollbar {
+    display: none; /* Chrome, Edge, Safari, Opera */
+    width: 0;
+    height: 0;
+  }
+}
