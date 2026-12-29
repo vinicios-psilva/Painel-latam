@@ -46,7 +46,7 @@ export function DataTableShell({
   children,
 }: DataTableShellProps) {
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex min-w-0 w-full max-w-full flex-col gap-3", className)}>
       <div className="ds-table-wrap">
         {error ? (
           <div

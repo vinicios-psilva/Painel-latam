@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, MoreVertical } from "lucide-react";
+import { StatusBadge } from "@/components/ui/ds";
 
 export interface SagRow {
   sag: string;
@@ -95,19 +97,27 @@ export function SagBreakdownTable({
     }
   };
 
-  const sortIndicator = (key: SortKey) =>
-    sortKey === key ? (sortDir === "asc" ? " ▲" : " ▼") : "";
+  const renderSortIcon = (key: SortKey) => {
+    if (sortKey !== key) {
+      return <ArrowUpDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />;
+    }
+    return sortDir === "asc" ? (
+      <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+    );
+  };
 
   const fmt = (n: number) => n.toLocaleString("pt-BR");
 
   return (
     <section
       aria-labelledby="sag-table-title"
-      className={embedded ? "w-full" : "mx-auto max-w-7xl px-4 py-4"}
+      className={embedded ? "min-w-0 w-full" : "mx-auto min-w-0 max-w-7xl px-4 py-4"}
     >
-      <div className="ds-card overflow-hidden p-0!">
+      <div className="ds-card min-w-0 overflow-hidden p-0!">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <div>
+          <div className="min-w-0">
             <h2 id="sag-table-title" className="text-sm font-semibold text-foreground">
               Consolidado de NPS por SAG
             </h2>
@@ -142,62 +152,69 @@ export function SagBreakdownTable({
                   <button
                     type="button"
                     onClick={() => handleSort("sag")}
-                    className="cursor-pointer rounded hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    className="ds-table-sort"
                   >
-                    SAG{sortIndicator("sag")}
+                    <span>SAG</span>
+                    {renderSortIcon("sag")}
                   </button>
                 </th>
                 <th className="ds-num">
                   <button
                     type="button"
                     onClick={() => handleSort("detratores")}
-                    className="cursor-pointer rounded hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    className="ds-table-sort ml-auto"
                   >
-                    Detratores{sortIndicator("detratores")}
+                    <span>Detratores</span>
+                    {renderSortIcon("detratores")}
                   </button>
                 </th>
                 <th className="ds-num">
                   <button
                     type="button"
                     onClick={() => handleSort("neutros")}
-                    className="cursor-pointer rounded hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    className="ds-table-sort ml-auto"
                   >
-                    Neutros{sortIndicator("neutros")}
+                    <span>Neutros</span>
+                    {renderSortIcon("neutros")}
                   </button>
                 </th>
                 <th className="ds-num">
                   <button
                     type="button"
                     onClick={() => handleSort("promotores")}
-                    className="cursor-pointer rounded hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    className="ds-table-sort ml-auto"
                   >
-                    Promotores{sortIndicator("promotores")}
+                    <span>Promotores</span>
+                    {renderSortIcon("promotores")}
                   </button>
                 </th>
                 <th className="ds-num">
                   <button
                     type="button"
                     onClick={() => handleSort("total")}
-                    className="cursor-pointer rounded hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    className="ds-table-sort ml-auto"
                   >
-                    Total{sortIndicator("total")}
+                    <span>Total</span>
+                    {renderSortIcon("total")}
                   </button>
                 </th>
                 <th className="ds-num">
                   <button
                     type="button"
                     onClick={() => handleSort("scoreNps")}
-                    className="cursor-pointer rounded hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                    className="ds-table-sort ml-auto"
                   >
-                    Score NPS{sortIndicator("scoreNps")}
+                    <span>Score NPS</span>
+                    {renderSortIcon("scoreNps")}
                   </button>
                 </th>
+                <th className="ds-table-action-col" aria-label="Ações" />
               </tr>
             </thead>
             <tbody>
               {visibleRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-xs text-muted-foreground">
+                  <td colSpan={7} className="px-4 py-6 text-center text-xs text-muted-foreground">
                     Nenhum SAG disponível para os filtros selecionados.
                   </td>
                 </tr>
@@ -226,30 +243,36 @@ export function SagBreakdownTable({
                           : undefined
                       }
                     >
-                      <td className="font-medium">
+                      <td>
                         <div className="flex items-center gap-2">
                           <span>{row.sag}</span>
-                          {isTechnical && (
-                            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">
-                              Técnico
-                            </span>
-                          )}
+                          {isTechnical && <StatusBadge tone="warning" label="Técnico" />}
                         </div>
                       </td>
                       <td className="ds-num text-rose-300">{fmt(row.detratores)}</td>
                       <td className="ds-num text-muted-foreground">{fmt(row.neutros)}</td>
                       <td className="ds-num text-emerald-300">{fmt(row.promotores)}</td>
                       <td className="ds-num font-semibold text-foreground">{fmt(row.total)}</td>
-                      <td className="ds-num font-semibold">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-xs font-black ${
-                            row.scoreNps < 0
-                              ? "bg-rose-500/15 text-rose-300"
-                              : "bg-emerald-500/15 text-emerald-300"
-                          }`}
-                        >
-                          {row.scoreNps} pts
-                        </span>
+                      <td className="ds-num">
+                        <StatusBadge
+                          tone={row.scoreNps < 0 ? "danger" : "success"}
+                          label={`${row.scoreNps} pts`}
+                        />
+                      </td>
+                      <td className="ds-table-action-col">
+                        {interactive ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onRowClick?.(row.sag);
+                            }}
+                            aria-label={`Ações para ${row.sag}`}
+                            className="ds-table-action-btn"
+                          >
+                            <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -263,13 +286,13 @@ export function SagBreakdownTable({
                 <td className="ds-num text-muted-foreground">{fmt(totals.neutros)}</td>
                 <td className="ds-num text-emerald-300">{fmt(totals.promotores)}</td>
                 <td className="ds-num">{fmt(totals.total)}</td>
-                <td
-                  className={`ds-num ${
-                    totals.scoreNps < 0 ? "text-rose-400" : "text-emerald-400"
-                  }`}
-                >
-                  {totals.scoreNps} pts
+                <td className="ds-num">
+                  <StatusBadge
+                    tone={totals.scoreNps < 0 ? "danger" : "success"}
+                    label={`${totals.scoreNps} pts`}
+                  />
                 </td>
+                <td className="ds-table-action-col" />
               </tr>
             </tfoot>
           </table>
