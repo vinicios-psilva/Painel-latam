@@ -60,9 +60,10 @@ export function UserAvatar({
 
   return (
     <div
+      role="img"
       aria-label={displayName}
       className={cn(
-        "grid shrink-0 place-items-center rounded-full border border-border bg-accent font-extrabold text-foreground",
+        "grid shrink-0 place-items-center rounded-full border border-border/60 bg-accent font-extrabold text-foreground",
         size === "lg" && "rounded-2xl border-brand-indigo/40 text-primary-soft shadow-md",
         SIZE_CLASSES[size],
         className,

@@ -175,12 +175,12 @@
   --status-info: #9177f8;
 
   /* Sidenav Flutuante Translúcido (LATAM) */
-  --sidenav-bg: color-mix(in srgb, #0b061e 56%, transparent);
-  --sidenav-bg-expanded: color-mix(in srgb, #10092d 78%, transparent);
-  --sidenav-flyout-bg: color-mix(in srgb, #0c0721 88%, transparent);
-  --sidenav-border: var(--border-subtle);
-  --sidenav-border-strong: var(--border-strong);
-  --sidenav-shadow: 0 18px 42px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --sidenav-bg: color-mix(in srgb, #0b061e 50%, transparent);
+  --sidenav-bg-expanded: color-mix(in srgb, #10092d 72%, transparent);
+  --sidenav-flyout-bg: color-mix(in srgb, #0c0721 86%, transparent);
+  --sidenav-border: color-mix(in srgb, #9177f8 20%, transparent);
+  --sidenav-border-strong: color-mix(in srgb, #9177f8 34%, transparent);
+  --sidenav-shadow: 0 18px 40px -18px rgba(4, 2, 14, 0.72);
   --sidenav-width-collapsed: 72px;
   --sidenav-width-expanded: 264px;
 }

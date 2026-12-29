@@ -126,7 +126,7 @@ export function AppShell({
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col md:flex-row">
+    <div className="relative flex min-h-screen w-full flex-col overflow-x-clip md:flex-row md:items-start">
       <SideNav
         displayName={displayName}
         email={email}
@@ -150,14 +150,13 @@ export function AppShell({
         onMobileOpenChange={setMobileOpen}
       />
 
-      <div
+      <main
         className={cn(
-          "min-w-0 flex-1 p-3 transition-[padding] duration-200 ease-out motion-reduce:transition-none md:p-5 md:pl-[104px]",
-          pinned && "lg:pl-[296px]",
+          "min-w-0 flex-1 p-3 md:p-5",
         )}
       >
         {children}
-      </div>
+      </main>
     </div>
   );
 }

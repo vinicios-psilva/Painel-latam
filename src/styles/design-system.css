@@ -212,33 +212,33 @@
 
   /* Sidenav Flutuante Translúcido */
   .ds-sidenav {
-    background: var(--sidenav-bg, color-mix(in srgb, #0b061e 56%, transparent));
-    border: 1px solid var(--sidenav-border, rgba(145, 119, 248, 0.18));
-    box-shadow: var(--sidenav-shadow, 0 18px 42px -16px rgba(0, 0, 0, 0.72));
-    backdrop-filter: blur(20px) saturate(145%);
-    -webkit-backdrop-filter: blur(20px) saturate(145%);
-    transition: width 220ms cubic-bezier(0.22, 0.7, 0.2, 1),
-      background-color 220ms ease-out,
-      border-color 220ms ease-out,
-      box-shadow 220ms ease-out;
+    background: var(--sidenav-bg, color-mix(in srgb, #0b061e 50%, transparent));
+    border: 1px solid var(--sidenav-border, color-mix(in srgb, #9177f8 20%, transparent));
+    box-shadow: var(--sidenav-shadow, 0 18px 40px -18px rgba(4, 2, 14, 0.72));
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    transition: width 240ms cubic-bezier(0.22, 0.7, 0.2, 1),
+      background-color 240ms ease-out,
+      border-color 240ms ease-out,
+      box-shadow 240ms ease-out;
   }
 
   .ds-sidenav[data-expanded="true"] {
-    background: var(--sidenav-bg-expanded, color-mix(in srgb, #10092d 78%, transparent));
-    border-color: var(--border-default, rgba(145, 119, 248, 0.25));
+    background: var(--sidenav-bg-expanded, color-mix(in srgb, #10092d 72%, transparent));
+    border-color: var(--sidenav-border-strong, color-mix(in srgb, #9177f8 34%, transparent));
   }
 
   .ds-sidenav-flyout {
-    background: var(--sidenav-flyout-bg, color-mix(in srgb, #0c0721 88%, transparent));
-    border: 1px solid var(--border-default, rgba(145, 119, 248, 0.28));
-    box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    background: var(--sidenav-flyout-bg, color-mix(in srgb, #0c0721 86%, transparent));
+    border: 1px solid var(--sidenav-border-strong, color-mix(in srgb, #9177f8 34%, transparent));
+    box-shadow: 0 20px 44px -14px rgba(4, 2, 14, 0.78);
     backdrop-filter: blur(22px) saturate(150%);
     -webkit-backdrop-filter: blur(22px) saturate(150%);
   }
 
   .ds-sidenav-topbar {
-    background: var(--sidenav-bg-expanded, color-mix(in srgb, #10092d 78%, transparent));
-    border-bottom: 1px solid var(--sidenav-border, rgba(145, 119, 248, 0.18));
+    background: var(--sidenav-bg-expanded, color-mix(in srgb, #10092d 72%, transparent));
+    border-bottom: 1px solid var(--sidenav-border, color-mix(in srgb, #9177f8 20%, transparent));
     backdrop-filter: blur(18px) saturate(140%);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
   }

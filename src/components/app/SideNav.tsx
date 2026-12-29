@@ -13,6 +13,7 @@ import {
   Percent,
   PhoneForwarded,
   PhoneMissed,
+  Plane,
   UserCheck,
   X,
 } from "lucide-react";
@@ -171,10 +172,10 @@ export function SideNav({
 
   const renderNavBody = (expanded: boolean, isMobileDrawer: boolean) => (
     <div className="flex flex-col gap-3 p-2.5">
-      {/* Topo: Avatar + identidade (expandido) + toggle fixar/recolher */}
+      {/* Topo: Marca compacta + botão fixar/recolher no canto superior direito */}
       <div
         className={cn(
-          "relative flex items-center border-b border-border/50 pb-2.5",
+          "relative flex min-h-10 items-center border-b border-border/40 pb-2.5",
           expanded ? "justify-between gap-2" : "justify-center",
         )}
       >
@@ -183,31 +184,26 @@ export function SideNav({
           onClick={() => {
             onMobileOpenChange(false);
             setFlyoutGroup(null);
-            onAvatarClick();
+            onNavigateRootPainel();
           }}
-          title={`${displayName} · Abrir Minha conta`}
-          aria-label={`Abrir perfil de ${displayName}`}
+          title="Qualidade LATAM — Ir para Indicadores"
+          aria-label="Ir para o painel de Indicadores"
           className={cn(
-            "group flex min-h-10 items-center rounded-xl text-left transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
-            expanded ? "min-w-0 flex-1 gap-2.5 px-1 py-1" : "h-10 w-10 justify-center p-0",
+            "flex min-h-10 items-center rounded-xl transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
+            expanded ? "min-w-0 flex-1 gap-2.5 px-1" : "h-10 w-10 justify-center",
           )}
         >
-          <UserAvatar
-            name={displayName}
-            email={email}
-            avatarUrl={avatarUrl}
-            size="md"
-            className="ring-1 ring-white/15 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
-          />
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[var(--gradient-brand)] text-primary-foreground shadow-[var(--shadow-brand)]">
+            <Plane className="h-4 w-4" aria-hidden="true" />
+          </span>
           {expanded && (
-            <div className="min-w-0 flex-1 leading-tight">
-              <div className="truncate text-xs font-bold text-foreground">{displayName}</div>
-              <div className="truncate text-[10px] text-muted-foreground">{email}</div>
-              {role && (
-                <div className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-soft">
-                  {role}
-                </div>
-              )}
+            <div className="min-w-0 flex-1 truncate text-left leading-none">
+              <span className="block truncate font-display text-sm font-extrabold tracking-tight text-foreground">
+                Qualidade <span className="latam-brand-text">LATAM</span>
+              </span>
+              <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.2em] text-primary-soft">
+                by Konecta
+              </span>
             </div>
           )}
         </button>
@@ -222,9 +218,9 @@ export function SideNav({
               aria-label={toggleAriaLabel}
               title={toggleAriaLabel}
               className={cn(
-                "flex items-center justify-center rounded-lg border border-border/70 bg-popover/90 text-muted-foreground shadow-sm transition-all duration-200 ease-out hover:border-primary-soft/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
+                "flex items-center justify-center rounded-lg border border-border/50 bg-[var(--sidenav-bg-expanded)] text-muted-foreground shadow-sm transition-all duration-200 ease-out hover:border-primary-soft/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
                 expanded ? "h-8 w-8" : "h-6 w-6 rounded-full",
-                pinned && "border-primary-soft/60 bg-primary/15 text-primary-soft",
+                pinned && "border-primary-soft/60 bg-primary/20 text-primary-soft",
               )}
             >
               {pinned ? (
@@ -244,7 +240,7 @@ export function SideNav({
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-border bg-popover/95 px-2.5 py-1 text-[11px] font-medium text-foreground opacity-0 shadow-lg transition-opacity duration-150 group-hover/toggle:visible group-hover/toggle:opacity-100 group-focus-within/toggle:visible group-focus-within/toggle:opacity-100 motion-reduce:transition-none"
+              className="pointer-events-none invisible absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-border/60 bg-popover/95 px-2.5 py-1 text-[11px] font-medium text-foreground opacity-0 shadow-lg transition-opacity duration-150 group-hover/toggle:visible group-hover/toggle:opacity-100 group-focus-within/toggle:visible group-focus-within/toggle:opacity-100 motion-reduce:transition-none"
             >
               {pinned ? "Desafixar menu" : "Fixar expandido"}
             </span>
@@ -268,8 +264,8 @@ export function SideNav({
               className={cn(
                 "flex min-h-10 items-center rounded-xl transition-colors duration-150 motion-reduce:transition-none",
                 onPainelRoute
-                  ? "bg-white/12 font-semibold text-foreground ring-1 ring-white/10"
-                  : "text-muted-foreground hover:bg-white/7 hover:text-foreground",
+                  ? "bg-white/10 font-semibold text-foreground"
+                  : "text-muted-foreground hover:bg-white/6 hover:text-foreground",
                 expanded ? "justify-between px-2.5" : "justify-center px-0",
               )}
             >
@@ -281,7 +277,7 @@ export function SideNav({
                       onMobileOpenChange(false);
                       onNavigateRootPainel();
                     }}
-                    className="flex min-h-10 flex-1 items-center gap-2.5 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-ring rounded-lg cursor-pointer"
+                    className="flex min-h-10 flex-1 items-center gap-2.5 min-w-0 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-ring cursor-pointer"
                   >
                     <BarChart3 className="h-4 w-4 shrink-0 text-primary-soft" aria-hidden="true" />
                     <span className="truncate">Indicadores</span>
@@ -321,7 +317,7 @@ export function SideNav({
             </div>
 
             {expanded && indicadoresOpen && (
-              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border/60 pl-2.5">
+              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border/50 pl-2.5">
                 {PAINEL_TABS.map((tab) => {
                   const Icon = TAB_ICONS[tab];
                   const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
@@ -334,8 +330,8 @@ export function SideNav({
                       className={cn(
                         "flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
                         isCurrent
-                          ? "bg-primary/20 font-semibold text-foreground ring-1 ring-primary/35"
-                          : "text-muted-foreground hover:bg-white/7 hover:text-foreground",
+                          ? "bg-primary/20 font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-white/6 hover:text-foreground",
                       )}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0 opacity-85" aria-hidden="true" />
@@ -395,8 +391,8 @@ export function SideNav({
               className={cn(
                 "flex min-h-10 items-center rounded-xl transition-colors duration-150 motion-reduce:transition-none",
                 onAnalisesRoute
-                  ? "bg-white/12 font-semibold text-foreground ring-1 ring-white/10"
-                  : "text-muted-foreground hover:bg-white/7 hover:text-foreground",
+                  ? "bg-white/10 font-semibold text-foreground"
+                  : "text-muted-foreground hover:bg-white/6 hover:text-foreground",
                 expanded ? "justify-between px-2.5" : "justify-center px-0",
               )}
             >
@@ -408,7 +404,7 @@ export function SideNav({
                       e.preventDefault();
                       handleAnalisesAction(activeAnalisesView ?? "incluir");
                     }}
-                    className="flex min-h-10 flex-1 items-center gap-2.5 min-w-0 focus-visible:outline-2 focus-visible:outline-ring rounded-lg cursor-pointer"
+                    className="flex min-h-10 flex-1 items-center gap-2.5 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring cursor-pointer"
                   >
                     <FileSpreadsheet
                       className="h-4 w-4 shrink-0 text-primary-soft"
@@ -451,7 +447,7 @@ export function SideNav({
             </div>
 
             {expanded && analisesOpen && (
-              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border/60 pl-2.5">
+              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border/50 pl-2.5">
                 {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
                   const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
                   return (
@@ -463,8 +459,8 @@ export function SideNav({
                       className={cn(
                         "flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
                         isCurrent
-                          ? "bg-primary/20 font-semibold text-foreground ring-1 ring-primary/35"
-                          : "text-muted-foreground hover:bg-white/7 hover:text-foreground",
+                          ? "bg-primary/20 font-semibold text-foreground"
+                          : "text-muted-foreground hover:bg-white/6 hover:text-foreground",
                       )}
                     >
                       <Percent className="h-3 w-3 shrink-0 opacity-80" aria-hidden="true" />
@@ -510,37 +506,94 @@ export function SideNav({
         )}
       </nav>
 
-      {/* Rodapé: aviso de domínio + ação Sair */}
-      <div className="flex flex-col gap-2 border-t border-border/50 pt-2.5">
+      {/* Rodapé (bottom): Perfil do usuário + role + Sair */}
+      <footer
+        data-testid="sidenav-user-footer"
+        className="flex flex-col gap-2 border-t border-border/40 pt-2.5"
+      >
         {!allowed && expanded && (
           <div className="rounded-lg border border-primary/35 bg-primary/15 px-2.5 py-1.5 text-[10px] font-semibold text-primary-soft">
             Acesso restrito a @konecta.com
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => {
-            onMobileOpenChange(false);
-            onSignOut();
-          }}
-          aria-label="Sair"
-          title="Sair"
+        <div
           className={cn(
-            "flex min-h-10 items-center rounded-xl text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-white/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
-            expanded ? "w-full gap-2.5 px-2.5" : "mx-auto w-10 justify-center px-0",
+            "flex items-center rounded-xl transition-colors",
+            expanded ? "justify-between gap-1.5 bg-white/5 p-1.5" : "justify-center",
           )}
         >
-          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {expanded && <span>Sair</span>}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => {
+              onMobileOpenChange(false);
+              setFlyoutGroup(null);
+              onAvatarClick();
+            }}
+            title={`${displayName} · Abrir Minha conta`}
+            aria-label={`Abrir perfil de ${displayName}`}
+            className={cn(
+              "group flex min-h-10 items-center rounded-lg text-left transition-colors hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer",
+              expanded ? "min-w-0 flex-1 gap-2.5 px-1 py-0.5" : "h-10 w-10 justify-center p-0",
+            )}
+          >
+            <UserAvatar
+              name={displayName}
+              email={email}
+              avatarUrl={avatarUrl}
+              size="md"
+              className="transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
+            />
+            {expanded && (
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-xs font-bold text-foreground">{displayName}</div>
+                <div className="truncate text-[10px] text-muted-foreground">{email}</div>
+                {role && (
+                  <div className="mt-0.5 inline-flex items-center rounded bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-soft">
+                    {role}
+                  </div>
+                )}
+              </div>
+            )}
+          </button>
+
+          {expanded && (
+            <button
+              type="button"
+              onClick={() => {
+                onMobileOpenChange(false);
+                onSignOut();
+              }}
+              aria-label="Sair"
+              title="Sair"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-white/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {!expanded && (
+          <button
+            type="button"
+            onClick={() => {
+              onMobileOpenChange(false);
+              onSignOut();
+            }}
+            aria-label="Sair"
+            title="Sair"
+            className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-white/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </footer>
     </div>
   );
 
   return (
     <>
-      {/* Desktop & Tablet: rail flutuante fixo, altura contida ao conteúdo */}
+      {/* Desktop & Tablet: rail sticky no fluxo flex (zero sobreposição do <main>) */}
       <aside
         aria-label="Menu lateral"
         data-expanded={isExpanded ? "true" : "false"}
@@ -548,7 +601,7 @@ export function SideNav({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className={cn(
-          "ds-sidenav fixed left-4 top-4 z-40 hidden max-h-[calc(100vh-2rem)] rounded-2xl md:block",
+          "ds-sidenav sticky top-4 z-40 my-4 ml-4 hidden shrink-0 self-start max-h-[calc(100vh-2rem)] rounded-2xl md:block",
           isExpanded ? "w-[264px] overflow-y-auto" : "w-[72px] overflow-visible",
         )}
       >
@@ -556,14 +609,14 @@ export function SideNav({
       </aside>
 
       {/* Mobile (< md): barra superior compacta */}
-      <header className="ds-sidenav-topbar sticky top-0 z-40 flex h-14 w-full items-center justify-between px-3 md:hidden">
+      <header className="ds-sidenav-topbar sticky top-0 z-40 flex h-14 w-full shrink-0 items-center justify-between px-3 md:hidden">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => onMobileOpenChange(true)}
             aria-label="Abrir menu de navegação"
             aria-expanded={mobileOpen}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-white/5 text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/50 bg-white/5 text-foreground focus-visible:outline-2 focus-visible:outline-ring cursor-pointer"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -589,11 +642,11 @@ export function SideNav({
           aria-label="Menu de navegação"
         >
           <aside
-            className="ds-sidenav h-fit max-h-[calc(100vh-1.5rem)] m-3 w-[272px] overflow-y-auto rounded-2xl"
+            className="ds-sidenav m-3 h-fit max-h-[calc(100vh-1.5rem)] w-[272px] overflow-y-auto rounded-2xl"
             data-expanded="true"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-border/50 px-3 py-2">
+            <div className="flex items-center justify-between border-b border-border/40 px-3 py-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-primary-soft">
                 Menu
               </span>
