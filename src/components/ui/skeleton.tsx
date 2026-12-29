@@ -75,7 +75,7 @@ export function RouteSkeletonScreen({ label = "Carregando ambiente..." }: { labe
 export function PainelSkeletonScreen() {
   return (
     <div
-      className="fixed inset-0 z-[70] flex min-h-screen w-full flex-col gap-5 overflow-hidden bg-background/75 p-3 backdrop-blur-2xl md:p-5 lg:pl-[292px]"
+      className="fixed inset-0 z-[70] flex min-h-screen w-full flex-col gap-5 overflow-hidden bg-background/75 p-3 backdrop-blur-2xl md:p-5 md:pl-[104px]"
       role="status"
       aria-live="polite"
       aria-label="Carregando indicadores do painel"

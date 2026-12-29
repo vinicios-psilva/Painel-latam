@@ -1,49 +1,34 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import {
-  Activity,
-  BarChart3,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  FileSpreadsheet,
-  GitCompareArrows,
-  Gauge,
-  LogOut,
-  Menu,
-  Percent,
-  PhoneForwarded,
-  PhoneMissed,
-  UserCheck,
-  X,
-} from "lucide-react";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { selectPainelTab } from "@/lib/painel-bridge";
-import { UserAvatar, getUserIdentity } from "@/components/app/UserAvatar";
+import { SideNav } from "@/components/app/SideNav";
+import { getUserIdentity } from "@/components/app/UserAvatar";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { selectPainelTab } from "@/lib/painel-bridge";
 import { Route as AuthenticatedRoute } from "@/routes/_authenticated/route";
 import { signOutEverywhere } from "@/lib/sign-out";
-import {
-  ANALISES_VIEWS,
-  type AnalisesView,
-  type AnalisesViewOption,
-} from "@/lib/analises-views";
-import { PAINEL_TABS, PAINEL_TAB_LABELS, type PainelTab } from "@/lib/painel-tabs";
+import type { AnalisesView } from "@/lib/analises-views";
+import type { PainelTab } from "@/lib/painel-tabs";
 import { isAllowedEmail, type AppRole } from "@/lib/access";
 import { isPageAllowed } from "@/lib/user-access";
 import { cn } from "@/lib/utils";
 
 export type { AnalisesView };
 
-const TAB_ICONS: Record<PainelTab, typeof Gauge> = {
-  NPS: Gauge,
-  FCR: UserCheck,
-  Corte: PhoneMissed,
-  Rechamada: PhoneForwarded,
-  Transferencia: GitCompareArrows,
-  Shortcall: Activity,
-};
+const SIDENAV_PIN_STORAGE_KEY = "latam:sidenav-pinned";
+
+function readInitialPinned(fallback: boolean): boolean {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(SIDENAV_PIN_STORAGE_KEY);
+    if (raw === "1") return true;
+    if (raw === "0") return false;
+  } catch {
+    // Ignore storage errors (private mode / restricted environments).
+  }
+  return fallback;
+}
 
 type Props = {
   email: string;
@@ -51,6 +36,7 @@ type Props = {
   onSelectTab?: ((tab: PainelTab) => void) | undefined;
   activeAnalisesView?: AnalisesView | undefined;
   onSelectAnalisesView?: ((view: AnalisesView) => void) | undefined;
+  defaultPinned?: boolean | undefined;
   children: ReactNode;
 };
 
@@ -60,6 +46,7 @@ export function AppShell({
   onSelectTab,
   activeAnalisesView,
   onSelectAnalisesView,
+  defaultPinned = false,
   children,
 }: Props) {
   const { user, profile } = AuthenticatedRoute.useRouteContext();
@@ -67,11 +54,8 @@ export function AppShell({
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const [collapsed, setCollapsed] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [indicadoresOpen, setIndicadoresOpen] = useState(true);
-  const [analisesOpen, setAnalisesOpen] = useState(true);
-  const [flyoutGroup, setFlyoutGroup] = useState<"indicadores" | "analises" | null>(null);
+  const [pinned, setPinned] = useState<boolean>(() => readInitialPinned(defaultPinned));
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const { permissions, isLoading: permissionsLoading } = useUserPermissions(user?.id);
   const permissionsLoaded = !user?.id || !permissionsLoading;
@@ -82,9 +66,12 @@ export function AppShell({
   const canViewAnalises = isAdmin || isPageAllowed(permissions, "analises");
 
   const allowed = isAllowedEmail(email);
-  const { displayName: fullName } = getUserIdentity(profile?.full_name, email);
+  const { displayName } = getUserIdentity(profile?.full_name, email);
   const rawAvatar = user?.user_metadata?.["avatar_url"];
   const avatarUrl = typeof rawAvatar === "string" ? rawAvatar.trim() : "";
+
+  const onPainelRoute = location.pathname === "/painel";
+  const onAnalisesRoute = location.pathname.startsWith("/analises");
 
   useEffect(() => {
     if (!permissionsLoaded || isAdmin) return;
@@ -96,36 +83,24 @@ export function AppShell({
     }
   }, [permissionsLoaded, isAdmin, canViewPainel, canViewAnalises, location.pathname, navigate]);
 
-  const onPainelRoute = location.pathname === "/painel";
-  const onAnalisesRoute = location.pathname.startsWith("/analises");
+  const handlePinnedChange = (next: boolean) => {
+    setPinned(next);
+    try {
+      window.localStorage.setItem(SIDENAV_PIN_STORAGE_KEY, next ? "1" : "0");
+    } catch {
+      // Ignore storage errors.
+    }
+  };
 
-  useEffect(() => {
-    if (onPainelRoute) setIndicadoresOpen(true);
-    if (onAnalisesRoute) setAnalisesOpen(true);
-    setFlyoutGroup(null);
-  }, [onPainelRoute, onAnalisesRoute, location.pathname]);
-
-  useEffect(() => {
-    if (!drawerOpen && !flyoutGroup) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDrawerOpen(false);
-        setFlyoutGroup(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen, flyoutGroup]);
-
-  function handleAvatarClick() {
-    setDrawerOpen(false);
-    setFlyoutGroup(null);
+  const handleAvatarClick = () => {
     void navigate({ to: "/conta" });
-  }
+  };
 
-  function handleTabClick(tab: PainelTab) {
-    setDrawerOpen(false);
-    setFlyoutGroup(null);
+  const handleNavigateRootPainel = () => {
+    void navigate({ to: "/painel", search: {} });
+  };
+
+  const handleTabClick = (tab: PainelTab) => {
     if (onPainelRoute) {
       if (onSelectTab) {
         onSelectTab(tab);
@@ -138,11 +113,9 @@ export function AppShell({
       to: "/painel",
       search: tab === "NPS" ? {} : { tab },
     });
-  }
+  };
 
-  function navigateToAnalisesView(view: AnalisesView) {
-    setDrawerOpen(false);
-    setFlyoutGroup(null);
+  const handleAnalisesViewClick = (view: AnalisesView) => {
     if (onAnalisesRoute && onSelectAnalisesView) {
       onSelectAnalisesView(view);
     }
@@ -150,368 +123,41 @@ export function AppShell({
       to: "/analises",
       search: { view },
     });
-  }
-
-  function handleAnalisesRootClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    e.preventDefault();
-    if (collapsed) {
-      setFlyoutGroup((prev) => (prev === "analises" ? null : "analises"));
-      return;
-    }
-    const targetView: AnalisesView = activeAnalisesView ?? "incluir";
-    navigateToAnalisesView(targetView);
-  }
-
-  function handleAnalisesViewClick(view: AnalisesView) {
-    navigateToAnalisesView(view);
-  }
-
-  const sidebarContent = (isCompact: boolean) => (
-    <div
-      className="relative flex h-full flex-col justify-between gap-4 px-3 py-4"
-      onMouseLeave={() => {
-        if (isCompact) setFlyoutGroup(null);
-      }}
-    >
-      <div className="flex flex-col gap-1 pt-2 text-xs">
-        {canViewPainel && (
-          <div className="relative">
-            <div
-              className={cn(
-                "flex items-center rounded-xl transition-colors",
-                onPainelRoute
-                  ? "bg-secondary font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
-              )}
-            >
-              {isCompact ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFlyoutGroup((prev) => (prev === "indicadores" ? null : "indicadores"))
-                  }
-                  title="Indicadores"
-                  className="flex items-center justify-center cursor-pointer"
-                >
-                  <BarChart3 className="h-4 w-4 text-foreground" />
-                </button>
-              ) : (
-                <>
-                  <Link
-                    to="/painel"
-                    search={{}}
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex flex-1 items-center gap-2.5 min-w-0"
-                  >
-                    <BarChart3 className="h-4 w-4 shrink-0 text-foreground/80" />
-                    <span className="truncate">Indicadores</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIndicadoresOpen((v) => !v);
-                    }}
-                    aria-expanded={indicadoresOpen}
-                    aria-label={indicadoresOpen ? "Recolher indicadores" : "Expandir indicadores"}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "h-3.5 w-3.5 transition-transform duration-200",
-                        indicadoresOpen && "rotate-180",
-                      )}
-                    />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {!isCompact && indicadoresOpen && (
-              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
-                {PAINEL_TABS.map((tab) => {
-                  const Icon = TAB_ICONS[tab];
-                  const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
-                  return (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => handleTabClick(tab)}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                      <span>{PAINEL_TAB_LABELS[tab].label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {isCompact && flyoutGroup === "indicadores" && (
-              <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Indicadores
-                </div>
-                {PAINEL_TABS.map((tab) => {
-                  const isCurrent = onPainelRoute && (activeTab ?? "NPS") === tab;
-                  return (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => handleTabClick(tab)}
-                      className={cn(
-                        "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      {PAINEL_TAB_LABELS[tab].label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {canViewAnalises && (
-          <div className="relative mt-0.5">
-            <div
-              className={cn(
-                "flex items-center rounded-xl transition-colors",
-                onAnalisesRoute
-                  ? "bg-secondary font-semibold text-foreground"
-                  : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                isCompact ? "justify-center p-2" : "justify-between px-2.5 py-2",
-              )}
-            >
-              {isCompact ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFlyoutGroup((prev) => (prev === "analises" ? null : "analises"))
-                  }
-                  title="Análises"
-                  className="flex items-center justify-center cursor-pointer"
-                >
-                  <FileSpreadsheet className="h-4 w-4 text-foreground" />
-                </button>
-              ) : (
-                <>
-                  <a
-                    href="/analises?view=incluir"
-                    onClick={handleAnalisesRootClick}
-                    className="flex flex-1 items-center gap-2.5 min-w-0 cursor-pointer"
-                  >
-                    <FileSpreadsheet className="h-4 w-4 shrink-0 text-foreground/80" />
-                    <span className="truncate">Análises</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setAnalisesOpen((v) => !v);
-                    }}
-                    aria-expanded={analisesOpen}
-                    aria-label={analisesOpen ? "Recolher análises" : "Expandir análises"}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "h-3.5 w-3.5 transition-transform duration-200",
-                        analisesOpen && "rotate-180",
-                      )}
-                    />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {!isCompact && analisesOpen && (
-              <div className="mt-1 ml-4 flex flex-col gap-0.5 border-l border-border pl-3">
-                {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
-                  const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleAnalisesViewClick(item.id)}
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      <Percent className="h-3 w-3 shrink-0 opacity-75" />
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {isCompact && flyoutGroup === "analises" && (
-              <div className="absolute left-full top-0 z-50 ml-2.5 w-44 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Análises
-                </div>
-                {ANALISES_VIEWS.map((item: AnalisesViewOption) => {
-                  const isCurrent = onAnalisesRoute && activeAnalisesView === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleAnalisesViewClick(item.id)}
-                      className={cn(
-                        "flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
-                        isCurrent
-                          ? "bg-secondary font-semibold text-foreground"
-                          : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-2.5 border-t border-border/70 pt-3">
-        {!allowed && !isCompact && (
-          <div className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[10px] font-semibold text-primary-soft">
-            Acesso restrito a @konecta.com
-          </div>
-        )}
-
-        <div
-          className={cn(
-            "flex items-center rounded-2xl border border-border/80 bg-secondary transition-colors hover:bg-surface-hover",
-            isCompact ? "justify-center p-1.5" : "justify-between gap-2 p-2",
-          )}
-        >
-          <button
-            type="button"
-            onClick={handleAvatarClick}
-            title={`${fullName} · Abrir Minha conta`}
-            className={cn(
-              "flex items-center text-left min-w-0 cursor-pointer",
-              isCompact ? "justify-center" : "flex-1 gap-2.5",
-            )}
-          >
-            <UserAvatar
-              name={profile?.full_name}
-              email={email}
-              avatarUrl={avatarUrl}
-              size="md"
-            />
-
-            {!isCompact && (
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-xs font-bold text-foreground">{fullName}</div>
-                <div className="truncate text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {role ?? "usuário"}
-                </div>
-              </div>
-            )}
-          </button>
-
-          {!isCompact && (
-            <button
-              type="button"
-              onClick={() => void signOutEverywhere(queryClient)}
-              title="Sair"
-              aria-label="Sair"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:bg-surface-hover hover:text-foreground cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  };
 
   return (
-    <div className="relative flex min-h-screen w-full">
-      <aside
-        style={{ background: "var(--sidebar)" }}
+    <div className="relative flex min-h-screen w-full flex-col md:flex-row">
+      <SideNav
+        displayName={displayName}
+        email={email}
+        avatarUrl={avatarUrl}
+        role={role}
+        allowed={allowed}
+        canViewPainel={canViewPainel}
+        canViewAnalises={canViewAnalises}
+        onPainelRoute={onPainelRoute}
+        onAnalisesRoute={onAnalisesRoute}
+        activeTab={activeTab}
+        activeAnalisesView={activeAnalisesView}
+        onSelectTab={handleTabClick}
+        onSelectAnalisesView={handleAnalisesViewClick}
+        onNavigateRootPainel={handleNavigateRootPainel}
+        onAvatarClick={handleAvatarClick}
+        onSignOut={() => void signOutEverywhere(queryClient)}
+        pinned={pinned}
+        onPinnedChange={handlePinnedChange}
+        mobileOpen={mobileOpen}
+        onMobileOpenChange={setMobileOpen}
+      />
+
+      <div
         className={cn(
-          "relative hidden shrink-0 border-r border-border transition-all duration-200 ease-out motion-reduce:transition-none lg:block",
-          collapsed ? "w-18" : "w-63",
+          "min-w-0 flex-1 p-3 transition-[padding] duration-200 ease-out motion-reduce:transition-none md:p-5 md:pl-[104px]",
+          pinned && "lg:pl-[296px]",
         )}
       >
-        <button
-          type="button"
-          onClick={() => {
-            setFlyoutGroup(null);
-            setCollapsed((v) => !v);
-          }}
-          aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
-          title={collapsed ? "Expandir" : "Recolher"}
-          style={{ background: "var(--popover)" }}
-          className="absolute -right-3 top-6 z-30 flex h-6 w-6 items-center justify-center rounded-full border border-border text-muted-foreground shadow-md hover:text-foreground cursor-pointer transition-colors"
-        >
-          {collapsed ? (
-            <ChevronRight className="h-3.5 w-3.5" />
-          ) : (
-            <ChevronLeft className="h-3.5 w-3.5" />
-          )}
-        </button>
-
-        <div className="sticky top-0 h-screen">{sidebarContent(collapsed)}</div>
-      </aside>
-
-      <div className="lg:hidden fixed top-3 left-3 z-50">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Abrir menu de navegação"
-          className="btn-ghost-glass p-2.5"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
+        {children}
       </div>
-
-      {drawerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex bg-black/60 lg:hidden"
-          onClick={() => setDrawerOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu de navegação"
-        >
-          <aside
-            style={{ background: "var(--popover)" }}
-            className="h-full w-66 border-r border-border shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-end border-b border-border px-3 py-2">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Fechar menu"
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="h-[calc(100%-45px)]">{sidebarContent(false)}</div>
-          </aside>
-        </div>
-      )}
-
-      <div className="min-w-0 flex-1 p-3 md:p-5">{children}</div>
     </div>
   );
 }

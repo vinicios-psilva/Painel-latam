@@ -173,6 +173,16 @@
   --status-warning: #fbbf24;
   --status-danger: #ff6b93;
   --status-info: #9177f8;
+
+  /* Sidenav Flutuante Translúcido (LATAM) */
+  --sidenav-bg: color-mix(in srgb, #0b061e 56%, transparent);
+  --sidenav-bg-expanded: color-mix(in srgb, #10092d 78%, transparent);
+  --sidenav-flyout-bg: color-mix(in srgb, #0c0721 88%, transparent);
+  --sidenav-border: var(--border-subtle);
+  --sidenav-border-strong: var(--border-strong);
+  --sidenav-shadow: 0 18px 42px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --sidenav-width-collapsed: 72px;
+  --sidenav-width-expanded: 264px;
 }
 
 @layer base {
