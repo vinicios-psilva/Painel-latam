@@ -26,4 +26,19 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("preserva todas as rotas autenticadas consumidas pelo SideNav", () => {
+    const router = createRouter({
+      routeTree,
+      context: {
+        queryClient: new QueryClient(),
+        auth: initialAuth,
+      },
+    });
+
+    for (const path of ["/painel", "/analises", "/conta"]) {
+      const matches = router.matchRoutes(path);
+      expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+    }
+  });
 });
